@@ -1,4 +1,4 @@
-title: Supercomputing with EESSI
+title: Supercomputing with EESSI & stackhands
 domain: https://supersurf.rgoswami.me
 
 sessions:
@@ -14,6 +14,10 @@ sessions:
     hours: 4
     focus: Hybrid jobs and performance
     slugs: hybrid-jobs, performance
+  - title: Part IV
+    hours: 4
+    focus: Extending and operating stacks with stackhands
+    slugs: stackhands
 
 part_one:
   - elapsed: 00:00-00:10

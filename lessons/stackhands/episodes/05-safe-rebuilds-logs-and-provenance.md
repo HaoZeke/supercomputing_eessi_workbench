@@ -1,0 +1,110 @@
+---
+title: "Live rebuilds, durable logs, and cryptographic provenance"
+teaching: 25
+exercises: 20
+---
+
+::: questions
+- Why can `eb --rebuild` crash active jobs on a shared filesystem, and how does `eb-staged-rebuild` avoid that window?
+- How do `eb-keep-logs` and `rfc9162` preserve failure diagnostics and tamper-evident stack history offline?
+:::
+
+::: objectives
+- Stage a rebuild into a parallel tree and execute an atomic `renameat2(RENAME_EXCHANGE)` swap with rollback via `eb-staged-rebuild`.
+- Capture failed EasyBuild logs and rotate pipeline log trees with `eb-keep-logs`.
+- Generate and offline-verify a standalone RFC 9162 inclusion proof with `rfc9162-sidecar`.
+:::
+
+## Atomic live rebuilds with `eb-staged-rebuild`
+
+When a security patch or compiler bug requires rebuilding a deployed module (`OpenMPI`, `Python`, `GROMACS`), running `eb --rebuild` or `eb --force` directly against the production prefix removes files while compute nodes still have those binaries and `.so` libraries mapped into memory. Running jobs fail with `SIGBUS`, `FileNotFoundError`, or inconsistent ABI mixes between old and new files.
+
+[`eb-staged-rebuild`](https://stackhands.github.io/eb-staged-rebuild/) eliminates that window:
+
+1. **Stage:** Compile the replacement module into a sibling staging prefix on the same filesystem so all files finish writing and pass verification off the live path.
+2. **Swap:** Exchange the staged directory and the live directory with one atomic Linux `renameat2(RENAME_EXCHANGE)` syscall. New processes see the complete replacement immediately; existing processes keep valid open file descriptors on the retired tree.
+3. **Rollback or retire:** Because the previous directory stays intact as the retired sibling until you prune it, rolling back a broken update is another single atomic exchange.
+
+| Operation | Stock `eb --rebuild` / `--force` | `eb-staged-rebuild` |
+| --- | --- | --- |
+| Live prefix state during compile | Partially deleted / half-written | Untouched; compile runs in a sibling staging directory |
+| Cutover mechanism | Non-atomic file overwrite | Single atomic `renameat2(RENAME_EXCHANGE)` |
+| Rollback after regression | Recompile old recipe from scratch | One atomic swap back to retired sibling |
+| Provenance record | None | Optional `--ledger-config` appends every swap, retirement, and rollback to an `rfc9162` ledger |
+
+``` bash
+# Stage, verify, and atomically swap a rebuilt installation
+eb-staged-rebuild \
+  --live-root /software/2025/software/GROMACS/2024.3-foss-2024a \
+  --stage-root /software/2025/.stage/GROMACS-2024.3 \
+  --ledger-config /software/2025/.ledger/config.toml \
+  -- eb GROMACS-2024.3-foss-2024a.eb --rebuild
+```
+
+## Never lose a failure trace with `eb-keep-logs`
+
+EasyBuild writes temporary build logs into `/tmp/eb-*` by default. Inside a Slurm job, node-local `/tmp` or `$TMPDIR` vanishes seconds after a failed build exits, leaving an operator with only a truncated Slurm stdout line and no CMake/configure trace.
+
+[`eb-keep-logs`](https://stackhands.github.io/eb-keep-logs/) wraps each build invocation, captures the exact EasyBuild log plus full command stdout/stderr into a timestamped bundle on persistent storage whenever a build fails, and enforces bounded retention across pipeline log trees:
+
+``` bash
+# Wrap an EasyBuild call so failures copy full logs out of ephemeral /tmp before exit
+eb-keep-logs wrap \
+  --log-root /project/stack-logs \
+  --label GROMACS-2024.3-zen4 \
+  -- eb GROMACS-2024.3-foss-2024a.eb
+
+# Rotate retained pipeline logs to keep disk and inode counts bounded
+eb-keep-logs rotate --log-root /project/stack-logs --keep-days 30 --max-bytes 2G
+```
+
+## Tamper-evident offline provenance with `rfc9162`
+
+After a stack is built and swapped into production, audits and reproducibility reviews ask two hard questions: *what exact recipe, patch, and binary digest was live at date T*, and *did anyone edit or delete prior history afterward*?
+
+Flat JSONL logs can be truncated silently; Git repositories multiply inodes and require full history clones; hosted transparency servers (Trillian, Rekor) require running a networked database daemon unavailable on air-gapped HPC login nodes.
+
+[`rfc9162`](https://stackhands.github.io/rfc9162/) solves this directly on plain POSIX storage with zero external daemon. Its three Rust crates (`rfc9162`, `rfc9162-tiles`, `rfc9162-log`) and `rfc9162-sidecar` binary store an RFC 9162 Merkle tree in the C2SP `tlog-tiles` layout inside one append-only `PackStore` file, sign checkpoints as Ed25519 C2SP signed notes, and export self-contained offline inclusion proofs:
+
+``` bash
+# Initialize and sync a software-stack metadata directory into DIR/.sidecar/pack
+rfc9162-sidecar init --dir /software/2025/provenance
+rfc9162-sidecar sync --dir /software/2025/provenance --meta release=2026a
+rfc9162-sidecar snapshot \
+  --dir /software/2025/provenance \
+  --key /secure/keys/site-log.pem \
+  --origin hpc.example.org/stack-2026a
+
+# Export a standalone JSON inclusion proof for one deployed module spec
+rfc9162-sidecar prove \
+  --dir /software/2025/provenance \
+  --path modules/GROMACS-2024.3.lua > gromacs-proof.json
+
+# Verify offline on any compute node or auditor laptop without opening the log
+rfc9162-sidecar verify-proof \
+  --proof gromacs-proof.json \
+  --trusted "$SITE_VERIFIER_LINE" \
+  --blob-file /software/2025/provenance/modules/GROMACS-2024.3.lua
+```
+
+Because `prove` embeds the signed checkpoint note, exact entry bytes, hex inclusion path, and blob SHA-256 digest, `verify-proof` continues verifying offline even after later snapshots advance the log.
+
+:::: challenge
+## Trace an end-to-end production incident
+
+A site operator needs to patch an OpenSSL vulnerability inside an active 2025 stack during business hours, preserve full diagnostic logs if any downstream build fails on compute nodes, and hand an auditor an offline-verifiable cryptographic proof of the replaced build afterward. Which three `stackhands` tools combine for this workflow, and in what order do they act?
+
+::: solution
+## Solution
+
+1. `eb-keep-logs` wraps the staged EasyBuild invocation so any failed build's `/tmp/eb-*` trace and command output are preserved before Slurm cleans `$TMPDIR`.
+2. `eb-staged-rebuild` compiles the replacement into a sibling directory and cuts over atomically via `renameat2(RENAME_EXCHANGE)` so active jobs do not crash, recording the swap in the ledger.
+3. `rfc9162` (`rfc9162-sidecar snapshot` + `prove`) signs the append-only Merkle checkpoint and produces a standalone JSON proof the auditor checks offline with `verify-proof`.
+:::
+::::
+
+::: keypoints
+- `eb-staged-rebuild` turns risky in-place rebuilds into staged compiles plus atomic `renameat2(RENAME_EXCHANGE)` swaps with instant rollback.
+- `eb-keep-logs` captures ephemeral EasyBuild failure traces before Slurm wipes node-local scratch and rotates log trees.
+- `rfc9162` brings RFC 9162 Merkle proofs, C2SP `tlog-tiles`, and Ed25519 checkpoints to shared HPC storage with zero server daemon.
+:::

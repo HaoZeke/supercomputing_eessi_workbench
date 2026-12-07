@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the course landing page into the assembled site."""
+"""Render the supersurf.rgoswami.me portal and workshop pages into the assembled site."""
 
 from __future__ import annotations
 
@@ -218,49 +218,69 @@ def markdown_to_html(text: str) -> str:
     return "\n".join(out)
 
 
-PAGE_CSS = """
-body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #123044; }
-a { color: #0b6e6a; }
-header { display: flex; align-items: center; gap: 1rem; }
-header img { width: 64px; height: 64px; }
-nav a { margin-right: 1rem; }
-table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
-th, td { border-bottom: 1px solid #d5dde3; text-align: left; padding: 0.35rem 0.4rem; vertical-align: top; }
-.cut { color: #5c6b76; }
-pre { background: #f4f7f8; padding: 0.8rem; overflow: auto; }
-.copy-button { padding: .4rem .7rem; margin-top: .4rem; background: #0b6e6a; color: white; border: 0; border-radius: .25rem; cursor: pointer; font: inherit; }
-.copy-button:focus-visible { outline: 3px solid #123044; outline-offset: 3px; }
-.copy-status { min-height: 1.5em; }
-nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+THEME_SCRIPT = """<script>
+(function() {
+  var saved = localStorage.getItem('supersurf-theme');
+  if (saved === 'light' || saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+  window.toggleTheme = function() {
+    var cur = document.documentElement.getAttribute('data-theme');
+    var darkMedia = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var next = cur ? (cur === 'dark' ? 'light' : 'dark') : (darkMedia ? 'light' : 'dark');
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('supersurf-theme', next);
+  };
+})();
+</script>"""
 
-"""
 
-
-def page(title: str, body: str) -> str:
+def page(title: str, body: str, *, wide: bool = False, show_heading: bool = True) -> str:
+    wrap_cls = "wrap" if wide else "wrap wrap-narrow"
+    heading_html = f"<h1>{html.escape(title)}</h1>\n" if show_heading else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html.escape(title)}</title>
-<style>{PAGE_CSS}</style>
+<title>{html.escape(title)} · supersurf</title>
+<link rel="stylesheet" href="/site.css">
+{THEME_SCRIPT}
 </head>
 <body>
-<header>
-<a href="/"><img src="/logo.svg" id="supersurf-logo" alt="supersurf"></a>
-<div>
-<p><a href="/">supersurf</a></p>
-<h1>{html.escape(title)}</h1>
-</div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/">
+      <img src="/logo.svg" id="supersurf-logo" alt="supersurf">
+      <span>supersurf<span class="brand-sub">EESSI · EasyBuild · stackhands</span></span>
+    </a>
+    <nav class="topnav" aria-label="Primary">
+      <a href="/">Home</a>
+      <a href="/stackhands/">stackhands Lesson</a>
+      <a href="/#why-stackhands">Compare</a>
+      <a href="/#components">9 Tools</a>
+      <a href="/#curriculum">Workshop</a>
+      <a href="/setup.html">Setup</a>
+      <a href="/commands.html">Commands</a>
+      <a href="/instructors.html">Class plan</a>
+      <button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle light and dark theme">Theme</button>
+    </nav>
+  </div>
 </header>
-<nav>
-<a href="/">Home</a>
-<a href="/setup.html">Setup</a>
-<a href="/commands.html">Copy commands</a>
-<a href="/instructors.html">Class plan</a>
-</nav>
-{body}
+<main class="{wrap_cls}">
+{heading_html}{body}
 <p class="copy-status" role="status" aria-live="polite" id="copy-status"></p>
+<footer class="site-footer">
+  <div class="footer-links">
+    <a href="https://github.com/stackhands">stackhands on GitHub</a>
+    <a href="https://eb-stack.rgoswami.me/">eb-stack docs</a>
+    <a href="https://hpceb.rgoswami.me/">What EasyBuild Is Doing</a>
+    <a href="https://rgoswami.me/">rgoswami.me</a>
+    <a href="https://github.com/HaoZeke/supercomputing_eessi_workbench">Site source</a>
+  </div>
+  <p>Lesson text is CC-BY 4.0. Built from Carpentries Workbench sources across eight lessons (Parts I to IV).</p>
+</footer>
+</main>
 <script src="/copy-code.js" defer></script>
 </body>
 </html>
@@ -298,7 +318,7 @@ def part_one_table(data: dict) -> str:
         end = finish
         rows.append(
             "<tr>"
-            f"<td>{html.escape(block['elapsed'])}</td>"
+            f"<td><code>{html.escape(block['elapsed'])}</code></td>"
             f"<td>{minutes}</td>"
             f"<td>{html.escape(block['topic'])}</td>"
             "</tr>"
@@ -306,14 +326,191 @@ def part_one_table(data: dict) -> str:
     if end != 240:
         raise ValueError("Part I must include exactly 240 minutes")
     return (
-        '<h2 id="part-one">Part I: four-hour Introduction to HPC</h2>'
-        '<p>Elapsed times include the break. Start with this route, rather than '
+        '<h3 id="part-one">Part I: four-hour Introduction to HPC route</h3>'
+        '<p>Elapsed times include the break. Start with this route for introductory cohorts rather than '
         'the complete episode estimates below. The <a href="/instructors.html">'
-        'class plan</a> gives the running order and exercise checkpoints.</p>'
-        '<table><thead><tr><th>Elapsed</th><th>Minutes</th><th>Block</th></tr></thead>'
-        '<tbody>' + "".join(rows) + '</tbody></table>'
-        '<p><a href="/downloads/introduction-slides.zip">Download the course slides</a></p>'
+        'class plan</a> gives the running order and exercise checkpoints, and '
+        '<a href="/downloads/introduction-slides.zip">course slides (ZIP)</a> are bundled directly.</p>'
+        '<div class="table-wrap"><table><thead><tr><th>Elapsed</th><th>Minutes</th><th>Block</th></tr></thead>'
+        '<tbody>' + "".join(rows) + '</tbody></table></div>'
     )
+
+
+STACKHANDS_COMPONENTS = [
+    (
+        "eb-stack",
+        "Rust",
+        "Plan & Admit",
+        "Solves EasyBuild dependency graphs, shards independent waves, gates parallel builds under a scratch inode budget, and maintains a build ledger.",
+        "https://eb-stack.rgoswami.me/",
+        "https://github.com/stackhands/eb-stack",
+        "/stackhands/04-planning-and-pipelining-a-stack.html",
+    ),
+    (
+        "eb-staged-rebuild",
+        "Zig",
+        "Atomic Swap",
+        "Compiles rebuilt modules into a sibling staging prefix and cuts over with one atomic renameat2(RENAME_EXCHANGE) syscall so active jobs keep running.",
+        "https://stackhands.github.io/eb-staged-rebuild/",
+        "https://github.com/stackhands/eb-staged-rebuild",
+        "/stackhands/05-safe-rebuilds-logs-and-provenance.html",
+    ),
+    (
+        "eessi-arch-guard",
+        "Zig",
+        "Runtime Guard",
+        "Detects inherited Slurm CPU/GPU mismatches and reloads EESSI in 3.5 ms cold / 0.17 ms warm (270x faster than Python) with fail-fast exit code 78.",
+        "https://stackhands.github.io/eessi-arch-guard/",
+        "https://github.com/stackhands/eessi-arch-guard",
+        "/stackhands/03-guarding-heterogeneous-jobs.html",
+    ),
+    (
+        "eb-local",
+        "Zig",
+        "User Overlays",
+        "Installs personal or project EasyBuild overlays on top of EESSI 2025.06 using deterministic per-architecture prefixes without MODULEPATH collisions.",
+        "https://stackhands.github.io/eb-local/",
+        "https://github.com/stackhands/eb-local",
+        "/stackhands/02-user-builds-with-eb-local.html",
+    ),
+    (
+        "eb-keep-logs",
+        "Zig",
+        "Diagnostics",
+        "Captures ephemeral /tmp/eb-* build logs and command stdout/stderr on failure before Slurm reclaims scratch, then rotates retained log trees.",
+        "https://stackhands.github.io/eb-keep-logs/",
+        "https://github.com/stackhands/eb-keep-logs",
+        "/stackhands/05-safe-rebuilds-logs-and-provenance.html",
+    ),
+    (
+        "eb-pipeline",
+        "Rust",
+        "Site Runner",
+        "Drives full site builds from one declarative site file, calling eb-stack, Slurm, JUnit reporting, and rfc9162-sidecar attestations.",
+        "https://stackhands.github.io/eb-pipeline/",
+        "https://github.com/stackhands/eb-pipeline",
+        "/stackhands/04-planning-and-pipelining-a-stack.html",
+    ),
+    (
+        "easybuild-workflow-template",
+        "Snakemake + Pixi",
+        "DAG Template",
+        "Reproducible, resumable multi-target EasyBuild build DAGs paired with a locked Pixi environment per microarchitecture.",
+        "https://stackhands.github.io/easybuild-workflow-template/",
+        "https://github.com/stackhands/easybuild-workflow-template",
+        "/stackhands/04-planning-and-pipelining-a-stack.html",
+    ),
+    (
+        "rfc9162",
+        "Rust",
+        "Provenance",
+        "Append-only RFC 9162 Merkle logs, C2SP tlog-tiles, Ed25519 signed checkpoints, single-file PackStore, and offline rfc9162-sidecar proofs.",
+        "https://stackhands.github.io/rfc9162/",
+        "https://github.com/stackhands/rfc9162",
+        "/stackhands/05-safe-rebuilds-logs-and-provenance.html",
+    ),
+    (
+        "zig-common",
+        "Zig library",
+        "Foundation",
+        "Shared Linux syscall wrappers, checked atomic file I/O, and safe subprocess primitives underneath all four static Zig tools.",
+        "https://stackhands.github.io/zig-common/",
+        "https://github.com/stackhands/zig-common",
+        "/stackhands/01-where-stock-tooling-stops.html",
+    ),
+]
+
+
+def stackhands_cards_html() -> str:
+    cards = []
+    for name, lang, role, desc, docs_url, repo_url, ep_url in STACKHANDS_COMPONENTS:
+        cards.append(
+            '<article class="card">'
+            f'<span class="card-tag">{html.escape(role)} · {html.escape(lang)}</span>'
+            f'<h3><code>{html.escape(name)}</code></h3>'
+            f'<p>{html.escape(desc)}</p>'
+            '<div class="card-links">'
+            f'<a href="{html.escape(docs_url, quote=True)}">Diátaxis Docs</a>'
+            f'<a href="{html.escape(ep_url, quote=True)}">Hands-on Episode</a>'
+            f'<a href="{html.escape(repo_url, quote=True)}">Source</a>'
+            '</div>'
+            '</article>'
+        )
+    return '<div class="card-grid">' + "".join(cards) + '</div>'
+
+
+COMPARISON_HTML = """
+<section id="why-stackhands">
+  <h2>Why stackhands over stock EasyBuild, EESSI, and Slurm</h2>
+  <p>Stock EESSI distributes curated scientific builds over CVMFS, EasyBuild compiles individual recipes, and Slurm schedules jobs. Production outages happen at the handoffs between them. Each <code>stackhands</code> component replaces fragile site shell glue with one verifiable binary or crate.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Operational boundary</th>
+          <th>Stock EasyBuild / EESSI / Slurm</th>
+          <th>With stackhands</th>
+          <th>Learn &amp; reference</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Heterogeneous Slurm jobs</strong><br>(<code>zen2</code> login -&gt; <code>zen4</code> / GPU)</td>
+          <td><code>sbatch</code> exports login <code>EESSI_*</code> variables verbatim; jobs run suboptimal code or crash with <code>SIGILL</code>. Python guards add ~46 ms/task.</td>
+          <td><code>eessi-arch-guard</code> verifies and reloads EESSI in <strong>3.5 ms cold / 0.17 ms warm</strong> (270x faster than Python) and exits <strong>78</strong> on impossible targets.</td>
+          <td><a href="/stackhands/03-guarding-heterogeneous-jobs.html">Episode 3</a> · <a href="https://stackhands.github.io/eessi-arch-guard/">docs</a></td>
+        </tr>
+        <tr>
+          <td><strong>Rebuilding live modules</strong></td>
+          <td><code>eb --rebuild</code> / <code>--force</code> deletes and overwrites files in place, causing <code>SIGBUS</code> or ABI mismatches in running jobs.</td>
+          <td><code>eb-staged-rebuild</code> compiles in a sibling prefix and cuts over via one atomic <code>renameat2(RENAME_EXCHANGE)</code> syscall with instant rollback.</td>
+          <td><a href="/stackhands/05-safe-rebuilds-logs-and-provenance.html">Episode 5</a> · <a href="https://stackhands.github.io/eb-staged-rebuild/">docs</a></td>
+        </tr>
+        <tr>
+          <td><strong>User &amp; project overlays</strong></td>
+          <td>Ad-hoc <code>EESSI-extend</code> and <code>eb --prefix</code> mix microarchitectures and leak shell variables across sessions.</td>
+          <td><code>eb-local</code> builds deterministic per-target overlays on top of EESSI 2025.06 with clean <code>eval "$(eb-local env ...)"</code> activation.</td>
+          <td><a href="/stackhands/02-user-builds-with-eb-local.html">Episode 2</a> · <a href="https://stackhands.github.io/eb-local/">docs</a></td>
+        </tr>
+        <tr>
+          <td><strong>Large stack planning &amp; scratch quotas</strong></td>
+          <td><code>eb --easystack</code> submits flat builds with no scratch inode admission gate, causing mid-wave <code>EDQUOT</code> failures.</td>
+          <td><code>eb-stack</code> solves the full DAG, shards independent waves, and gates admission under an explicit <code>--inode-budget</code>.</td>
+          <td><a href="/stackhands/04-planning-and-pipelining-a-stack.html">Episode 4</a> · <a href="https://eb-stack.rgoswami.me/">docs</a></td>
+        </tr>
+        <tr>
+          <td><strong>Site orchestration &amp; CI reporting</strong></td>
+          <td>Fragile Jenkinsfiles and bash loops per cluster with custom log scraping and inconsistent retries.</td>
+          <td><code>eb-pipeline</code> drives <code>eb-stack</code> + Slurm from one site file with JUnit XML reports; <code>easybuild-workflow-template</code> adds locked Snakemake + Pixi DAGs.</td>
+          <td><a href="/stackhands/04-planning-and-pipelining-a-stack.html">Episode 4</a> · <a href="https://stackhands.github.io/eb-pipeline/">docs</a></td>
+        </tr>
+        <tr>
+          <td><strong>Failed build diagnostics</strong></td>
+          <td>EasyBuild writes logs under node-local <code>/tmp/eb-*</code> that disappear as soon as Slurm ends the allocation.</td>
+          <td><code>eb-keep-logs</code> captures logs and full stdout/stderr on failure before exit and rotates retained log trees by age and byte budget.</td>
+          <td><a href="/stackhands/05-safe-rebuilds-logs-and-provenance.html">Episode 5</a> · <a href="https://stackhands.github.io/eb-keep-logs/">docs</a></td>
+        </tr>
+        <tr>
+          <td><strong>Tamper-evident provenance</strong></td>
+          <td>Plain logs edit silently; Git multiplies inodes; Trillian/Rekor require a networked transparency server daemon.</td>
+          <td><code>rfc9162</code> writes C2SP <code>tlog-tiles</code> + Ed25519 checkpoints in one <code>PackStore</code> file and exports offline JSON proofs verified by <code>rfc9162-sidecar verify-proof</code>.</td>
+          <td><a href="/stackhands/05-safe-rebuilds-logs-and-provenance.html">Episode 5</a> · <a href="https://stackhands.github.io/rfc9162/">docs</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <h3>When stock EasyBuild or EESSI alone is enough</h3>
+    <p>Adopt only the boundaries you actually hit. Stock EESSI and EasyBuild need zero extra layers when:</p>
+    <ul>
+      <li>Every login and compute node runs the same CPU microarchitecture with no mixed GPU partitions.</li>
+      <li>You only load unmodified modules from <code>/cvmfs/software.eessi.io</code> and never build local overlays.</li>
+      <li>You compile a single easyconfig once into a private directory while no live jobs read that prefix.</li>
+      <li>No site audit requires signed, offline-verifiable build provenance.</li>
+    </ul>
+  </div>
+</section>
+"""
 
 
 def render(out: Path) -> None:
@@ -333,8 +530,8 @@ def render(out: Path) -> None:
         )
         session_rows.append(
             "<tr>"
-            f"<td>{html.escape(session['title'])}</td>"
-            f"<td>{html.escape(str(session['hours']))}</td>"
+            f"<td><strong>{html.escape(session['title'])}</strong></td>"
+            f"<td>{html.escape(str(session['hours']))} h</td>"
             f"<td>{html.escape(session['focus'])}</td>"
             f"<td>{links}</td>"
             "</tr>"
@@ -343,10 +540,14 @@ def render(out: Path) -> None:
     episode_sections = []
     for row in lessons:
         body = []
+        total_min = 0
         for episode in row["episodes"]:
-            mark = " cut first" if episode["cut"] else ""
+            mark = " (cut first)" if episode["cut"] else ""
             css = ' class="cut"' if episode["cut"] else ""
             href = f"/{row['slug']}/{episode['stem']}.html"
+            for field in ("teaching", "exercises"):
+                if str(episode[field]).isdigit():
+                    total_min += int(episode[field])
             body.append(
                 f"<tr{css}>"
                 f'<td><a href="{html.escape(href, quote=True)}">{html.escape(episode["title"])}</a>{html.escape(mark)}</td>'
@@ -354,49 +555,156 @@ def render(out: Path) -> None:
                 f"<td>{html.escape(episode['exercises'])}</td>"
                 "</tr>"
             )
+        is_open = " open" if row["slug"] in {"stackhands", "eessi"} else ""
         episode_sections.append(
-            f'<h3><a href="/{html.escape(row["slug"])}/">{html.escape(row["title"])}</a></h3>'
-            "<table><thead><tr><th>Episode</th><th>Teaching (min)</th><th>Exercises (min)</th></tr></thead>"
+            f'<details class="lesson-details"{is_open}>'
+            f'<summary><span><a href="/{html.escape(row["slug"])}/">{html.escape(row["title"])}</a></span>'
+            f'<span>{len(row["episodes"])} episodes · {total_min} min</span></summary>'
+            '<div class="table-wrap"><table><thead><tr><th>Episode</th><th>Teaching (min)</th><th>Exercises (min)</th></tr></thead>'
             "<tbody>"
             + "".join(body)
-            + "</tbody></table>"
+            + "</tbody></table></div></details>"
         )
 
     profiles = markdown_to_html((ROOT / "site_src" / "learner-profiles.md").read_text(encoding="utf-8"))
-    # The file's own h1 repeats the page heading. Drop the first h1.
     profiles = re.sub(r"^<h1>.*?</h1>\n?", "", profiles, count=1)
 
-    home = page(
-        data["title"],
-        f"""
-<p>Seven lessons, one site. Each lesson is a Carpentries Workbench lesson at <code>https://supersurf.rgoswami.me/&lt;slug&gt;/</code>. The workshop is three sessions of four hours. A lesson keeps every episode. The schedule below is what a session teaches, and the rows marked "cut first" are the ones to drop when the clock runs out.</p>
-<p>Start in the browser with Open OnDemand. Use its terminal, Files and interactive applications with your course account. Lessons show one course-cluster path using <code>--partition=rome</code>. Follow the <a href="/setup.html">browser setup guide</a>.</p>
-{part_one}
-<h2>All three sessions</h2>
-<table>
-<thead><tr><th>Session</th><th>Hours</th><th>Focus</th><th>Lessons</th></tr></thead>
-<tbody>
-{''.join(session_rows)}
-</tbody>
-</table>
-<h2>Complete lesson episode estimates</h2>
-<p>These estimates cover each entire lesson. Part I uses the selected route above.</p>
-{''.join(episode_sections)}
-<h2>Who the day is for</h2>
-{profiles}
-<h2>Source</h2>
-<p>The course text is <a href="https://github.com/sara-nl/introduction-to-supercomputing">sara-nl/introduction-to-supercomputing</a> and Rohit's fork <a href="https://github.com/HaoZeke/introduction-to-supercomputing">HaoZeke/introduction-to-supercomputing</a>. Deck branches used here: <code>fix/slides-fundamentals-source</code>, <code>fix/slides-fs-source</code>, <code>fix/slides-qcg-source</code>, <code>fix/slides-performance-source</code>, <code>feat/workflow-alternatives</code>, <code>feat/data-movement-deck</code>, and <code>src/eessi-notes</code>.</p>
-<p>Fundamentals vendors <a href="https://github.com/carpentries-incubator/hpc-intro">carpentries-incubator/hpc-intro</a> at <code>7081080674aceeb0a4bc57b9348da22d876af802</code>. That lesson is CC-BY 4.0, Copyright (c) The Carpentries. Authors are in <code>lessons/fundamentals/AUTHORS</code>.</p>
-<h2>License</h2>
-<p>Lesson text is CC-BY 4.0. The hybrid MPI and OpenMP lesson is adapted from Introducción a la Supercomputación by José Luis Bosque, Borja Pérez, Ramón Beivide, and Carmen Martínez, Universidad de Cantabria, by the EuroCC NL team at SURF.</p>
-""",
-    )
+    home_body = f"""
+<section class="hero">
+  <p class="hero-eyebrow">Supercomputing with EESSI &amp; stackhands · supersurf.rgoswami.me</p>
+  <h1>Close the operational gaps between EasyBuild, EESSI, and Slurm.</h1>
+  <p class="hero-lead">Eight Carpentries Workbench lessons and nine composable open-source tools taking you from your first EESSI module and Slurm job all the way to sub-millisecond heterogeneous architecture guards, inode-gated stack planning, atomic live rebuilds, and offline RFC 9162 provenance proofs.</p>
+  <div class="cta-row">
+    <a class="btn btn-primary" href="/stackhands/">Start Part IV: stackhands Lesson</a>
+    <a class="btn btn-secondary" href="#why-stackhands">Compare vs Stock Tooling</a>
+    <a class="btn btn-secondary" href="/eessi/">Part I: Software from EESSI</a>
+    <a class="btn btn-secondary" href="/commands.html">Copyable Cluster Commands</a>
+  </div>
+  <div class="pills">
+    <span>9 composable stackhands tools</span>
+    <span>Org-mode + Diátaxis docs</span>
+    <span>8 Carpentries Workbench lessons</span>
+    <span>0.17 ms warm arch guard</span>
+    <span>Atomic renameat2 live swaps</span>
+    <span>Offline RFC 9162 proofs</span>
+  </div>
+</section>
+
+<div class="metrics-strip">
+  <div class="metric">
+    <p class="metric-val">0.17 ms</p>
+    <p class="metric-label">Warm <code>eessi-arch-guard</code> verification vs ~46 ms Python startup (270x faster)</p>
+  </div>
+  <div class="metric">
+    <p class="metric-val">exit 78</p>
+    <p class="metric-label">Deterministic <code>EX_CONFIG</code> fail-fast on impossible CPU/GPU EESSI targets</p>
+  </div>
+  <div class="metric">
+    <p class="metric-val">renameat2</p>
+    <p class="metric-label">Zero-window atomic directory exchange for live module rebuilds &amp; instant rollback</p>
+  </div>
+  <div class="metric">
+    <p class="metric-val">1 PackStore</p>
+    <p class="metric-label">Constant-inode C2SP <code>tlog-tiles</code> + Ed25519 checkpoints with offline JSON proofs</p>
+  </div>
+</div>
+
+<section id="start-by-role">
+  <h2>Choose your starting path</h2>
+  <div class="card-grid">
+    <article class="card">
+      <span class="card-tag">Researcher</span>
+      <h3>Extending EESSI for a lab or project</h3>
+      <p>Keep EESSI 2025.06 as your base, install missing packages into clean per-architecture overlays with <code>eb-local</code>, and guard heterogeneous Slurm partitions with <code>eessi-arch-guard</code>.</p>
+      <div class="card-links">
+        <a href="/stackhands/02-user-builds-with-eb-local.html">Overlay guide</a>
+        <a href="/stackhands/03-guarding-heterogeneous-jobs.html">Arch guard</a>
+      </div>
+    </article>
+    <article class="card">
+      <span class="card-tag">Site Operator / RSE</span>
+      <h3>Operating a shared multi-arch stack</h3>
+      <p>Solve and shard easystacks under scratch inode budgets with <code>eb-stack</code> and <code>eb-pipeline</code>, rebuild live trees safely with <code>eb-staged-rebuild</code>, keep failure logs, and sign provenance with <code>rfc9162</code>.</p>
+      <div class="card-links">
+        <a href="/stackhands/04-planning-and-pipelining-a-stack.html">Planning &amp; CI</a>
+        <a href="/stackhands/05-safe-rebuilds-logs-and-provenance.html">Swaps &amp; proofs</a>
+      </div>
+    </article>
+    <article class="card">
+      <span class="card-tag">Workshop Learner</span>
+      <h3>First Slurm job &amp; EESSI modules (Parts I-III)</h3>
+      <p>Start in Open OnDemand with your course account, load Python from EESSI 2025.06, submit <code>--partition=rome</code> jobs, move data across filesystems, and profile hybrid MPI/OpenMP scaling.</p>
+      <div class="card-links">
+        <a href="#part-one">Part I route</a>
+        <a href="/setup.html">Browser setup</a>
+        <a href="/commands.html">Copy commands</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+{COMPARISON_HTML}
+
+<section id="architecture">
+  <h2>How the nine tools compose over EasyBuild, EESSI, and Slurm</h2>
+  <figure class="arch-figure">
+    <img class="arch-light" src="/stackhands-arch.svg" alt="Four-layer stackhands architecture over EasyBuild, EESSI, Lmod, and Slurm">
+    <img class="arch-dark" src="/stackhands-arch-dark.svg" alt="Four-layer stackhands architecture over EasyBuild, EESSI, Lmod, and Slurm">
+    <figcaption>Each component solves one boundary cleanly and can be adopted independently: plan and shard with <code>eb-stack</code>, orchestrate with <code>eb-pipeline</code> or <code>easybuild-workflow-template</code>, overlay with <code>eb-local</code>, protect runtime and live swaps with <code>eessi-arch-guard</code>, <code>eb-staged-rebuild</code>, and <code>eb-keep-logs</code>, backed by <code>zig-common</code> and <code>rfc9162</code>.</figcaption>
+  </figure>
+</section>
+
+<section id="components">
+  <h2>All nine stackhands components</h2>
+  <p>Every repository publishes Diátaxis documentation authored in Org-mode (Tutorials, How-to guides, Explanation including explicit comparisons against stock EasyBuild/EESSI, and Reference). For the underlying mechanics of EasyBuild itself, see the companion book <a href="https://hpceb.rgoswami.me/">What EasyBuild Is Doing</a>.</p>
+  {stackhands_cards_html()}
+</section>
+
+<section id="curriculum">
+  <h2>Four-part workshop curriculum (8 Carpentries Workbench lessons)</h2>
+  <p>Every lesson lives at <code>https://supersurf.rgoswami.me/&lt;slug&gt;/</code>. Parts I through III cover introductory supercomputing through hybrid MPI/OpenMP performance; Part IV introduces the full <code>stackhands</code> software-stack lifecycle. Rows marked "(cut first)" drop first when a live session runs short on time.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Session</th><th>Length</th><th>Focus</th><th>Lessons</th></tr></thead>
+      <tbody>
+        {''.join(session_rows)}
+      </tbody>
+    </table>
+  </div>
+  {part_one}
+  <h3>Complete lesson episode estimates</h3>
+  <p>Expand any lesson below for per-episode teaching and exercise timings, or browse <a href="/commands.html">all copyable lesson command blocks</a>.</p>
+  {''.join(episode_sections)}
+</section>
+
+<section id="who">
+  <h2>Who these materials are for</h2>
+  {profiles}
+</section>
+
+<section id="source">
+  <h2>Source &amp; attribution</h2>
+  <p>The introductory course text derives from <a href="https://github.com/sara-nl/introduction-to-supercomputing">sara-nl/introduction-to-supercomputing</a> and Rohit Goswami's fork <a href="https://github.com/HaoZeke/introduction-to-supercomputing">HaoZeke/introduction-to-supercomputing</a> (deck branches <code>fix/slides-fundamentals-source</code>, <code>fix/slides-fs-source</code>, <code>fix/slides-qcg-source</code>, <code>fix/slides-performance-source</code>, <code>feat/workflow-alternatives</code>, <code>feat/data-movement-deck</code>, and <code>src/eessi-notes</code>).</p>
+  <p>Fundamentals vendors <a href="https://github.com/carpentries-incubator/hpc-intro">carpentries-incubator/hpc-intro</a> at <code>7081080674aceeb0a4bc57b9348da22d876af802</code> (CC-BY 4.0, Copyright (c) The Carpentries; authors in <code>lessons/fundamentals/AUTHORS</code>). The hybrid MPI and OpenMP lesson is adapted from Introducción a la Supercomputación by José Luis Bosque, Borja Pérez, Ramón Beivide, and Carmen Martínez, Universidad de Cantabria, by the EuroCC NL team at SURF.</p>
+</section>
+"""
+
+    home = page(data["title"], home_body, wide=True, show_heading=False)
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.html").write_text(home, encoding="utf-8")
+    shutil.copyfile(ROOT / "site_assets" / "site.css", out / "site.css")
     shutil.copyfile(ROOT / "site_assets" / "copy-code.js", out / "copy-code.js")
-    (out / "404.html").write_text(page("Page not found", '<p>This file is not available. Return to the <a href="/">course homepage</a>.</p>'), encoding="utf-8")
+    shutil.copyfile(ROOT / "site_assets" / "stackhands-arch.svg", out / "stackhands-arch.svg")
+    shutil.copyfile(ROOT / "site_assets" / "stackhands-arch-dark.svg", out / "stackhands-arch-dark.svg")
+    (out / "404.html").write_text(
+        page("Page not found", '<p>This file is not available. Return to the <a href="/">supersurf homepage</a>.</p>'),
+        encoding="utf-8",
+    )
     (out / "setup.html").write_text(
-        page("Setup", markdown_to_html((ROOT / "site_src" / "setup.md").read_text(encoding="utf-8")).replace("<h1>Setup</h1>\n", "", 1)),
+        page(
+            "Setup",
+            markdown_to_html((ROOT / "site_src" / "setup.md").read_text(encoding="utf-8")).replace("<h1>Setup</h1>\n", "", 1),
+        ),
         encoding="utf-8",
     )
     (out / "fundamentals").mkdir(exist_ok=True)

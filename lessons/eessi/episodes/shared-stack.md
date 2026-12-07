@@ -38,6 +38,8 @@ Your script asks for a program. The module command points at a build in the EESS
 
 How those builds are produced is not this lesson. EasyBuild is the tool that turns a recipe into the module you load. Read that story in the book at <https://hpceb.rgoswami.me/> and in the sources at <https://github.com/HaoZeke/what-easybuild-is-doing>. This lesson only uses the result.
 
+When you need to layer project builds on top of EESSI, guard heterogeneous Slurm partitions against wrong-CPU reloads, or operate a full software stack safely, continue to [Extending and Operating Stacks with stackhands](https://supersurf.rgoswami.me/stackhands/).
+
 ::: instructor
 ## What to skip
 

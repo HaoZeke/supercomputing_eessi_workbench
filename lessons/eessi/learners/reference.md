@@ -91,7 +91,7 @@ Apptainer
 : The container tool used to start the EESSI client. The client has modules and has no `sbatch`.
 
 EasyBuild
-: The tool that turns a recipe into a module file. Building modules is a different course.
+: The tool that turns a recipe into a module file. Building modules is covered at <https://hpceb.rgoswami.me/>, and extending or operating EESSI stacks is covered in [Part IV: stackhands](https://supersurf.rgoswami.me/stackhands/).
 
 QCG-PilotJob
 : A site module on the clusters. It is not part of EESSI 2025.06. `module spider` inside the EESSI tree does not find it.

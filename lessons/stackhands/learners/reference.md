@@ -1,0 +1,37 @@
+---
+title: "Reference"
+---
+
+## Component quick reference
+
+| Tool | Boundary solved | Primary command | Docs |
+| --- | --- | --- | --- |
+| `eb-local` | Deterministic user/project overlays over EESSI | `eb-local build --project DIR recipe.eb` | <https://stackhands.github.io/eb-local/> |
+| `eessi-arch-guard` | Heterogeneous Slurm CPU/GPU EESSI target reload (3.5 ms / 0.17 ms; exit 78) | `eessi-arch-guard exec -- CMD` | <https://stackhands.github.io/eessi-arch-guard/> |
+| `eb-stack` | Dependency solving, wave sharding, scratch inode admission | `eb-stack plan --easystack FILE --inode-budget N` | <https://eb-stack.rgoswami.me/> |
+| `eb-pipeline` | Declarative site runner, JUnit summaries, attestations | `eb-pipeline run --site site.toml` | <https://stackhands.github.io/eb-pipeline/> |
+| `easybuild-workflow-template` | Snakemake + Pixi multi-target EasyBuild DAG | `pixi run snakemake --cores N --config target=...` | <https://stackhands.github.io/easybuild-workflow-template/> |
+| `eb-staged-rebuild` | Parallel staging + atomic `renameat2(RENAME_EXCHANGE)` live swap | `eb-staged-rebuild --live-root DIR --stage-root DIR -- eb ...` | <https://stackhands.github.io/eb-staged-rebuild/> |
+| `eb-keep-logs` | Capture failed `/tmp/eb-*` logs + bounded log-tree rotation | `eb-keep-logs wrap --log-root DIR -- eb ...` | <https://stackhands.github.io/eb-keep-logs/> |
+| `rfc9162` | Append-only RFC 9162 Merkle trees, C2SP `tlog-tiles`, Ed25519 checkpoints | `rfc9162-sidecar prove` / `verify-proof` | <https://stackhands.github.io/rfc9162/> |
+| `zig-common` | Shared Zig syscalls, checked atomic I/O, and subprocess primitives | Library dependency for Zig tools | <https://stackhands.github.io/zig-common/> |
+
+## Glossary
+
+atomic directory exchange (`renameat2`)
+: A Linux syscall with `RENAME_EXCHANGE` that swaps two existing directory paths in one kernel operation without leaving an absent path window.
+
+C2SP `tlog-tiles`
+: Standard static-file layout for RFC 9162 Merkle trees (256-hash tiles and 256-entry bundles) readable without a transparency server daemon.
+
+exit 78 (`EX_CONFIG`)
+: Standard sysexits configuration failure code emitted by `eessi-arch-guard` when a target architecture cannot be initialized safely.
+
+inode budget
+: Explicit upper bound on concurrent scratch filesystem inodes enforced by `eb-stack` before admitting parallel unpack/compile waves.
+
+`PackStore`
+: Single append-only file store in `rfc9162-tiles` holding all tiles, manifests, and checkpoints with constant inode usage.
+
+overlay prefix
+: A user- or project-owned EasyBuild tree layered on top of `/cvmfs/software.eessi.io` so local builds reuse shared compilers and MPI modules.

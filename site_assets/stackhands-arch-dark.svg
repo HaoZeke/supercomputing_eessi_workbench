@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-labelledby="arch-title-d arch-desc-d">
+  <title id="arch-title-d">stackhands four-layer architecture over EasyBuild, EESSI, and Slurm</title>
+  <desc id="arch-desc-d">Four stacked layers: Shared Read-Only Base (EESSI / CVMFS), Build and Planning (eb-stack, eb-pipeline, easybuild-workflow-template, eb-local), Runtime and Operations (eessi-arch-guard, eb-staged-rebuild, eb-keep-logs), and Systems Foundation and Provenance (zig-common, rfc9162).</desc>
+  <defs>
+    <marker id="arrow-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4fd1c5"/>
+    </marker>
+    <style>
+      .bg { fill: #0f1720; stroke: #263544; stroke-width: 1.5; rx: 12; }
+      .band { fill: #15212d; stroke: #2c4054; stroke-width: 1.2; rx: 10; }
+      .band-base { fill: #122c2d; stroke: #4fd1c5; stroke-width: 1.4; rx: 10; }
+      .box { fill: #1b2a38; stroke: #38a89d; stroke-width: 1.3; rx: 8; }
+      .box-accent { fill: #143638; stroke: #4fd1c5; stroke-width: 1.5; rx: 8; }
+      .label { font-family: system-ui, -apple-system, sans-serif; font-size: 11px; font-weight: 700; fill: #4fd1c5; letter-spacing: 0.06em; text-transform: uppercase; }
+      .name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; font-weight: 700; fill: #ecf3f8; }
+      .desc { font-family: system-ui, -apple-system, sans-serif; font-size: 11.5px; fill: #a7bac9; }
+      .conn { stroke: #4fd1c5; stroke-width: 1.6; fill: none; marker-end: url(#arrow-d); }
+    </style>
+  </defs>
+
+  <rect x="8" y="8" width="904" height="404" class="bg"/>
+
+  <rect x="24" y="24" width="872" height="96" class="band"/>
+  <text x="40" y="45" class="label">1 · Plan, Solve, and Build Software Stacks</text>
+
+  <rect x="40" y="56" width="196" height="52" class="box-accent"/>
+  <text x="52" y="76" class="name">eb-stack</text>
+  <text x="52" y="94" class="desc">SAT solver · shards · inode gate</text>
+
+  <rect x="252" y="56" width="204" height="52" class="box"/>
+  <text x="264" y="76" class="name">eb-pipeline</text>
+  <text x="264" y="94" class="desc">Site runner · JUnit · attestations</text>
+
+  <rect x="472" y="56" width="214" height="52" class="box"/>
+  <text x="484" y="76" class="name">easybuild-workflow-template</text>
+  <text x="484" y="94" class="desc">Snakemake + Pixi DAG template</text>
+
+  <rect x="702" y="56" width="178" height="52" class="box-accent"/>
+  <text x="714" y="76" class="name">eb-local</text>
+  <text x="714" y="94" class="desc">User/project SHA-256 overlays</text>
+
+  <rect x="24" y="138" width="872" height="96" class="band"/>
+  <text x="40" y="159" class="label">2 · Runtime Guards, Atomic Swaps, and Failure Logs</text>
+
+  <rect x="40" y="170" width="268" height="52" class="box-accent"/>
+  <text x="52" y="190" class="name">eessi-arch-guard</text>
+  <text x="52" y="208" class="desc">3.5 ms cold / 0.17 ms warm · exit 78 guard</text>
+
+  <rect x="326" y="170" width="268" height="52" class="box-accent"/>
+  <text x="338" y="190" class="name">eb-staged-rebuild</text>
+  <text x="338" y="208" class="desc">Staged build · renameat2 atomic swap</text>
+
+  <rect x="612" y="170" width="268" height="52" class="box"/>
+  <text x="624" y="190" class="name">eb-keep-logs</text>
+  <text x="624" y="208" class="desc">Capture failed eb logs + rotation</text>
+
+  <rect x="24" y="252" width="872" height="84" class="band"/>
+  <text x="40" y="273" class="label">3 · Zero-Dependency Foundation and Cryptographic Provenance</text>
+
+  <rect x="40" y="284" width="406" height="40" class="box"/>
+  <text x="52" y="309" class="name">zig-common</text>
+  <text x="165" y="309" class="desc">Static Zig syscalls, checked atomic I/O, child proc</text>
+
+  <rect x="466" y="284" width="414" height="40" class="box-accent"/>
+  <text x="478" y="309" class="name">rfc9162</text>
+  <text x="562" y="309" class="desc">C2SP tlog-tiles · Ed25519 notes · offline proofs</text>
+
+  <rect x="24" y="352" width="872" height="46" class="band-base"/>
+  <text x="460" y="380" text-anchor="middle" class="name">Stock Base: EasyBuild · EESSI (/cvmfs/software.eessi.io) · Lmod · Slurm</text>
+
+  <line x1="140" y1="108" x2="140" y2="170" class="conn"/>
+  <line x1="356" y1="108" x2="460" y2="170" class="conn"/>
+  <line x1="790" y1="108" x2="746" y2="170" class="conn"/>
+  <line x1="174" y1="222" x2="240" y2="284" class="conn"/>
+  <line x1="460" y1="222" x2="670" y2="284" class="conn"/>
+  <line x1="746" y1="222" x2="670" y2="284" class="conn"/>
+</svg>
