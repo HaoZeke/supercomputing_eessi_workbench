@@ -235,6 +235,15 @@ THEME_SCRIPT = """<script>
 </script>"""
 
 
+ANTICS_SNIPPET = (
+    '<!-- Antics analytics (TurtleTech) -->\n'
+    '<script defer src="https://antics-api.turtletech.us/antics.js"></script>\n'
+    '<script>window.antics=window.antics||{event:function(){}};'
+    "document.addEventListener('click',function(e){var a=e.target.closest('a');"
+    "if(a&&a.hostname&&a.hostname!==location.hostname)antics.event('Outbound Link',{url:a.href});});</script>"
+)
+
+
 def page(title: str, body: str, *, wide: bool = False, show_heading: bool = True) -> str:
     wrap_cls = "wrap" if wide else "wrap wrap-narrow"
     heading_html = f"<h1>{html.escape(title)}</h1>\n" if show_heading else ""
@@ -246,6 +255,7 @@ def page(title: str, body: str, *, wide: bool = False, show_heading: bool = True
 <title>{html.escape(title)} · supersurf</title>
 <link rel="stylesheet" href="/site.css">
 {THEME_SCRIPT}
+{ANTICS_SNIPPET}
 </head>
 <body>
 <header class="topbar">
@@ -278,7 +288,7 @@ def page(title: str, body: str, *, wide: bool = False, show_heading: bool = True
     <a href="https://rgoswami.me/">rgoswami.me</a>
     <a href="https://github.com/HaoZeke/supercomputing_eessi_workbench">Site source</a>
   </div>
-  <p>Lesson text is CC-BY 4.0. Built from Carpentries Workbench sources across eight lessons (Parts I to IV).</p>
+  <p>Lesson text is CC-BY 4.0. Built from Carpentries Workbench sources across eight lessons (Parts I to IV). Analytics by <a href="https://antics.turtletech.us/">Antics</a> by <a href="https://turtletech.us/">TurtleTech ehf</a>.</p>
 </footer>
 </main>
 <script src="/copy-code.js" defer></script>
