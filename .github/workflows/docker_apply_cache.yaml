@@ -42,7 +42,7 @@ jobs:
     steps:
       - name: "Check for renv"
         id: check-for-renv
-        uses: carpentries/actions/renv-checks@main
+        uses: carpentries/actions/renv-checks@2749f4d6d2a4641df973696636cf43368bf0853e # main
         with:
           role-to-assume: ${{ secrets.AWS_GH_OIDC_ARN }}
           aws-region: ${{ secrets.AWS_GH_OIDC_REGION }}
@@ -123,7 +123,7 @@ jobs:
         - ${{ github.workspace }}:/home/rstudio/lesson
       options: --cpus 2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: "Debugging Info"
         run: |
@@ -156,7 +156,7 @@ jobs:
 
       - name: "Get Container Version Used"
         id: wb-vers
-        uses: carpentries/actions/container-version@main
+        uses: carpentries/actions/container-version@2749f4d6d2a4641df973696636cf43368bf0853e # main
         with:
           WORKBENCH_TAG: ${{ vars.WORKBENCH_TAG }}
           renv-needed: ${{ needs.check-renv.outputs.renv-needed }}
@@ -164,7 +164,7 @@ jobs:
 
       - name: "Validate Current Org and Workflow"
         id: validate-org-workflow
-        uses: carpentries/actions/validate-org-workflow@main
+        uses: carpentries/actions/validate-org-workflow@2749f4d6d2a4641df973696636cf43368bf0853e # main
         with:
           repo: ${{ github.repository }}
           workflow: ${{ github.workflow }}
@@ -178,7 +178,7 @@ jobs:
           steps.validate-org-workflow.outputs.is_valid == 'true' &&
           env.role-to-assume != '' &&
           env.aws-region != ''
-        uses: aws-actions/configure-aws-credentials@v5.0.0
+        uses: aws-actions/configure-aws-credentials@a03048d87541d1d9fcf2ecf528a4a65ba9bd7838 # v5.0.0
         with:
           role-to-assume: ${{ env.role-to-assume }}
           aws-region: ${{ env.aws-region }}
@@ -186,7 +186,7 @@ jobs:
 
       - name: "Upload cache object to S3"
         id: upload-cache
-        uses: carpentries/actions-cache@frog-matchedkey-1
+        uses: carpentries/actions-cache@5b5635bd47081a8f8b5d24a9794cd1221c24cd33 # frog-matchedkey-1
         with:
           accessKey: ${{ steps.aws-creds.outputs.aws-access-key-id }}
           secretKey: ${{ steps.aws-creds.outputs.aws-secret-access-key }}
@@ -214,7 +214,7 @@ jobs:
         shell: bash
 
       - name: "Upload cache result"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: apply-cache-result
           path: ${{ github.workspace }}/apply-cache-result

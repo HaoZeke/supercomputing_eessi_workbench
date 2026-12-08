@@ -1,0 +1,25 @@
+{
+  "projectTitle": "supercomputing_eessi_workbench",
+  "description": "Workbench, tutorials, and automation for building, testing, and deploying HPC scientific software on EESSI and EasyBuild.",
+  "folders": [
+    "docs",
+    "scripts",
+    "configs",
+    "examples"
+  ],
+  "excludeFolders": [
+    ".git",
+    ".pixi",
+    "build",
+    "dist",
+    "node_modules"
+  ],
+  "excludeFiles": [
+    "pixi.lock",
+    "uv.lock"
+  ],
+  "rules": [
+    "Follow EESSI compatibility-layer and software-layer conventions (CVMFS paths, CPU targets, EasyBuild toolchains).",
+    "Test recipes through reproducible container or Slurm build environments."
+  ]
+}

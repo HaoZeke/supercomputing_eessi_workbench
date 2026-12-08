@@ -16,7 +16,7 @@ jobs:
       contents: write
     steps:
       - name: 'Download artifact'
-        uses: carpentries/actions/download-workflow-artifact@main
+        uses: carpentries/actions/download-workflow-artifact@2749f4d6d2a4641df973696636cf43368bf0853e # main
         with:
           run: ${{ github.event.workflow_run.id }}
           name: pr
@@ -26,6 +26,6 @@ jobs:
           unzip pr.zip
           echo "NUM=$(<./NUM)" >> $GITHUB_OUTPUT
       - name: 'Remove branch'
-        uses: carpentries/actions/remove-branch@main
+        uses: carpentries/actions/remove-branch@2749f4d6d2a4641df973696636cf43368bf0853e # main
         with:
           pr: ${{ steps.get-pr.outputs.NUM }}

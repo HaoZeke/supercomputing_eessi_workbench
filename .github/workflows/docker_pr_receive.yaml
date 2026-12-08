@@ -21,7 +21,7 @@ jobs:
       branch-exists: ${{ steps.check.outputs.exists }}
     steps:
       - name: "Checkout Lesson"
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: "Check if md-outputs branch exists"
         id: check
@@ -71,7 +71,7 @@ jobs:
       - name: "Upload PR number"
         id: upload
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pr
           path: ${{ github.workspace }}/NR
@@ -91,7 +91,7 @@ jobs:
 
       - name: "Check PR"
         id: check-pr
-        uses: carpentries/actions/check-valid-pr@main
+        uses: carpentries/actions/check-valid-pr@2749f4d6d2a4641df973696636cf43368bf0853e # main
         with:
           pr: ${{ env.NR }}
           invalid: ${{ fromJSON(steps.hash.outputs.json)[github.repository] }}
@@ -104,11 +104,11 @@ jobs:
       renv-cache-hashsum: ${{ steps.renv-check.outputs.renv-cache-hashsum }}
     steps:
       - name: "Checkout Lesson"
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: "Is renv required?"
         id: renv-check
-        uses: carpentries/actions/renv-checks@main
+        uses: carpentries/actions/renv-checks@2749f4d6d2a4641df973696636cf43368bf0853e # main
         with:
           CACHE_VERSION: ${{ inputs.CACHE_VERSION || '' }}
           skip-cache-check: true
@@ -148,10 +148,10 @@ jobs:
       workbench-update: ${{ steps.wb-vers.outputs.workbench-update }}
       build-site: ${{ steps.build-site.outcome }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: "Check Out Staging Branch"
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: md-outputs
           path: ${{ env.GHWMD }}
@@ -176,7 +176,7 @@ jobs:
       - name: Get Container Version Used
         id: wb-vers
         if: needs.check-renv.outputs.renv-needed == 'true'
-        uses: carpentries/actions/container-version@main
+        uses: carpentries/actions/container-version@2749f4d6d2a4641df973696636cf43368bf0853e # main
         with:
           WORKBENCH_TAG: ${{ vars.WORKBENCH_TAG }}
           renv-needed: ${{ needs.check-renv.outputs.renv-needed }}
@@ -185,7 +185,7 @@ jobs:
       - name: "Validate Current Org and Workflow"
         id: validate-org-workflow
         if: needs.check-renv.outputs.renv-needed == 'true'
-        uses: carpentries/actions/validate-org-workflow@main
+        uses: carpentries/actions/validate-org-workflow@2749f4d6d2a4641df973696636cf43368bf0853e # main
         with:
           repo: ${{ github.repository }}
           workflow: ${{ github.workflow }}
@@ -200,7 +200,7 @@ jobs:
           needs.check-renv.outputs.renv-needed == 'true' &&
           env.role-to-assume != '' &&
           env.aws-region != ''
-        uses: aws-actions/configure-aws-credentials@v5.0.0
+        uses: aws-actions/configure-aws-credentials@a03048d87541d1d9fcf2ecf528a4a65ba9bd7838 # v5.0.0
         with:
           role-to-assume: ${{ env.role-to-assume }}
           aws-region: ${{ env.aws-region }}
@@ -208,7 +208,7 @@ jobs:
 
       - name: Get cache object from S3
         id: s3-cache
-        uses: carpentries/actions-cache/restore@frog-matchedkey-1
+        uses: carpentries/actions-cache/restore@5b5635bd47081a8f8b5d24a9794cd1221c24cd33 # frog-matchedkey-1
         if: needs.check-renv.outputs.renv-needed == 'true'
         with:
           # insecure: false # optional, use http instead of https. default false
@@ -253,21 +253,21 @@ jobs:
         shell: Rscript {0}
 
       - name: "Upload PR"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pr
           path: ${{ env.PR }}
           overwrite: true
 
       - name: "Upload Diff"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: diff
           path: ${{ env.CHIVE }}
           retention-days: 1
 
       - name: "Upload Build"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: built
           path: ${{ env.GHWMD }}

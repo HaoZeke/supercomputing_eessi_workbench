@@ -15,11 +15,11 @@ jobs:
       id-token: write
     steps:
       - name: "Checkout Repository"
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: "Validate Current Org and Workflow"
         id: validate-org-workflow
-        uses: carpentries/actions/validate-org-workflow@main
+        uses: carpentries/actions/validate-org-workflow@2749f4d6d2a4641df973696636cf43368bf0853e # main
         with:
           repo: ${{ github.repository }}
           workflow: ${{ github.workflow }}
@@ -32,7 +32,7 @@ jobs:
           steps.validate-org-workflow.outputs.is_valid == 'true' &&
           env.role-to-assume != '' &&
           env.aws-region != ''
-        uses: aws-actions/configure-aws-credentials@v5.0.0
+        uses: aws-actions/configure-aws-credentials@a03048d87541d1d9fcf2ecf528a4a65ba9bd7838 # v5.0.0
         with:
           role-to-assume: ${{ env.role-to-assume }}
           aws-region: ${{ env.aws-region }}
@@ -57,7 +57,7 @@ jobs:
 
       - name: "Validate token"
         id: validate-token
-        uses: carpentries/actions/check-valid-credentials@main
+        uses: carpentries/actions/check-valid-credentials@2749f4d6d2a4641df973696636cf43368bf0853e # main
         with:
           token: ${{ steps.set-pat.outputs.pat || secrets.SANDPAPER_WORKFLOW }}
 
@@ -73,7 +73,7 @@ jobs:
       - name: Update Workflows
         id: update
         if: ${{ steps.validate-token.outputs.wf == 'true' }}
-        uses: carpentries/actions/update-workflows@main
+        uses: carpentries/actions/update-workflows@2749f4d6d2a4641df973696636cf43368bf0853e # main
         with:
           repo: ${{ github.event.inputs.tarball || 'https://carpentries.r-universe.dev' }}
           clean: ${{ github.event.inputs.clean || '.yaml' }}
@@ -83,7 +83,7 @@ jobs:
         if: |
           steps.update.outputs.new &&
           steps.validate-token.outputs.wf == 'true'
-        uses: carpentries/create-pull-request@main
+        uses: carpentries/create-pull-request@169c9a3b50eaa621149453e8519e0939ee707062 # main
         with:
           token: ${{ steps.set-pat.outputs.pat || secrets.SANDPAPER_WORKFLOW }}
           delete-branch: true
