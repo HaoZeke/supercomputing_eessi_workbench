@@ -72,6 +72,41 @@ my-tool --version
 
 If the job lands on a `zen4` node while you only built the overlay on `zen2`, `eb-local env` refuses to prepend a mismatched architecture module directory silently. Pair `eb-local` with `eessi-arch-guard` (next episode) so heterogeneous partitions always resolve the right target automatically.
 
+## Sharing and relocating modules with `eb-local closure`
+
+When a build succeeds in your personal prefix and your research group — or a collaborator on another cluster with the same EESSI generation and CPU target — needs the exact same module tree without recompiling, `eb-local closure` resolves the local dependency subgraph and relocates it safely:
+
+``` bash
+# 1. Inspect the exact module closure and relocation safety before packing
+eb-local closure plan my-tool/1.2.3-foss-2024a --json
+
+# 2. Promote straight into a shared group prefix on the same cluster (group-locked)
+eb-local closure promote my-tool/1.2.3-foss-2024a --to /project/mygroup/eb-overlay --group chemgrp
+
+# 3. Or export a deterministic, SSH-signed archive for another machine
+eb-local closure export my-tool/1.2.3-foss-2024a \
+  --out my-tool-closure.tar.zst \
+  --sign ~/.ssh/id_ed25519
+```
+
+On the destination machine, verify the manifest, SHA-256 digests, OpenSSH `SSHSIG` signature, and optional `eb-stack` RFC 9162 ledger inclusion proof before importing:
+
+``` bash
+eb-local closure verify my-tool-closure.tar.zst \
+  --sig my-tool-closure.tar.zst.sig \
+  --allowed-signers ./allowed_signers \
+  --ledger-proof my-tool-closure.tar.zst.ledger-proof.json \
+  --ledger-pubkey ./ledger.pub.pem
+
+# Import into a new prefix (rewriting RPATH/text prefixes when shorter, or mounting via bwrap)
+eb-local closure import my-tool-closure.tar.zst \
+  --dest /opt/team-eb \
+  --sig my-tool-closure.tar.zst.sig \
+  --allowed-signers ./allowed_signers
+```
+
+If an archive embeds binaries whose original prefix is shorter than `--dest`, `eb-local closure import --mode auto` preserves the exact bytes and records a mount receipt so `eb-local closure exec --dest /opt/team-eb -- my-tool --version` runs inside a user-namespace bind mount without corrupting ELF string tables.
+
 :::: challenge
 ## Separate a project build from personal experiments
 
@@ -89,4 +124,5 @@ Your lab shares `/project/chem-sim` across eight researchers who run jobs on bot
 - `eb-local` replaces ad-hoc `eb --prefix` directories with deterministic per-architecture overlays layered over EESSI.
 - Reusing EESSI dependencies with `--robot` avoids recompiling compilers and MPI stacks into personal quotas.
 - Activate overlays dynamically inside job scripts instead of hardcoding microarchitecture paths in `~/.bashrc`.
+- Promote or export signed, relocatable module closures with `eb-local closure` (`plan`, `promote`, `export`, `verify`, `import`, `exec`) instead of copying prefixes by hand.
 :::

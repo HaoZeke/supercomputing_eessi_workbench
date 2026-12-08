@@ -61,9 +61,13 @@ eb-pipeline check --site site.toml
 # Run the planned waves, emit JUnit test results, and verify provenance
 eb-pipeline run --site site.toml --easystack stack-2026a.yaml
 eb-pipeline verify --site site.toml
+
+# Publish a signed relocatable closure recorded in the site's eb-stack RFC 9162 ledger
+eb-pipeline closure publish --site site.toml --out /srv/closures/my-tool.tar.zst my-tool/1.2.3-foss-2024a
+eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 ```
 
-`eb-pipeline` records structured run summaries (`plan.json`, `result.json`, JUnit XML) so CI dashboards and site operators see exact pass/fail counts, elapsed timings, and failing easyconfig names immediately.
+`eb-pipeline` records structured run summaries (`plan.json`, `result.json`, JUnit XML) so CI dashboards and site operators see exact pass/fail counts, elapsed timings, and failing easyconfig names immediately. When `[closure]` is configured, `closure publish` wraps `eb-local closure export`, appends an `action = "closure"` record to the site's `eb-stack` ledger, and writes a detached `<out>.ledger-proof.json` packet via `eb-stack ledger prove`.
 
 ## Step 3: Reproducible multi-target DAGs with `easybuild-workflow-template`
 
