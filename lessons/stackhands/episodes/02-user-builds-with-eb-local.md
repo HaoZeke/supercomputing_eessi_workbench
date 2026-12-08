@@ -80,12 +80,12 @@ When a build succeeds in your personal prefix and your research group — or a c
 # 1. Inspect the exact module closure and relocation safety before packing
 eb-local closure plan my-tool/1.2.3-foss-2024a --json
 
-# 2. Promote straight into a shared group prefix on the same cluster (group-locked)
-eb-local closure promote my-tool/1.2.3-foss-2024a --to /project/mygroup/eb-overlay --group chemgrp
+# 2. Promote straight into a shared setgid project prefix on the same cluster (group-locked)
+eb-local closure promote my-tool/1.2.3-foss-2024a --project /project/mygroup/eb-overlay
 
 # 3. Or export a deterministic, SSH-signed archive for another machine
 eb-local closure export my-tool/1.2.3-foss-2024a \
-  --out my-tool-closure.tar.zst \
+  -o my-tool-closure.tar.zst \
   --sign ~/.ssh/id_ed25519
 ```
 
@@ -98,14 +98,17 @@ eb-local closure verify my-tool-closure.tar.zst \
   --ledger-proof my-tool-closure.tar.zst.ledger-proof.json \
   --ledger-pubkey ./ledger.pub.pem
 
-# Import into a new prefix (rewriting RPATH/text prefixes when shorter, or mounting via bwrap)
+# Import into a new prefix (requires --expect sha256:ID or a trusted signer/ledger proof)
 eb-local closure import my-tool-closure.tar.zst \
   --dest /opt/team-eb \
   --sig my-tool-closure.tar.zst.sig \
   --allowed-signers ./allowed_signers
+
+# Recheck imported modules and ELF binaries against recorded receipts
+eb-local closure verify --installed
 ```
 
-If an archive embeds binaries whose original prefix is shorter than `--dest`, `eb-local closure import --mode auto` preserves the exact bytes and records a mount receipt so `eb-local closure exec --dest /opt/team-eb -- my-tool --version` runs inside a user-namespace bind mount without corrupting ELF string tables.
+If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec my-tool-closure.tar.zst -- my-tool --version` (or export with `--include-sources` and rebuild with `--mode rebuild`).
 
 :::: challenge
 ## Separate a project build from personal experiments
