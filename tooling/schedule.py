@@ -351,7 +351,7 @@ STACKHANDS_COMPONENTS = [
         "eb-stack",
         "Rust",
         "Plan & Admit",
-        "Solves EasyBuild dependency graphs, shards independent waves, gates parallel builds under a scratch inode budget, and maintains a build ledger.",
+        "Solves EasyBuild dependency graphs, shards independent waves, gates parallel builds under a scratch inode budget, and maintains a signed RFC 9162 build and closure ledger.",
         "https://eb-stack.rgoswami.me/",
         "https://github.com/stackhands/eb-stack",
         "/stackhands/04-planning-and-pipelining-a-stack.html",
@@ -377,8 +377,8 @@ STACKHANDS_COMPONENTS = [
     (
         "eb-local",
         "Zig",
-        "User Overlays",
-        "Installs personal or project EasyBuild overlays on top of EESSI 2025.06 using deterministic per-architecture prefixes without MODULEPATH collisions.",
+        "Overlays & Closures",
+        "Installs deterministic per-architecture EasyBuild overlays over EESSI and promotes, exports, signs, verifies, relocates, or userns-execs module closures with eb-local closure.",
         "https://stackhands.github.io/eb-local/",
         "https://github.com/stackhands/eb-local",
         "/stackhands/02-user-builds-with-eb-local.html",
@@ -396,7 +396,7 @@ STACKHANDS_COMPONENTS = [
         "eb-pipeline",
         "Rust",
         "Site Runner",
-        "Drives full site builds from one declarative site file, calling eb-stack, Slurm, JUnit reporting, and rfc9162-sidecar attestations.",
+        "Drives full site builds from one declarative site file, calling eb-stack, Slurm, JUnit reporting, rfc9162-sidecar attestations, and ledger-backed closure publish/verify.",
         "https://stackhands.github.io/eb-pipeline/",
         "https://github.com/stackhands/eb-pipeline",
         "/stackhands/04-planning-and-pipelining-a-stack.html",
@@ -479,8 +479,14 @@ COMPARISON_HTML = """
         <tr>
           <td><strong>User &amp; project overlays</strong></td>
           <td>Ad-hoc <code>EESSI-extend</code> and <code>eb --prefix</code> mix microarchitectures and leak shell variables across sessions.</td>
-          <td><code>eb-local</code> builds deterministic per-target overlays on top of EESSI 2025.06 with clean <code>eval "$(eb-local env ...)"</code> activation.</td>
+          <td><code>eb-local</code> builds deterministic per-target overlays on top of EESSI 2025.06 with clean <code>eval "$(eb-local env)"</code> activation.</td>
           <td><a href="/stackhands/02-user-builds-with-eb-local.html">Episode 2</a> · <a href="https://stackhands.github.io/eb-local/">docs</a></td>
+        </tr>
+        <tr>
+          <td><strong>Sharing &amp; relocating user builds</strong></td>
+          <td>Copying prefixes with <code>tar</code> or <code>rsync</code> breaks ELF <code>DT_RUNPATH</code> entries, risks <code>.dynstr</code> corruption, exposes partial modules, and skips licence checks.</td>
+          <td><code>eb-local closure</code> promotes into setgid group trees (<code>GroupLock</code>), exports signed/delta archives, enforces <code>SSHSIG</code> &amp; RFC 9162 trust gates, and falls back to <code>closure exec</code>.</td>
+          <td><a href="/stackhands/06-sharing-and-relocating-closures.html">Episode 6</a> · <a href="https://stackhands.github.io/eb-local/reference/closure.html">docs</a></td>
         </tr>
         <tr>
           <td><strong>Large stack planning &amp; scratch quotas</strong></td>
@@ -594,6 +600,7 @@ def render(out: Path) -> None:
     <span>9 composable stackhands tools</span>
     <span>Org-mode + Diátaxis docs</span>
     <span>8 Carpentries Workbench lessons</span>
+    <span>Signed relocatable closures</span>
     <span>0.17 ms warm arch guard</span>
     <span>Atomic renameat2 live swaps</span>
     <span>Offline RFC 9162 proofs</span>
@@ -625,9 +632,10 @@ def render(out: Path) -> None:
     <article class="card">
       <span class="card-tag">Researcher</span>
       <h3>Extending EESSI for a lab or project</h3>
-      <p>Keep EESSI 2025.06 as your base, install missing packages into clean per-architecture overlays with <code>eb-local</code>, and guard heterogeneous Slurm partitions with <code>eessi-arch-guard</code>.</p>
+      <p>Keep EESSI 2025.06 as your base, install missing packages into clean per-architecture overlays with <code>eb-local</code>, share or relocate verified builds with <code>eb-local closure</code>, and guard heterogeneous Slurm partitions with <code>eessi-arch-guard</code>.</p>
       <div class="card-links">
         <a href="/stackhands/02-user-builds-with-eb-local.html">Overlay guide</a>
+        <a href="/stackhands/06-sharing-and-relocating-closures.html">Relocatable closures</a>
         <a href="/stackhands/03-guarding-heterogeneous-jobs.html">Arch guard</a>
       </div>
     </article>

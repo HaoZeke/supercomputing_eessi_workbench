@@ -1,7 +1,7 @@
 ---
 title: "Project and personal builds with eb-local"
 teaching: 20
-exercises: 20
+exercises: 15
 ---
 
 ::: questions
@@ -42,11 +42,15 @@ Start from a clean EESSI 2025.06 shell, initialize an isolated project overlay, 
 module purge
 source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
 
-# Inspect the target overlay path before writing anything
-eb-local status --project /project/mygroup/eb-overlay
+# Inspect site/project configuration and preview the exact commands before writing anything
+eb-local --project /project/mygroup/eb-overlay config --check
+eb-local --project /project/mygroup/eb-overlay --explain my-tool-1.2.3-foss-2024a.eb --robot
 
 # Build a custom or newer easyconfig layered over EESSI 2025.06
-eb-local build --project /project/mygroup/eb-overlay my-tool-1.2.3-foss-2024a.eb --robot
+eb-local --project /project/mygroup/eb-overlay my-tool-1.2.3-foss-2024a.eb --robot
+
+# Inspect installed modules per CPU microarchitecture
+eb-local --project /project/mygroup/eb-overlay list
 ```
 
 Because `eb-local` inherits EESSI's existing `foss/2024a`, MPI, BLAS, and Python modules via `--robot`, EasyBuild compiles only the leaf package and any missing intermediate dependencies into `/project/mygroup/eb-overlay`.
@@ -64,7 +68,7 @@ Never hardcode a CPU subdirectory such as `x86_64/amd/zen2` inside a batch scrip
 
 module purge
 source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
-eval "$(eb-local env --project /project/mygroup/eb-overlay)"
+eval "$(eb-local --project /project/mygroup/eb-overlay env)"
 module load my-tool/1.2.3-foss-2024a
 
 my-tool --version
@@ -108,7 +112,7 @@ eb-local closure import my-tool-closure.tar.zst \
 eb-local closure verify --installed
 ```
 
-If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec my-tool-closure.tar.zst -- my-tool --version` (or export with `--include-sources` and rebuild with `--mode rebuild`).
+If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec my-tool-closure.tar.zst -- my-tool --version` (or export with `--include-sources` and rebuild with `--mode rebuild`). See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html) for the full hands-on workflow covering delta archives (`closure have`), trust gates, licence boundaries, and exit codes.
 
 :::: challenge
 ## Separate a project build from personal experiments
@@ -119,7 +123,7 @@ Your lab shares `/project/chem-sim` across eight researchers who run jobs on bot
 ## Solution
 
 1. Hardcoding one `modules/all` directory serves `zen2` binaries (or missing AVX-512 optimizations, or the reverse `SIGILL` if built on `zen4` and executed on `zen2`) across both microarchitectures. `eb-local` partitions installs by `$EESSI_SOFTWARE_SUBDIR`.
-2. Modifying `~/.bashrc` leaks modules into Slurm jobs before compute-node EESSI initialization. Calling `eval "$(eb-local env --project /project/chem-sim/eb-overlay)"` inside the batch script activates the exact overlay for the node executing the job.
+2. Modifying `~/.bashrc` leaks modules into Slurm jobs before compute-node EESSI initialization. Calling `eval "$(eb-local --project /project/chem-sim/eb-overlay env)"` inside the batch script activates the exact overlay for the node executing the job.
 :::
 ::::
 

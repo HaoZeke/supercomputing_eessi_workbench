@@ -6,7 +6,7 @@ title: "Reference"
 
 | Tool | Boundary solved | Primary command | Docs |
 | --- | --- | --- | --- |
-| `eb-local` | Deterministic user/project overlays and signed relocatable closures over EESSI | `eb-local build --project DIR recipe.eb` / `eb-local closure export` | <https://stackhands.github.io/eb-local/> |
+| `eb-local` | Deterministic user/project overlays and signed relocatable closures over EESSI | `eb-local --project DIR recipe.eb --robot` / `eb-local closure promote\|export\|import` | <https://stackhands.github.io/eb-local/> |
 | `eessi-arch-guard` | Heterogeneous Slurm CPU/GPU EESSI target reload (3.5 ms / 0.17 ms; exit 78) | `eessi-arch-guard exec -- CMD` | <https://stackhands.github.io/eessi-arch-guard/> |
 | `eb-stack` | Dependency solving, wave sharding, scratch inode admission, RFC 9162 ledger proofs | `eb-stack plan --easystack FILE --inode-budget N` / `eb-stack ledger prove` | <https://eb-stack.rgoswami.me/> |
 | `eb-pipeline` | Declarative site runner, JUnit summaries, closure publication, attestations | `eb-pipeline run --site site.toml` / `eb-pipeline closure publish` | <https://stackhands.github.io/eb-pipeline/> |
@@ -35,3 +35,15 @@ inode budget
 
 overlay prefix
 : A user- or project-owned EasyBuild tree layered on top of `/cvmfs/software.eessi.io` so local builds reuse shared compilers and MPI modules.
+
+closure (`eb-local closure`)
+: The self-contained local EasyBuild subgraph (software trees, Lmod Lua modulefiles, and `closure-manifest.json`) layered above immutable `/cvmfs/software.eessi.io` base references, identified by a content-addressed `closure_id` (`sha256:...`).
+
+delta closure (`--have`)
+: A closure archive generated with `closure have` + `closure export --have` that omits modules whose `tree_sha256` already exists on the destination prefix and validates `delta_required` prerequisites before import.
+
+closure receipt
+: A JSON record written under `<prefix>/.eb-local/closures/<closure_id>.json` after `closure promote` or `closure import`, enabling idempotent re-imports and post-install integrity checks with `closure verify --installed`.
+
+`SSHSIG` (`eb-local-closure-v1`)
+: OpenSSH Ed25519 detached signature format verified in pure Zig by `eb-local closure verify` and `closure import` against an `allowed_signers` file.

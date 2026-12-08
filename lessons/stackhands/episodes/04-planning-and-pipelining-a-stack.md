@@ -1,7 +1,7 @@
 ---
 title: "Planning and pipelining a stack with eb-stack, eb-pipeline, and workflow templates"
 teaching: 25
-exercises: 20
+exercises: 15
 ---
 
 ::: questions
@@ -67,7 +67,7 @@ eb-pipeline closure publish --site site.toml --out /srv/closures/my-tool.tar.zst
 eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 ```
 
-`eb-pipeline` records structured run summaries (`plan.json`, `result.json`, JUnit XML) so CI dashboards and site operators see exact pass/fail counts, elapsed timings, and failing easyconfig names immediately. When `[closure]` is configured, `closure publish` wraps `eb-local closure export`, appends an `action = "closure"` record to the site's `eb-stack` ledger, and writes a detached `<out>.ledger-proof.json` packet via `eb-stack ledger prove`.
+`eb-pipeline` records structured run summaries (`plan.json`, `result.json`, JUnit XML) so CI dashboards and site operators see exact pass/fail counts, elapsed timings, and failing easyconfig names immediately. When `[closure]` is configured, `closure publish` wraps `eb-local closure export`, appends an `action = "closure"` record to the site's `eb-stack` ledger, and writes a detached `<out>.ledger-proof.json` packet via `eb-stack ledger prove` (see [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html)).
 
 ## Step 3: Reproducible multi-target DAGs with `easybuild-workflow-template`
 

@@ -10,7 +10,7 @@ exercises: 15
 :::
 
 ::: objectives
-- Map eight recurring HPC software-stack failures to the tool boundary that creates them.
+- Map nine recurring HPC software-stack failures to the tool boundary that creates them.
 - Explain why single-purpose static binaries and crates beat monolithic shell glue.
 - Decide whether a workflow needs stock tooling alone or one or more `stackhands` components.
 :::
@@ -23,13 +23,14 @@ Each tool does its own job well. Problems arise where those three tools meet und
 
 ![Four-layer stackhands architecture over EasyBuild, EESSI, and Slurm.](fig/stackhands-arch.svg){alt='Four-layer stackhands architecture: planning and building (eb-stack, eb-pipeline, easybuild-workflow-template, eb-local), runtime guards and safe operations (eessi-arch-guard, eb-staged-rebuild, eb-keep-logs), systems foundation and provenance (zig-common, rfc9162), on top of EasyBuild, EESSI, Lmod, and Slurm.'}
 
-## Eight gaps where stock tooling breaks down
+## Nine gaps where stock tooling breaks down
 
 | Operational problem | What stock EasyBuild / EESSI / Slurm does | What `stackhands` adds |
 | --- | --- | --- |
 | Heterogeneous login and compute CPUs (`zen2` login -> `zen4` or GPU compute) | Slurm exports login `EESSI_*` variables verbatim; tasks run wrong-architecture binaries or crash with `SIGILL`; Python guards add ~46 ms per task | [`eessi-arch-guard`](https://stackhands.github.io/eessi-arch-guard/) detects mismatches and reloads EESSI in 3.5 ms cold / 0.17 ms warm, failing fast with exit code 78 on incompatible targets |
 | Rebuilding a live module while jobs run | `eb --rebuild` or `eb --force` deletes and rewrites the live prefix in place, breaking active jobs with `SIGBUS` or missing shared objects | [`eb-staged-rebuild`](https://stackhands.github.io/eb-staged-rebuild/) compiles into a parallel staged prefix and performs an atomic `renameat2(RENAME_EXCHANGE)` swap with instant rollback |
-| Personal or project builds on top of EESSI | Manual `EESSI-extend` and `eb --prefix` drift across shells, leak environment variables, and collide on `MODULEPATH` | [`eb-local`](https://stackhands.github.io/eb-local/) creates deterministic SHA-256 overlays layered cleanly over EESSI 2025.06 |
+| Personal or project builds on top of EESSI | Manual `EESSI-extend` and `eb --prefix` drift across shells, leak environment variables, and collide on `MODULEPATH` | [`eb-local`](https://stackhands.github.io/eb-local/) creates deterministic per-architecture overlays layered cleanly over EESSI 2025.06 |
+| Sharing or relocating user/project builds across accounts or clusters | Copying prefixes with `tar` or `rsync` breaks ELF `DT_RUNPATH` entries, risks `.dynstr` corruption, exposes half-copied modules, and skips licence/trust checks | [`eb-local closure`](https://stackhands.github.io/eb-local/reference/closure.html) promotes into setgid group trees (`GroupLock`), exports signed/delta archives, enforces `SSHSIG`/RFC 9162 trust gates, and falls back to `closure exec` userns mounts |
 | Solving large easystacks under scratch quotas | `eb --easystack` submits flat builds without sharding or checking scratch inode headroom, causing quota exhaustion mid-wave | [`eb-stack`](https://eb-stack.rgoswami.me/) solves the full dependency DAG, shards independent waves, and gates builds under an explicit scratch inode budget |
 | Orchestrating site builds and reports | Site operators maintain custom Jenkins/bash scripts with fragile retry, log, and JUnit parsing logic | [`eb-pipeline`](https://stackhands.github.io/eb-pipeline/) reads one declarative site file, drives `eb-stack` + Slurm, writes JUnit reports, and records attestations |
 | Reproducible multi-target build DAGs | Ad-hoc wrapper scripts re-run already-built targets and lack locked tool environments | [`easybuild-workflow-template`](https://stackhands.github.io/easybuild-workflow-template/) pairs Snakemake dependency rules with a locked Pixi environment per CPU/GPU target |

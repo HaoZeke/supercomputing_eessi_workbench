@@ -16,6 +16,7 @@ episodes:
 - 03-guarding-heterogeneous-jobs.md
 - 04-planning-and-pipelining-a-stack.md
 - 05-safe-rebuilds-logs-and-provenance.md
+- 06-sharing-and-relocating-closures.md
 learners:
 - setup.md
 - reference.md

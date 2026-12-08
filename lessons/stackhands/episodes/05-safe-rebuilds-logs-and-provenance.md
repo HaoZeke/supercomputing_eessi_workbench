@@ -1,7 +1,7 @@
 ---
 title: "Live rebuilds, durable logs, and cryptographic provenance"
 teaching: 25
-exercises: 20
+exercises: 15
 ---
 
 ::: questions
@@ -87,7 +87,7 @@ rfc9162-sidecar verify-proof \
   --blob-file /software/2025/provenance/modules/GROMACS-2024.3.lua
 ```
 
-Because `prove` embeds the signed checkpoint note, exact entry bytes, hex inclusion path, and blob SHA-256 digest, `verify-proof` continues verifying offline even after later snapshots advance the log.
+Because `prove` embeds the signed checkpoint note, exact entry bytes, hex inclusion path, and blob SHA-256 digest, `verify-proof` continues verifying offline even after later snapshots advance the log. The next episode ([Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html)) combines these same `zig-common` swap primitives and `eb-stack` RFC 9162 inclusion proofs to move verified user and project builds across prefixes and clusters.
 
 :::: challenge
 ## Trace an end-to-end production incident

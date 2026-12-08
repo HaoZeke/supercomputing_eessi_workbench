@@ -1,0 +1,209 @@
+---
+title: "Sharing and relocating builds with eb-local closure"
+teaching: 20
+exercises: 15
+---
+
+::: questions
+- Why does copying an EasyBuild prefix with `tar` or `rsync` break ELF binaries, scripts, and shared group trees?
+- How does `eb-local closure` package, verify, promote, and relocate an EESSI overlay cleanly without rebuilding from source?
+:::
+
+::: objectives
+- Explain why `eb-local closure` inspects Lmod Lua modulefiles, archived `.eb` recipes, and ELF `DT_RUNPATH` entries together.
+- Promote a verified personal build into a setgid project directory with `eb-local closure promote`.
+- Export, sign, delta-pack, verify, and import a deterministic closure archive across accounts or clusters with a strict trust gate.
+- Choose between `closure exec` (user namespace) and `--mode rebuild` when the destination prefix is longer than the source prefix.
+:::
+
+## Why plain `tar` or `rsync` breaks EasyBuild overlays
+
+An `eb-local` installation layered over EESSI splits cleanly into two parts: the immutable base stack in `/cvmfs/software.eessi.io` (compilers, MPI, compatibility layer, standard libraries) and the small top slice built into your personal or project prefix. Moving that top slice with plain `tar`, `cp`, or `rsync` fails in five predictable ways:
+
+1. **Hardcoded absolute prefixes:** ELF binaries (`DT_RUNPATH`, `PT_INTERP`), wrapper scripts, `.pc` files, and Lua modulefiles embed the original build prefix. Copying them to a new path leaves broken library lookups.
+2. **Tail-merged `.dynstr` corruption:** Naive byte-for-byte string replacement inside ELF files can corrupt shared suffix strings in `.dynstr` when NUL padding overwrites another symbol's name.
+3. **Stale Python bytecode:** `.pyc` files serialize absolute paths inside marshalled `co_filename` objects; stale `__pycache__` entries keep pointing at the old directory.
+4. **Partial visibility mid-copy:** Copying modulefiles before software trees (or aborting halfway) exposes broken modules to live Slurm jobs reading the destination prefix.
+5. **Unverified provenance and leaked secrets:** Build logs can carry tokens or URL credentials, and shared packages may carry vendor licence restrictions that must never leave a site tree.
+
+## Choosing the right sharing workflow
+
+| Situation | Recommended workflow |
+| --- | --- |
+| Colleagues on the same cluster building together from the start | Install directly into one setgid project tree with `eb-local --project DIR` |
+| Moving a verified personal build into a group tree on the same cluster | `eb-local closure promote MODULE --project /project/team/eb-overlay` |
+| Moving a build to another cluster or air-gapped node (shorter or equal prefix) | `closure export --sign` -> `closure verify` -> `closure import` |
+| Updating a destination that already has shared dependencies | `closure have` on destination -> `closure export --have` -> `closure import` |
+| Destination prefix is longer than `source_prefix` and binaries embed it | `closure exec ARCHIVE -- CMD` (userns mount) or `--include-sources` + `import --mode rebuild` |
+
+## Step 1: Plan the closure before packing anything
+
+`eb-local closure plan` resolves the local dependency subgraph across three graphs at once: Lmod Lua `depends_on`/`load` declarations, archived `easybuild/*.eb` `toolchain`/`dependencies` metadata, and ELF `DT_RUNPATH`/`DT_RPATH`/`DT_NEEDED` headers (optionally consulting `eb-stack stack order --installed` when available). Base modules from `/cvmfs/software.eessi.io` are recorded in `eessi_base_refs` and are never duplicated into the archive.
+
+``` bash
+# Inspect transitive local modules, EESSI base references, and relocation warnings
+eb-local closure plan my-tool/1.2.3-foss-2024a
+eb-local closure plan my-tool/1.2.3-foss-2024a --json
+```
+
+Review the plan output for `external_deps`, `host_warnings`, and any restricted packages before promoting or exporting.
+
+## Step 2: Promote into a shared project tree on the same cluster
+
+When you have tested a build in your personal prefix (`~/eessi`) and want your group to load it from `/project/mygroup/eb-overlay`, run `closure promote`:
+
+``` bash
+# Preview the promotion plan without touching the destination
+eb-local closure promote my-tool/1.2.3-foss-2024a \
+  --project /project/mygroup/eb-overlay \
+  --dry-run
+
+# Execute the group-locked, ELF-verified promotion
+eb-local closure promote my-tool/1.2.3-foss-2024a \
+  --project /project/mygroup/eb-overlay
+```
+
+`closure promote` (`--to DIR` is an alias for `--project DIR`):
+
+- Acquires a group-aware `flock` lock (`GroupLock` from `zig-common`) and refuses world-writable project directories with exit code `2`.
+- Stages onto the destination filesystem, rewrites prefixes using `zig-common`'s ELF-aware relocator (inspecting `.dynamic` and `SHT_DYNSYM` offsets and dropping stale `__pycache__` bytecode), and checks every relocated ELF binary with `elfcheck`.
+- Commits software directories before modulefiles with group-readable/writable permissions (using atomic `renameat2(RENAME_EXCHANGE)` when replacing an existing module with `--force`).
+- Invalidates stale Lmod spider caches and writes a receipt under `/project/mygroup/eb-overlay/.eb-local/closures/<closure_id>.json`.
+
+## Step 3: Export, sign, and transfer across clusters
+
+To hand the same build to another account, another cluster with matching EESSI generation and CPU microarchitecture, or an air-gapped node, export a deterministic archive and sign it with an Ed25519 SSH key:
+
+``` bash
+# Export deterministic PAX tar + zstd and write detached SSHSIG signature
+eb-local closure export my-tool/1.2.3-foss-2024a \
+  -o my-tool-1.2.3.tar.zst \
+  --sign ~/.ssh/id_ed25519
+```
+
+Key properties of the archive:
+
+- Entry 0 is `closure-manifest.json`, carrying the content-addressed `closure_id` (`sha256:...`), target CPU/EESSI metadata, per-module `tree_sha256` digests, and prefix-offset checks.
+- Setuid, setgid, and sticky mode bits are stripped from archive entries.
+- Build logs are omitted by default; passing `--include-logs` automatically redacts tokens, URL credentials, and PEM private keys before hashing.
+- Signing writes `my-tool-1.2.3.tar.zst.sig` in OpenSSH `SSHSIG` v1 format under namespace `eb-local-closure-v1`.
+
+### Send only deltas when the receiver already has dependencies
+
+If the destination prefix already has shared dependencies installed, avoid re-shipping them:
+
+``` bash
+# On the destination host: export deterministic module inventory
+eb-local --project /projects/dest/eb-overlay closure have -o dest-have.json
+
+# On the source host: omit modules whose tree_sha256 already matches
+eb-local closure export my-tool/1.2.3-foss-2024a \
+  --have dest-have.json \
+  -o my-tool-delta.tar.zst \
+  --sign ~/.ssh/id_ed25519
+```
+
+During import, `eb-local` checks every omitted prerequisite in `delta_required` against the destination prefix and refuses with exit code `2` before modifying anything if a prerequisite is missing or mismatched.
+
+## Step 4: Verify and import with a mandatory trust gate
+
+On the destination machine, `closure verify` checks archive digests, `SSHSIG` signatures, and optional `eb-stack` RFC 9162 Merkle inclusion proofs in pure Zig (no external `ssh-keygen` or `zstd` binaries needed):
+
+``` bash
+eb-local closure verify my-tool-1.2.3.tar.zst \
+  --sig my-tool-1.2.3.tar.zst.sig \
+  --allowed-signers /etc/eb-local/allowed_signers \
+  --ledger-proof my-tool-1.2.3.tar.zst.ledger-proof.json \
+  --ledger-pubkey /etc/eb-local/ledger.pub.pem
+```
+
+`closure import` **refuses unverified imports** with exit code `2`. You must supply either a pinned content digest (`--expect sha256:<id>`), a verified signer (`--allowed-signers`), or a verified RFC 9162 ledger proof (`--ledger-proof` + `--ledger-pubkey`):
+
+``` bash
+# Signed import into a shared destination prefix
+eb-local --project /projects/dest/eb-overlay closure import my-tool-1.2.3.tar.zst \
+  --sig my-tool-1.2.3.tar.zst.sig \
+  --allowed-signers /etc/eb-local/allowed_signers
+
+# Unsigned archive import requires pinning the expected closure_id explicitly
+eb-local --project /projects/dest/eb-overlay closure import my-tool-1.2.3.tar.zst \
+  --expect sha256:<closure_id>
+
+# Inspect recorded receipts and re-verify installed modules + ELF binaries on disk
+eb-local --project /projects/dest/eb-overlay closure list
+eb-local --project /projects/dest/eb-overlay closure verify --installed
+```
+
+Importing the same `closure_id` a second time is idempotent and skips already-installed modules cleanly.
+
+For automated CI publication, `eb-pipeline closure publish --site site.toml --out ...` wraps `eb-local closure export`, records an `action = "closure"` leaf in the site's `eb-stack` RFC 9162 ledger, and writes the detached `.ledger-proof.json` packet for `eb-pipeline closure verify` or `eb-local closure verify`.
+
+## Longer destination prefixes and licence boundaries
+
+ELF binaries allocate fixed-length byte slots for `DT_RUNPATH` and `PT_INTERP`. Binary relocation succeeds whenever the destination prefix is shorter than or equal to `source_prefix`, and refuses safely with exit code `2` when the destination path is longer. Two clean escape hatches cover longer paths:
+
+1. **Run directly from the archive at its original prefix** inside an unprivileged Linux user and mount namespace:
+
+``` bash
+eb-local closure exec my-tool-1.2.3.tar.zst \
+  --sig my-tool-1.2.3.tar.zst.sig \
+  --allowed-signers /etc/eb-local/allowed_signers \
+  -- my-tool --version
+```
+
+2. **Rebuild into the longer prefix from bundled sources:** export with `--include-sources` and import with `eb-local closure import my-tool-1.2.3.tar.zst --mode rebuild ...`.
+
+### Restricted and licensed software
+
+Packages listed in site-only `closure.restricted_packages`, or whose archived easyconfig sets `license_file`, `manual_download`, or `download_instructions`, are refused on `export` and `promote` with exit code `2` unless accompanied by a valid, non-expired grant signed by an allowed signer under namespace `eb-local-closure-grant-v1` (`--grant grant.json`). Licensed site software stays in the site pipeline (e.g., Jenkins with UNIX licence groups) rather than personal or portable closure archives.
+
+## Exit-code contract
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Verification, I/O, ELF, signature, or RFC 9162 ledger check failed |
+| `2` | Refused before modifying state (missing trust gate, restricted package without grant, longer destination prefix, collision without `--force`, missing delta prerequisite, or unsafe project directory permissions) |
+
+:::: challenge
+## Diagnose a broken `rsync` transfer
+
+A postdoc built `MyApp/2.0-GCC-15.2.0` into `/home/alice/eessi` on a `zen4` node, ran `rsync -a /home/alice/eessi/ /project/team/eessi/`, and told the lab to `module use /project/team/eessi/...`. Colleagues see `libmyapp.so: cannot open shared object file` and intermittently missing modules while Alice updates builds. Name three concrete failures in the `rsync` approach and write the single `eb-local` command that replaces it safely.
+
+::: solution
+## Solution
+
+1. **Hardcoded `DT_RUNPATH` and module paths:** binaries and Lua modulefiles still point inside `/home/alice/eessi`, which colleagues cannot read or which drifts when Alice rebuilds.
+2. **No atomic staging or ordering:** `rsync` can expose new modulefiles before their backing software directories finish copying, and offers no group lock (`GroupLock`) against concurrent writers.
+3. **No verification or receipt:** neither ELF integrity nor restricted-package policy is checked.
+
+Replace the `rsync` with:
+
+``` bash
+eb-local closure promote MyApp/2.0-GCC-15.2.0 --project /project/team/eessi
+```
+:::
+::::
+
+:::: challenge
+## Handle a longer destination path on a collaborator's cluster
+
+You exported `my-tool-1.2.3.tar.zst` from `/home/u1/eessi` (14 bytes). Your collaborator tries `eb-local closure import my-tool-1.2.3.tar.zst --dest /gpfs/projects/department/team42/software/eessi --expect sha256:...` and `eb-local` exits with code `2` before modifying disk. Why did it refuse, and what are the two supported ways to run or install `my-tool` on the collaborator's cluster?
+
+::: solution
+## Solution
+
+`eb-local` refused because the destination prefix (`/gpfs/projects/department/team42/software/eessi`) is longer than `source_prefix` (`/home/u1/eessi`), so embedded ELF `DT_RUNPATH` / `PT_INTERP` byte slots cannot be rewritten in place without corrupting the binaries.
+
+Two supported options:
+1. Run unmodified from the archive at `/home/u1/eessi` inside an unprivileged user and mount namespace: `eb-local closure exec my-tool-1.2.3.tar.zst --expect sha256:... -- my-tool --version`.
+2. Re-export with `--include-sources` on the source machine and rebuild into the longer path with `eb-local closure import --mode rebuild`.
+:::
+::::
+
+::: keypoints
+- Plain `tar` or `rsync` breaks ELF `DT_RUNPATH` entries, risks `.dynstr` corruption and stale `.pyc` bytecode, and exposes half-copied modules.
+- `eb-local closure promote --project DIR` moves a verified personal build into a setgid project tree with `GroupLock`, ELF-aware relocation, atomic staging, and a receipt.
+- `closure export --sign`, `closure have` / `--have`, `closure verify`, and `closure import` enforce a mandatory trust gate (`--expect`, `SSHSIG`, or `eb-stack` RFC 9162 proof) and support post-import `verify --installed`.
+- Longer destination prefixes refuse safely (`exit 2`) and fall back cleanly to `closure exec` (userns) or `--include-sources` + `--mode rebuild`; restricted/licensed packages require a signed grant and otherwise stay in the site pipeline.
+:::
