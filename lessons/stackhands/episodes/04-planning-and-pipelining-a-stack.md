@@ -10,7 +10,7 @@ exercises: 15
 :::
 
 ::: objectives
-- Generate a sharded, inode-gated build plan with `eb-stack`.
+- Generate a sharded, inode-gated build plan with `eb-stack stack shard` and `eb-stack stack admit`.
 - Connect a declarative site file to `eb-pipeline` to produce machine-readable JUnit reports and provenance attestations.
 - Run a reproducible Snakemake + Pixi multi-target dry run with `easybuild-workflow-template`.
 :::
@@ -27,40 +27,62 @@ Compiling three packages interactively with `eb --robot` works smoothly. Buildin
 
 | Need | Stock EasyBuild / EESSI-bot | `stackhands` component |
 | --- | --- | --- |
-| Solve dependency graph, shard waves, gate scratch inodes | Flat `eb --easystack`; no inode admission control | [`eb-stack`](https://eb-stack.rgoswami.me/) solves the full graph, partitions independent shards, and enforces explicit `--inode-budget` gates before admitting builds |
-| Drive site builds from one config with JUnit & checks | Custom Jenkins / bash wrappers tied to GitHub webhooks | [`eb-pipeline`](https://stackhands.github.io/eb-pipeline/) reads one site file, invokes `eb-stack`, submits Slurm jobs, verifies outputs, writes JUnit XML, and calls `rfc9162-sidecar` |
-| Run resumable multi-target DAG builds in a locked env | Hand-written loops per CPU/GPU target | [`easybuild-workflow-template`](https://stackhands.github.io/easybuild-workflow-template/) uses Snakemake + Pixi so each target (`x86_64/amd/zen2`, `zen4`, GPU) runs only missing nodes |
+| Solve dependency graph, shard waves, gate scratch inodes | Flat `eb --easystack`; no inode admission control | [`eb-stack`](https://eb-stack.rgoswami.me/) solves the full graph, partitions independent shards (`stack shard --inode-quota`), and gates live jobs (`stack admit`, exit `0` or `78`) |
+| Drive site builds from one config with JUnit & checks | Custom Jenkins / bash wrappers tied to GitHub webhooks | [`eb-pipeline`](https://stackhands.github.io/eb-pipeline/) reads one site file, invokes `eb-stack`, submits Slurm jobs, verifies outputs, writes JUnit XML, and records attestations |
+| Run resumable multi-target DAG builds in a locked env | Hand-written loops per CPU/GPU target | [`easybuild-workflow-template`](https://stackhands.github.io/easybuild-workflow-template/) uses Snakemake + Pixi so each target (`x86_64/amd/zen2`, `zen4`, GPU) runs only missing nodes and optionally exports closures |
 
 ## Step 1: Solve, shard, and admit with `eb-stack`
 
-`eb-stack` separates *planning* from *execution*. You inspect the exact DAG, shard assignments, and estimated scratch inode pressure before spending a single compute core-hour:
+`eb-stack` separates *planning* from *execution*. You inspect the exact DAG, shard assignments (`prelude.list`, `shard-NN.list`, `plan.json`), and scratch inode footprint before spending a single compute core-hour:
 
 ``` bash
-# Plan a build list from an easystack against an existing EESSI/site module tree
-eb-stack plan \
-  --easystack stack-2026a.yaml \
-  --robot-paths /path/to/easyconfigs \
+# Shard a build list against EESSI + site modules under a scratch inode quota
+eb-stack stack shard \
+  --build-list zen4.list \
+  --easyconfigs /path/to/easyconfigs \
+  --installed-modules-dir /cvmfs/software.eessi.io/versions/2025.06/software/linux/x86_64/amd/zen4/modules/all \
   --shards 8 \
-  --inode-budget 500000 \
-  --out plan.json
+  --inode-quota 500000 \
+  --inode-margin 100000 \
+  --out-dir shards
 
-# Inspect wave structure and scratch admission limits before submitting
-eb-stack summary plan.json
+# Gate an individual build job against live scratch quota and active reservations (exits 0 or 78)
+eb-stack stack admit \
+  --quota-json quota.json \
+  --footprint 351000 \
+  --job 4411 \
+  --reservations reservations \
+  --live-jobs 4401,4402
 ```
 
-When a wave contains packages whose combined unpack footprint would exceed `--inode-budget`, `eb-stack` holds back admission until prior builds clean their build directories, preventing quota blowouts without lowering parallelism on lightweight packages.
+When shards' combined unpack footprints would exceed `--inode-quota` minus `--inode-margin`, `eb-stack stack shard` caps `max_concurrent_shards` in `plan.json` and `eb-stack stack admit` holds back new jobs (exiting `78`) until running builds finish and free scratch inodes, preventing quota blowouts without lowering parallelism on lightweight packages.
 
 ## Step 2: Drive site builds declaratively with `eb-pipeline`
 
-Instead of writing a fresh orchestrator per cluster, define your site's partitions, module trees, test map, and sidecar provenance settings once in a declarative site file, then let `eb-pipeline` coordinate `eb-stack` and Slurm:
+Instead of writing a fresh orchestrator per cluster, define your site's partitions, module trees, test map, and ledger provenance settings once in a declarative site file, then let `eb-pipeline` coordinate `eb-stack`, `eb-staged-rebuild`, and `eb-keep-logs`:
 
 ``` bash
-# Validate the site configuration and print the execution plan
+# Validate the site configuration and preview the execution plan
 eb-pipeline check --site site.toml
+eb-pipeline plan \
+  --site site.toml \
+  --list stack-2026a.yaml \
+  --target cpu \
+  --build-type production \
+  --out plan.json
 
-# Run the planned waves, emit JUnit test results, and verify provenance
-eb-pipeline run --site site.toml --easystack stack-2026a.yaml
-eb-pipeline verify --site site.toml
+# Run the planned phases, record structured results, and verify provenance
+eb-pipeline run \
+  --site site.toml \
+  --list stack-2026a.yaml \
+  --target cpu \
+  --build-type production \
+  --result result.json
+eb-pipeline verify \
+  --site site.toml \
+  --target cpu \
+  --build-type production \
+  --from result.json
 
 # Publish a signed relocatable closure recorded in the site's eb-stack RFC 9162 ledger
 eb-pipeline closure publish --site site.toml --out /srv/closures/my-tool.tar.zst my-tool/1.2.3-foss-2024a
@@ -71,14 +93,14 @@ eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 
 ## Step 3: Reproducible multi-target DAGs with `easybuild-workflow-template`
 
-For teams that prefer Snakemake over a custom CI runner -- or need to reproduce a small multi-architecture software overlay from a Git repository -- `easybuild-workflow-template` binds Snakemake's DAG scheduler to a locked Pixi environment:
+For teams that prefer Snakemake over a custom CI runner -- or need to reproduce a small multi-architecture software overlay from a Git repository -- `easybuild-workflow-template` binds Snakemake's DAG scheduler to a locked Pixi environment and a Slurm-ready profile:
 
 ``` bash
 # Preview the exact EasyBuild DAG for AMD zen2 without touching the cluster queue
-pixi run snakemake --cores 2 --config target=x86_64/amd/zen2 --dry-run
+pixi run snakemake --profile profiles/slurm --config target=x86_64/amd/zen2 --dry-run
 
-# Execute builds for a specific microarchitecture target
-pixi run snakemake --cores 4 --config target=x86_64/amd/zen4
+# Execute builds (and optionally export a relocatable closure) for AMD zen4
+pixi run snakemake --profile profiles/slurm all export_closure --config target=x86_64/amd/zen4
 ```
 
 Every completed target leaves a verifiable marker so interrupted runs resume cleanly at the first unbuilt dependency rather than re-checking finished recipes.
@@ -91,12 +113,12 @@ Your site has a 1,000,000-inode scratch quota per build account. Submitting 12 p
 ::: solution
 ## Solution
 
-`eb-stack` admits builds under an explicit `--inode-budget`, pacing heavy unpackers (LLVM, GCC, Boost) so their concurrent temporary files stay below the filesystem quota while still allowing lightweight pure-Python or small C libraries to run at full shard concurrency. Hard-capping the entire Slurm array to 2 wastes wall time across all lightweight packages in the stack.
+`eb-stack stack shard --inode-quota` computes per-shard inode footprints and `max_concurrent_shards`, and `eb-stack stack admit` checks live quota plus active reservations before admitting each job (exiting `78` when headroom is insufficient). That paces heavy unpackers (LLVM, GCC, Boost) below the filesystem quota while still allowing lightweight pure-Python or small C libraries to run at full shard concurrency. Hard-capping the entire Slurm array to 2 wastes wall time across all lightweight packages in the stack.
 :::
 ::::
 
 ::: keypoints
-- Separate dependency solving and inode budgeting (`eb-stack`) from cluster execution (`eb-pipeline` or Snakemake).
-- Declarative site files replace brittle cluster-specific shell and Jenkins glue with repeatable plans and JUnit summaries.
+- Separate dependency solving and inode budgeting (`eb-stack stack shard` + `stack admit`) from cluster execution (`eb-pipeline` or Snakemake).
+- Declarative site files (`eb-pipeline check`, `plan`, `run`, `verify`) replace brittle cluster-specific shell and Jenkins glue with repeatable plans and JUnit summaries.
 - Locked Pixi + Snakemake workflows (`easybuild-workflow-template`) make multi-target rebuilds resumable and self-contained.
 :::

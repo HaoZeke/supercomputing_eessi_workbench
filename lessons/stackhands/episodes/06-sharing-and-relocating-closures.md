@@ -188,12 +188,12 @@ eb-local closure promote MyApp/2.0-GCC-15.2.0 --project /project/team/eessi
 :::: challenge
 ## Handle a longer destination path on a collaborator's cluster
 
-You exported `my-tool-1.2.3.tar.zst` from `/home/u1/eessi` (14 bytes). Your collaborator tries `eb-local closure import my-tool-1.2.3.tar.zst --dest /gpfs/projects/department/team42/software/eessi --expect sha256:...` and `eb-local` exits with code `2` before modifying disk. Why did it refuse, and what are the two supported ways to run or install `my-tool` on the collaborator's cluster?
+You exported `my-tool-1.2.3.tar.zst` from `/home/u1/eessi` (14 bytes). Your collaborator tries `eb-local closure import my-tool-1.2.3.tar.zst --dest /shared/projects/department/team42/software/eessi --expect sha256:...` and `eb-local` exits with code `2` before modifying disk. Why did it refuse, and what are the two supported ways to run or install `my-tool` on the collaborator's cluster?
 
 ::: solution
 ## Solution
 
-`eb-local` refused because the destination prefix (`/gpfs/projects/department/team42/software/eessi`) is longer than `source_prefix` (`/home/u1/eessi`), so embedded ELF `DT_RUNPATH` / `PT_INTERP` byte slots cannot be rewritten in place without corrupting the binaries.
+`eb-local` refused because the destination prefix (`/shared/projects/department/team42/software/eessi`) is longer than `source_prefix` (`/home/u1/eessi`), so embedded ELF `DT_RUNPATH` / `PT_INTERP` byte slots cannot be rewritten in place without corrupting the binaries.
 
 Two supported options:
 1. Run unmodified from the archive at `/home/u1/eessi` inside an unprivileged user and mount namespace: `eb-local closure exec my-tool-1.2.3.tar.zst --expect sha256:... -- my-tool --version`.
