@@ -12,7 +12,7 @@ exercises: 15
 ::: objectives
 - Generate a sharded, inode-gated build plan with `eb-stack stack shard` and `eb-stack stack admit`.
 - Connect a declarative site file to `eb-pipeline` to produce machine-readable JUnit reports and provenance attestations.
-- Run a reproducible Snakemake + Pixi multi-target dry run with `easybuild-workflow-template`.
+- Run a reproducible Snakemake + Pixi single-recipe dry run with `easybuild-workflow-template`.
 :::
 
 ## Why monolithic `eb --easystack` runs hit operational walls
@@ -29,7 +29,7 @@ Compiling three packages interactively with `eb --robot` works smoothly. Buildin
 | --- | --- | --- |
 | Solve dependency graph, shard waves, gate scratch inodes | Flat `eb --easystack`; no inode admission control | [`eb-stack`](https://eb-stack.rgoswami.me/) solves the full graph, partitions independent shards (`stack shard --inode-quota`), and gates live jobs (`stack admit`, exit `0` or `78`) |
 | Drive site builds from one config with JUnit & checks | Custom Jenkins / bash wrappers tied to GitHub webhooks | [`eb-pipeline`](https://stackhands.github.io/eb-pipeline/) reads one site file, invokes `eb-stack`, submits Slurm jobs, verifies outputs, writes JUnit XML, and records attestations |
-| Run resumable multi-target DAG builds in a locked env | Hand-written loops per CPU/GPU target | [`easybuild-workflow-template`](https://stackhands.github.io/easybuild-workflow-template/) uses Snakemake + Pixi so each target (`x86_64/amd/zen2`, `zen4`, GPU) runs only missing nodes and optionally exports closures |
+| Run resumable single-recipe workflows in a locked coordinator env | Ad-hoc build scripts that overwrite prefixes | [`easybuild-workflow-template`](https://stackhands.github.io/easybuild-workflow-template/) uses Snakemake + Pixi for a content-addressed install, smoke test and optional closure export |
 
 ## Step 1: Solve, shard, and admit with `eb-stack`
 
@@ -91,19 +91,22 @@ eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 
 `eb-pipeline` records structured run summaries (`plan.json`, `result.json`, JUnit XML) so CI dashboards and site operators see exact pass/fail counts, elapsed timings, and failing easyconfig names immediately. When `[closure]` is configured, `closure publish` wraps `eb-local closure export`, appends an `action = "closure"` record to the site's `eb-stack` ledger, and writes a detached `<out>.ledger-proof.json` packet via `eb-stack ledger prove` (see [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html)).
 
-## Step 3: Reproducible multi-target DAGs with `easybuild-workflow-template`
+## Step 3: Reproducible single-recipe workflows with `easybuild-workflow-template`
 
-For teams that prefer Snakemake over a custom CI runner -- or need to reproduce a small multi-architecture software overlay from a Git repository -- `easybuild-workflow-template` binds Snakemake's DAG scheduler to a locked Pixi environment and a Slurm-ready profile:
+The template wraps one EasyBuild recipe with a content-addressed installation, a fresh-shell smoke test, and optional closure export. Its Snakemake DAG is the workflow, not EasyBuild's dependency graph. The locked Pixi environment supplies the coordinator; the Slurm profile itself does not submit jobs.
+
+From a checkout of the template:
 
 ``` bash
-# Preview the exact EasyBuild DAG for AMD zen2 without touching the cluster queue
-pixi run snakemake --profile profiles/slurm --config target=x86_64/amd/zen2 --dry-run
-
-# Execute builds (and optionally export a relocatable closure) for AMD zen4
-pixi run snakemake --profile profiles/slurm all export_closure --config target=x86_64/amd/zen4
+pixi install --locked
+cp config.yaml config.local.yaml
+# Edit config.local.yaml: set target, modules, install_root and eb_local_version
+# to match the intended allocation and site environment.
+pixi run snakemake --profile profiles/slurm --configfile config.local.yaml --dry-run
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch export_closure
 ```
 
-Every completed target leaves a verifiable marker so interrupted runs resume cleanly at the first unbuilt dependency rather than re-checking finished recipes.
+Replace `YOUR_PARTITION` with the matching site partition and adjust time and resource requests for the selected recipe. The workflow verifies the actual EESSI target and eb-local version, and retains install and verification logs and a verified marker under `.work/<identity>/`.
 
 :::: challenge
 ## Prevent a mid-wave scratch inode crash
@@ -120,5 +123,5 @@ Your site has a 1,000,000-inode scratch quota per build account. Submitting 12 p
 ::: keypoints
 - Separate dependency solving and inode budgeting (`eb-stack stack shard` + `stack admit`) from cluster execution (`eb-pipeline` or Snakemake).
 - Declarative site files (`eb-pipeline check`, `plan`, `run`, `verify`) replace brittle cluster-specific shell and Jenkins glue with repeatable plans and JUnit summaries.
-- Locked Pixi + Snakemake workflows (`easybuild-workflow-template`) make multi-target rebuilds resumable and self-contained.
+- Locked Pixi + Snakemake workflows (`easybuild-workflow-template`) make a single-recipe install and smoke test resumable, with optional closure export.
 :::

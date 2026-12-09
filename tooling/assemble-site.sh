@@ -52,6 +52,7 @@ EOF
 fi
 
 printf '%s\n' 'supersurf.rgoswami.me' > "$OUT/CNAME"
+python3 "$ROOT/tooling/fix_lesson_links.py" "$OUT" "$ROOT/lessons"
 python3 "$ROOT/tooling/inject_antics.py" "$OUT"
 python3 "$ROOT/tooling/check_links.py" "$OUT"
 echo "assembled $found lessons in $OUT"
