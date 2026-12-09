@@ -31,8 +31,8 @@ When a required package or newer patch version is missing from EESSI 2025.06, re
 | --- | --- | --- |
 | Prefix layout across CPU targets | Manual path construction; `zen2` and `zen4` binaries frequently collide | Automatic per-target tree matching `$EESSI_SOFTWARE_SUBDIR` |
 | Project vs personal isolation | Ad-hoc environment variables per shell | Default personal prefix (`$HOME/eessi`) or explicit `--project DIR` with reproducible activation |
-| Module path integration | Manual `module use` snippets prone to typos | Emits exact `module use` lines and validates clean layering over EESSI |
-| Inspection and cleanup | Manual `find` and `rm` over deep EasyBuild trees | Built-in status, verification, and clean removal commands |
+| Module path integration | Manual `module use` snippets prone to typos | Prints the `module load` lines for EESSI and EESSI-extend (`eval "$(eb-local env)"`) that put the overlay on `MODULEPATH` |
+| Inspection and cleanup | Manual `find` and `rm` over deep EasyBuild trees | Built-in `list`, `doctor`, `check`, `clean`, and `uninstall`/`restore` commands |
 
 ## Layered build workflow
 
@@ -42,14 +42,16 @@ Start from a clean EESSI 2025.06 shell, initialize an isolated project overlay, 
 module purge
 # eb-local defaults to EESSI 2026.06; pin the course version explicitly
 export EESSI_VERSION=2025.06
+export EB_LOCAL_STACK_MODULE=EESSI/2025.06 EB_LOCAL_STACK_EXTEND=EESSI-extend/2025.06-easybuild
 source /cvmfs/software.eessi.io/versions/${EESSI_VERSION}/init/lmod/bash
 
 # Inspect site/project configuration and preview the exact commands before writing anything
 eb-local --project /project/mygroup/eb-overlay config --check
 eb-local --project /project/mygroup/eb-overlay --explain my-tool-1.2.3-foss-2024a.eb --robot
 
-# Build a custom or newer easyconfig layered over EESSI 2025.06
-eb-local --project /project/mygroup/eb-overlay my-tool-1.2.3-foss-2024a.eb --robot
+# Build a custom or newer easyconfig layered over EESSI 2025.06, inside an allocation
+# on the node type that will run it (eb-local refuses to build on a login node)
+srun -c 8 -t 01:00:00 eb-local --project /project/mygroup/eb-overlay my-tool-1.2.3-foss-2024a.eb --robot
 
 # Inspect installed modules per CPU microarchitecture
 eb-local --project /project/mygroup/eb-overlay list
@@ -71,6 +73,7 @@ Never hardcode a CPU subdirectory such as `x86_64/amd/zen2` inside a batch scrip
 module purge
 # eb-local defaults to EESSI 2026.06; pin the course version explicitly
 export EESSI_VERSION=2025.06
+export EB_LOCAL_STACK_MODULE=EESSI/2025.06 EB_LOCAL_STACK_EXTEND=EESSI-extend/2025.06-easybuild
 source /cvmfs/software.eessi.io/versions/${EESSI_VERSION}/init/lmod/bash
 eval "$(eb-local --project /project/mygroup/eb-overlay env)"
 module load my-tool/1.2.3-foss-2024a
@@ -78,7 +81,7 @@ module load my-tool/1.2.3-foss-2024a
 my-tool --version
 ```
 
-If the job lands on a `zen4` node while you only built the overlay on `zen2`, `eb-local env` refuses to prepend a mismatched architecture module directory silently. Pair `eb-local` with `eessi-arch-guard` (next episode) so heterogeneous partitions always resolve the right target automatically.
+`eb-local` builds only inside a Slurm allocation, for the CPU of the node it runs on (or with `--workstation` on a machine without Slurm). If the job lands on a `zen4` node while you only built the overlay on `zen2`, `eb-local env` puts only the overlay's `zen4` module tree on `MODULEPATH`, so `module load my-tool/...` fails with a module-not-found error instead of loading `zen2` binaries; `eb-local list --missing` shows what this node's target lacks. When `eessi-arch-guard` is on `PATH`, `eb-local env` already runs `eessi-arch-guard --shell` before loading EESSI-extend (next episode).
 
 ## Sharing and relocating modules with `eb-local closure`
 
@@ -94,7 +97,8 @@ eb-local closure promote my-tool/1.2.3-foss-2024a --project /project/mygroup/eb-
 # 3. Or export a deterministic, SSH-signed archive for another machine
 eb-local closure export my-tool/1.2.3-foss-2024a \
   -o my-tool-closure.tar.zst \
-  --sign ~/.ssh/id_ed25519
+  --sign ~/.ssh/id_ed25519 \
+  --ledger-proof my-tool.ledger-proof.json   # from `eb-stack ledger prove ... --out`; optional
 ```
 
 On the destination machine, verify the manifest, SHA-256 digests, OpenSSH `SSHSIG` signature, and optional `eb-stack` RFC 9162 ledger inclusion proof before importing:
@@ -113,10 +117,10 @@ eb-local closure import my-tool-closure.tar.zst \
   --allowed-signers ./allowed_signers
 
 # Recheck imported modules and ELF binaries against recorded receipts
-eb-local closure verify --installed
+eb-local --project /opt/team-eb closure verify --installed
 ```
 
-If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec my-tool-closure.tar.zst --sig my-tool-closure.tar.zst.sig --allowed-signers ./allowed_signers -- my-tool --version` (or export with `--include-sources` and rebuild with `--mode rebuild`). See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html) for the full hands-on workflow covering delta archives (`closure have`), trust gates, licence boundaries, and exit codes.
+If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec --sig my-tool-closure.tar.zst.sig --allowed-signers ./allowed_signers my-tool-closure.tar.zst -- my-tool --version` (options go before the archive: everything after it is the command) (or export with `--include-sources` and rebuild with `--mode rebuild`). See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html) for the full hands-on workflow covering delta archives (`closure have`), trust gates, licence boundaries, and exit codes.
 
 :::: challenge
 ## Separate a project build from personal experiments
