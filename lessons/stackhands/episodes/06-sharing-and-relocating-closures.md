@@ -155,7 +155,7 @@ eb-local closure exec my-tool-1.2.3.tar.zst \
 
 ### Restricted and licensed software
 
-Packages listed in site-only `closure.restricted_packages`, or whose archived easyconfig sets `license_file`, `manual_download`, or `download_instructions`, are refused on `export` and `promote` with exit code `2` unless accompanied by a valid, non-expired grant signed by an allowed signer under namespace `eb-local-closure-grant-v1` (`--grant grant.json`). Licensed site software stays in the site pipeline (e.g., Jenkins with UNIX licence groups) rather than personal or portable closure archives.
+Packages listed in site-only `closure.restricted_packages`, or whose archived easyconfig sets `license_file`, `manual_download`, or `download_instructions`, are refused on `promote`. For `export` only, a valid, non-expired grant signed by an allowed signer under namespace `eb-local-closure-grant-v1` (`--grant grant.json`) permits an exception. Licensed site software stays in the site pipeline (e.g., Jenkins with UNIX licence groups) rather than personal or portable closure archives.
 
 ## Exit-code contract
 
@@ -168,7 +168,7 @@ Packages listed in site-only `closure.restricted_packages`, or whose archived ea
 :::: challenge
 ## Diagnose a broken `rsync` transfer
 
-A postdoc built `MyApp/2.0-GCC-15.2.0` into `/home/alice/eessi` on a `zen4` node, ran `rsync -a /home/alice/eessi/ /project/team/eessi/`, and told the lab to `module use /project/team/eessi/...`. Colleagues see `libmyapp.so: cannot open shared object file` and intermittently missing modules while Alice updates builds. Name three concrete failures in the `rsync` approach and write the single `eb-local` command that replaces it safely.
+A postdoc built `MyApp/2.0-GCC-14.3.0` into `/home/alice/eessi` on a `zen4` node, ran `rsync -a /home/alice/eessi/ /project/team/eessi/`, and told the lab to `module use /project/team/eessi/...`. Colleagues see `libmyapp.so: cannot open shared object file` and intermittently missing modules while Alice updates builds. Name three concrete failures in the `rsync` approach and write the single `eb-local` command that replaces it safely.
 
 ::: solution
 ## Solution
@@ -180,7 +180,7 @@ A postdoc built `MyApp/2.0-GCC-15.2.0` into `/home/alice/eessi` on a `zen4` node
 Replace the `rsync` with:
 
 ``` bash
-eb-local closure promote MyApp/2.0-GCC-15.2.0 --project /project/team/eessi
+eb-local closure promote MyApp/2.0-GCC-14.3.0 --project /project/team/eessi
 ```
 :::
 ::::

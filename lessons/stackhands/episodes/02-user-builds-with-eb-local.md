@@ -10,7 +10,7 @@ exercises: 15
 :::
 
 ::: objectives
-- Compare raw `EESSI-extend` prefix management against `eb-local`'s SHA-256 prefix layout.
+- Compare raw `EESSI-extend` prefix management against `eb-local`'s per-version, per-target prefix layout.
 - Build a local package overlay on top of EESSI 2025.06 without polluting `$HOME` or clobbering site modules.
 - Inspect and load the resulting overlay in a batch script reproducibly.
 :::

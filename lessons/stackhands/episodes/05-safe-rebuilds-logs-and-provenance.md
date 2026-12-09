@@ -30,7 +30,7 @@ When a security patch or compiler bug requires rebuilding a deployed module (`Op
 | Live prefix state during compile | Partially deleted / half-written | Untouched; compile runs in a sibling staging directory |
 | Cutover mechanism | Non-atomic file overwrite | Single atomic `renameat2(RENAME_EXCHANGE)` |
 | Rollback after regression | Recompile old recipe from scratch | One atomic swap back to retired sibling (`eb-staged-rebuild rollback`) |
-| Provenance record | None | Optional `--ledger-config` appends every swap, retirement, and rollback to an `rfc9162` ledger |
+| Provenance record | None | Optional `--ledger-config` appends every swap, retirement, and rollback to the site's `eb-stack` ledger |
 
 ``` bash
 # Stage, verify, and atomically swap a rebuilt installation

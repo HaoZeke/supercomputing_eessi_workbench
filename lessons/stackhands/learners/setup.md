@@ -20,7 +20,7 @@ Each component is distributed independently so you can install only the tools ma
 | `rfc9162` (`rfc9162-sidecar`) | Rust | <https://stackhands.github.io/rfc9162/> |
 | `easybuild-workflow-template` | Snakemake + Pixi | <https://stackhands.github.io/easybuild-workflow-template/> |
 
-To try the standalone provenance CLI immediately with Cargo (Rust >= 1.85):
+To try the standalone provenance CLI immediately with Cargo (Rust >= 1.85), using the course version pin:
 
 ``` bash
 cargo install rfc9162-log --version 0.11.0 --locked
@@ -32,5 +32,8 @@ To inspect the Snakemake workflow template without building anything on a cluste
 ``` bash
 git clone https://github.com/stackhands/easybuild-workflow-template.git
 cd easybuild-workflow-template
-pixi run snakemake --cores 2 --config target=x86_64/amd/zen2 --dry-run
+pixi install --locked
+cp config.yaml config.local.yaml
+# Edit target and other site settings in config.local.yaml first.
+pixi run snakemake --profile profiles/slurm --configfile config.local.yaml --dry-run
 ```

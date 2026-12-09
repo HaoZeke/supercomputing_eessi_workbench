@@ -48,6 +48,8 @@ Sites sometimes patch this with a Python check inside `TaskProlog` or every `sru
 
 ## Running `eessi-arch-guard` in a job script or `TaskProlog`
 
+Try `module reload` first for stock EESSI: it detects the compute node architecture again. Use strict guard mode if a missing module must stop the job. Before using strict mode, create a private workspace once with `mkdir -p -m 700 ~/.local/state/eessi-arch-guard` (or use an existing private `EESSI_ARCH_GUARD_WORKDIR` or `TMPDIR`).
+
 Inspect the current shell against the host CPU, preflight loaded modules against a destination partition, or evaluate the reload commands directly in bash:
 
 ``` bash
@@ -58,10 +60,14 @@ eessi-arch-guard --dry-run --json
 eessi-arch-guard --check-submit --target x86_64/amd/zen4
 
 # Reload EESSI cleanly in the current shell when hardware differs from the inherited target
-eval "$(eessi-arch-guard --shell --strict)"
+if delta="$(eessi-arch-guard --shell --strict)"; then
+  eval "$delta"
+else
+  exit "$?"
+fi
 ```
 
-Inside a Slurm batch script targeting heterogeneous nodes (when the site has not already wired `TaskProlog=/usr/local/bin/eessi-arch-guard`), evaluate `--shell --strict` inside each step before loading compute modules:
+Inside a Slurm batch script targeting heterogeneous nodes (when the site has not already wired `TaskProlog=/usr/local/sbin/eessi-arch-guard`), evaluate `--shell --strict` inside each step before loading compute modules:
 
 ``` bash
 #!/usr/bin/env bash
@@ -72,7 +78,11 @@ Inside a Slurm batch script targeting heterogeneous nodes (when the site has not
 #SBATCH --time=00:30:00
 
 srun bash -lc '
-  eval "$(eessi-arch-guard --shell --strict)"
+  if delta="$(eessi-arch-guard --shell --strict)"; then
+    eval "$delta"
+  else
+    exit "$?"
+  fi
   module load Python/3.13.5-GCCcore-14.3.0
   python3 run_simulation.py
 '
@@ -82,12 +92,12 @@ When the inherited `EESSI_SOFTWARE_SUBDIR` already matches the compute node (the
 
 ## Fail-fast contract (`exit 78`)
 
-With `--strict`, if `eessi-arch-guard` encounters a missing EESSI mount, an unsupported microarchitecture directory, or an inconsistent configuration, it prints a clear diagnostic to stderr and exits with code **78** (`EX_CONFIG`). Slurm records `ExitCode=78:0` in `sacct`, separating environment configuration failures immediately from application bugs (`exit 1`) or out-of-memory kills (`OOM`).
+With `--strict`, if `eessi-arch-guard` encounters a missing EESSI mount, an unsupported microarchitecture directory, or an inconsistent configuration, it prints a clear diagnostic to stderr and exits with code **78** (`EX_CONFIG`). With the status check above, the job step propagates the guard failure, which Slurm records as `ExitCode=78:0` in `sacct`, separating environment configuration failures immediately from application bugs (`exit 1`) or out-of-memory kills (`OOM`).
 
 :::: challenge
 ## Trace a `zen2` to `zen4` mismatch
 
-You log into a `zen2` head node, run `module load 2025`, and submit a job to a `zen4` partition with `sbatch`. Without `eessi-arch-guard`, `echo $EESSI_SOFTWARE_SUBDIR` inside the job prints `x86_64/amd/zen2`. What does `eval "$(eessi-arch-guard --shell --strict)"` (or `eessi-arch-guard` as Slurm `TaskProlog`) do differently on a `zen4` compute node vs when the job lands on a `zen2` compute node?
+You log into a `zen2` head node, run `module load EESSI/2025.06`, and submit a job to a `zen4` partition with `sbatch`. Without `eessi-arch-guard`, `echo $EESSI_SOFTWARE_SUBDIR` inside the job prints `x86_64/amd/zen2`. What does the strict, status-checked guard reload above (or `eessi-arch-guard` as Slurm `TaskProlog`) do differently on a `zen4` compute node vs when the job lands on a `zen2` compute node?
 
 ::: solution
 ## Solution
@@ -99,6 +109,6 @@ You log into a `zen2` head node, run `module load 2025`, and submit a job to a `
 
 ::: keypoints
 - Slurm's default `--export=ALL` copies login-node `EESSI_*` variables onto compute nodes of different architectures.
-- `eessi-arch-guard` eliminates silent architecture drift and `SIGILL` crashes in 3.5 ms cold / 0.17 ms warm with zero Python dependency via Slurm `TaskProlog`, `eval "$(eessi-arch-guard --shell --strict)"`, and `--check-submit`.
+- `eessi-arch-guard` eliminates silent architecture drift and `SIGILL` crashes in 3.5 ms cold / 0.17 ms warm with zero Python dependency via Slurm `TaskProlog`, a status-checked `--shell --strict` invocation, and `--check-submit`.
 - Non-recoverable target mismatches under `--strict` exit cleanly with code 78 (`EX_CONFIG`) for unambiguous `sacct` triage.
 :::

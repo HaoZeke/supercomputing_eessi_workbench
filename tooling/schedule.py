@@ -405,7 +405,7 @@ STACKHANDS_COMPONENTS = [
         "easybuild-workflow-template",
         "Snakemake + Pixi",
         "DAG Template",
-        "Reproducible, resumable multi-target EasyBuild build DAGs paired with a locked Pixi environment per microarchitecture.",
+        "Content-addressed single-recipe EasyBuild workflows with a locked Pixi coordinator, smoke verification and optional closure export.",
         "https://stackhands.github.io/easybuild-workflow-template/",
         "https://github.com/stackhands/easybuild-workflow-template",
         "/stackhands/04-planning-and-pipelining-a-stack.html",
@@ -491,7 +491,7 @@ COMPARISON_HTML = """
         <tr>
           <td><strong>Large stack planning &amp; scratch quotas</strong></td>
           <td><code>eb --easystack</code> submits flat builds with no scratch inode admission gate, causing mid-wave <code>EDQUOT</code> failures.</td>
-          <td><code>eb-stack</code> solves the full DAG, shards independent waves, and gates admission under an explicit <code>--inode-budget</code>.</td>
+          <td><code>eb-stack</code> solves the full DAG, shards independent waves, and gates admission under an explicit <code>--inode-quota</code>.</td>
           <td><a href="/stackhands/04-planning-and-pipelining-a-stack.html">Episode 4</a> · <a href="https://eb-stack.rgoswami.me/">docs</a></td>
         </tr>
         <tr>
