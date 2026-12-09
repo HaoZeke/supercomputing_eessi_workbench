@@ -17,6 +17,7 @@ episodes:
 - 04-planning-and-pipelining-a-stack.md
 - 05-safe-rebuilds-logs-and-provenance.md
 - 06-sharing-and-relocating-closures.md
+- 07-from-scratch-eon.md
 learners:
 - setup.md
 - reference.md
