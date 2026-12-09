@@ -7,12 +7,12 @@ title: "Reference"
 | Tool | Boundary solved | Primary command | Docs |
 | --- | --- | --- | --- |
 | `eb-local` | Deterministic user/project overlays and signed relocatable closures over EESSI | `eb-local --project DIR recipe.eb --robot` / `eb-local closure promote\|export\|import` | <https://stackhands.github.io/eb-local/> |
-| `eessi-arch-guard` | Heterogeneous Slurm CPU/GPU EESSI target reload (3.5 ms / 0.17 ms; exit 78) | `eessi-arch-guard exec -- CMD` | <https://stackhands.github.io/eessi-arch-guard/> |
-| `eb-stack` | Dependency solving, wave sharding, scratch inode admission, RFC 9162 ledger proofs | `eb-stack plan --easystack FILE --inode-budget N` / `eb-stack ledger prove` | <https://eb-stack.rgoswami.me/> |
-| `eb-pipeline` | Declarative site runner, JUnit summaries, closure publication, attestations | `eb-pipeline run --site site.toml` / `eb-pipeline closure publish` | <https://stackhands.github.io/eb-pipeline/> |
-| `easybuild-workflow-template` | Snakemake + Pixi multi-target EasyBuild DAG | `pixi run snakemake --cores N --config target=...` | <https://stackhands.github.io/easybuild-workflow-template/> |
-| `eb-staged-rebuild` | Parallel staging + atomic `renameat2(RENAME_EXCHANGE)` live swap | `eb-staged-rebuild --live-root DIR --stage-root DIR -- eb ...` | <https://stackhands.github.io/eb-staged-rebuild/> |
-| `eb-keep-logs` | Capture failed `/tmp/eb-*` logs + bounded log-tree rotation | `eb-keep-logs wrap --log-root DIR -- eb ...` | <https://stackhands.github.io/eb-keep-logs/> |
+| `eessi-arch-guard` | Heterogeneous Slurm CPU/GPU EESSI target reload (3.5 ms / 0.17 ms; exit 78) | `eval "$(eessi-arch-guard --shell --strict)"` / `eessi-arch-guard --check-submit` | <https://stackhands.github.io/eessi-arch-guard/> |
+| `eb-stack` | Dependency solving, wave sharding, scratch inode admission, RFC 9162 ledger proofs | `eb-stack stack shard --build-list FILE --inode-quota N` / `eb-stack stack admit` / `eb-stack ledger prove` | <https://eb-stack.rgoswami.me/> |
+| `eb-pipeline` | Declarative site runner, JUnit summaries, closure publication, attestations | `eb-pipeline run --site site.toml --list FILE --target T --build-type B` / `eb-pipeline closure publish` | <https://stackhands.github.io/eb-pipeline/> |
+| `easybuild-workflow-template` | Snakemake + Pixi multi-target EasyBuild DAG | `pixi run snakemake --profile profiles/slurm --config target=...` | <https://stackhands.github.io/easybuild-workflow-template/> |
+| `eb-staged-rebuild` | Parallel staging + atomic `renameat2(RENAME_EXCHANGE)` live swap | `eb-staged-rebuild run --software DIR --modules DIR -- RECIPE.eb` | <https://stackhands.github.io/eb-staged-rebuild/> |
+| `eb-keep-logs` | Capture failed `/tmp/eb-*` logs + bounded log-tree rotation | `eb-keep-logs failed STATUS NAME LOGDIR` / `eb-keep-logs rotate ROOT --compress-after DAYS` | <https://stackhands.github.io/eb-keep-logs/> |
 | `rfc9162` | Append-only RFC 9162 Merkle trees, C2SP `tlog-tiles`, Ed25519 checkpoints | `rfc9162-sidecar prove` / `verify-proof` | <https://stackhands.github.io/rfc9162/> |
 | `zig-common` | Shared Zig syscalls, checked atomic I/O, and subprocess primitives | Library dependency for Zig tools | <https://stackhands.github.io/zig-common/> |
 

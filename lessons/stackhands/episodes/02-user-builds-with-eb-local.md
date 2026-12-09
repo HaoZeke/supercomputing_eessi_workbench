@@ -30,7 +30,7 @@ When a required package or newer patch version is missing from EESSI 2025.06, re
 | Aspect | Bare `EESSI-extend` + `eb --prefix` | `eb-local` |
 | --- | --- | --- |
 | Prefix layout across CPU targets | Manual path construction; `zen2` and `zen4` binaries frequently collide | Automatic per-target tree matching `$EESSI_SOFTWARE_SUBDIR` |
-| Project vs personal isolation | Ad-hoc environment variables per shell | Explicit scope (`--user` or `--project DIR`) with reproducible activation |
+| Project vs personal isolation | Ad-hoc environment variables per shell | Default personal prefix (`$HOME/eessi`) or explicit `--project DIR` with reproducible activation |
 | Module path integration | Manual `module use` snippets prone to typos | Emits exact `module use` lines and validates clean layering over EESSI |
 | Inspection and cleanup | Manual `find` and `rm` over deep EasyBuild trees | Built-in status, verification, and clean removal commands |
 
@@ -112,7 +112,7 @@ eb-local closure import my-tool-closure.tar.zst \
 eb-local closure verify --installed
 ```
 
-If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec my-tool-closure.tar.zst -- my-tool --version` (or export with `--include-sources` and rebuild with `--mode rebuild`). See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html) for the full hands-on workflow covering delta archives (`closure have`), trust gates, licence boundaries, and exit codes.
+If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec my-tool-closure.tar.zst --sig my-tool-closure.tar.zst.sig --allowed-signers ./allowed_signers -- my-tool --version` (or export with `--include-sources` and rebuild with `--mode rebuild`). See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html) for the full hands-on workflow covering delta archives (`closure have`), trust gates, licence boundaries, and exit codes.
 
 :::: challenge
 ## Separate a project build from personal experiments
