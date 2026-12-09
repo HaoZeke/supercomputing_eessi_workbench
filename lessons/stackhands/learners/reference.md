@@ -7,7 +7,7 @@ title: "Reference"
 | Tool | Boundary solved | Primary command | Docs |
 | --- | --- | --- | --- |
 | `eb-local` | Deterministic user/project overlays and signed relocatable closures over EESSI | `eb-local --project DIR recipe.eb --robot` / `eb-local closure promote\|export\|import` | <https://stackhands.github.io/eb-local/> |
-| `eessi-arch-guard` | Heterogeneous Slurm CPU/GPU EESSI target reload (3.5 ms / 0.17 ms; exit 78) | `--shell --strict` (see [status-checked reload](/stackhands/03-guarding-heterogeneous-jobs.html)) / `eessi-arch-guard --check-submit` | <https://stackhands.github.io/eessi-arch-guard/> |
+| `eessi-arch-guard` | Heterogeneous Slurm CPU/GPU EESSI target reload (3.5 ms / 0.17 ms; exit 78) | `--shell --strict` (see [status-checked reload](../episodes/03-guarding-heterogeneous-jobs.md)) / `eessi-arch-guard --check-submit` | <https://stackhands.github.io/eessi-arch-guard/> |
 | `eb-stack` | Dependency solving, wave sharding, scratch inode admission, RFC 9162 ledger proofs | `eb-stack stack shard --build-list FILE --inode-quota N` / `eb-stack stack admit` / `eb-stack ledger prove` | <https://eb-stack.rgoswami.me/> |
 | `eb-pipeline` | Declarative site runner, JUnit summaries, closure publication, attestations | `eb-pipeline run --site site.toml --list FILE --target T --build-type B` / `eb-pipeline closure publish` | <https://stackhands.github.io/eb-pipeline/> |
 | `easybuild-workflow-template` | Content-addressed single-recipe build, smoke test and optional closure export | `pixi run snakemake --profile profiles/slurm --configfile config.local.yaml --dry-run` | <https://stackhands.github.io/easybuild-workflow-template/> |
