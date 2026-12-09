@@ -396,7 +396,7 @@ STACKHANDS_COMPONENTS = [
         "eb-pipeline",
         "Rust",
         "Site Runner",
-        "Drives full site builds from one declarative site file, calling eb-stack, Slurm, JUnit reporting, rfc9162-sidecar attestations, and ledger-backed closure publish/verify.",
+        "Drives full site builds from one declarative site file, calling eb-stack, launching phases via srun, emitting JUnit (eb-junit), rfc9162-sidecar attestations, and ledger-backed closure publish/verify.",
         "https://stackhands.github.io/eb-pipeline/",
         "https://github.com/stackhands/eb-pipeline",
         "/stackhands/04-planning-and-pipelining-a-stack.html",
@@ -497,7 +497,7 @@ COMPARISON_HTML = """
         <tr>
           <td><strong>Site orchestration &amp; CI reporting</strong></td>
           <td>Fragile Jenkinsfiles and bash loops per cluster with custom log scraping and inconsistent retries.</td>
-          <td><code>eb-pipeline</code> drives <code>eb-stack</code> + Slurm from one site file with JUnit XML reports; <code>easybuild-workflow-template</code> adds locked Snakemake + Pixi DAGs.</td>
+          <td><code>eb-pipeline</code> drives <code>eb-stack</code> and <code>srun</code>-launched phases from one site file; its companion <code>eb-junit</code> emits JUnit XML reports; <code>easybuild-workflow-template</code> adds locked Snakemake + Pixi DAGs.</td>
           <td><a href="/stackhands/04-planning-and-pipelining-a-stack.html">Episode 4</a> · <a href="https://stackhands.github.io/eb-pipeline/">docs</a></td>
         </tr>
         <tr>
