@@ -1,12 +1,7 @@
 name: "01 Maintain: Build and Deploy Site"
-description: "Build every lesson and publish one site at supersurf.rgoswami.me"
+description: "Manual Carpentries workbench-docker fallback build (superseded by site.yml for main Pages deploys)"
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
-  schedule:
-    - cron: "0 0 * * 2"
 
 permissions:
   contents: write
@@ -26,6 +21,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Install rsvg-convert
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends librsvg2-bin
 
       - name: Assemble
         run: bash tooling/assemble-site.sh
