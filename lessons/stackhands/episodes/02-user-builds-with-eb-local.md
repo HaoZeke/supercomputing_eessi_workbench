@@ -40,7 +40,9 @@ Start from a clean EESSI 2025.06 shell, initialize an isolated project overlay, 
 
 ``` bash
 module purge
-source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
+# eb-local defaults to EESSI 2026.06; pin the course version explicitly
+export EESSI_VERSION=2025.06
+source /cvmfs/software.eessi.io/versions/${EESSI_VERSION}/init/lmod/bash
 
 # Inspect site/project configuration and preview the exact commands before writing anything
 eb-local --project /project/mygroup/eb-overlay config --check
@@ -67,7 +69,9 @@ Never hardcode a CPU subdirectory such as `x86_64/amd/zen2` inside a batch scrip
 #SBATCH --time=00:20:00
 
 module purge
-source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
+# eb-local defaults to EESSI 2026.06; pin the course version explicitly
+export EESSI_VERSION=2025.06
+source /cvmfs/software.eessi.io/versions/${EESSI_VERSION}/init/lmod/bash
 eval "$(eb-local --project /project/mygroup/eb-overlay env)"
 module load my-tool/1.2.3-foss-2024a
 

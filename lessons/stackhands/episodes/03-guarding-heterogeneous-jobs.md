@@ -12,7 +12,7 @@ exercises: 15
 ::: objectives
 - Diagnose inherited `EESSI_SOFTWARE_SUBDIR` mismatches between login nodes and compute partitions.
 - Measure the startup latency difference between `eessi-arch-guard` (3.5 ms cold / 0.17 ms warm) and Python (~46 ms).
-- Configure `eessi-arch-guard` in batch scripts (`--shell --strict`), pre-submit checks (`--check-submit`), or Slurm `TaskProlog` with deterministic fail-fast exit code 78.
+- Configure `eessi-arch-guard` in batch scripts (`--shell --strict`), pre-submit checks (`--check-submit`), or the Slurm `TaskProlog` (fail-open: a failed reload is reported and the task still starts), and know that only `--strict` fails fast with exit code 78.
 :::
 
 ## The silent heterogeneous cluster trap
@@ -63,9 +63,11 @@ eessi-arch-guard --check-submit --target x86_64/amd/zen4
 if delta="$(eessi-arch-guard --shell --strict)"; then
   eval "$delta"
 else
-  exit "$?"
+  echo "eessi-arch-guard failed with status $?" >&2
 fi
 ```
+
+Never write `eval "$(eessi-arch-guard --shell --strict)"`: `eval` returns the status of the evaluated text, so the guard's exit 78 is discarded and the workload continues, even under `set -e`.
 
 Inside a Slurm batch script targeting heterogeneous nodes (when the site has not already wired `TaskProlog=/usr/local/sbin/eessi-arch-guard`), evaluate `--shell --strict` inside each step before loading compute modules:
 
@@ -92,7 +94,7 @@ When the inherited `EESSI_SOFTWARE_SUBDIR` already matches the compute node (the
 
 ## Fail-fast contract (`exit 78`)
 
-With `--strict`, if `eessi-arch-guard` encounters a missing EESSI mount, an unsupported microarchitecture directory, or an inconsistent configuration, it prints a clear diagnostic to stderr and exits with code **78** (`EX_CONFIG`). With the status check above, the job step propagates the guard failure, which Slurm records as `ExitCode=78:0` in `sacct`, separating environment configuration failures immediately from application bugs (`exit 1`) or out-of-memory kills (`OOM`).
+With `--strict`, if `eessi-arch-guard` encounters a missing EESSI mount, an unsupported microarchitecture directory, or an inconsistent configuration, it prints a one-line diagnostic (to stderr with `--shell`, as a `print` line in prolog mode) and exits with code **78** (`EX_CONFIG`). As the site `TaskProlog`, Slurm passes no arguments, so the guard never runs strict there and always exits 0; use a site-owned wrapper or the batch-script pattern when a mismatch must stop the job. With the status check above, the job step propagates the guard failure, which Slurm records as `ExitCode=78:0` in `sacct`, separating environment configuration failures immediately from application bugs (`exit 1`) or out-of-memory kills (`OOM`).
 
 :::: challenge
 ## Trace a `zen2` to `zen4` mismatch
