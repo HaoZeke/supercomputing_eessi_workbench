@@ -136,7 +136,7 @@ eb-local --project /projects/dest/eb-overlay closure verify --installed
 
 Importing the same `closure_id` a second time is idempotent and skips already-installed modules cleanly.
 
-For automated CI publication, `eb-pipeline closure publish --site site.toml --out ...` wraps `eb-local closure export`, records an `action = "closure"` leaf in the site's `eb-stack` RFC 9162 ledger, and writes the detached `.ledger-proof.json` packet for `eb-pipeline closure verify` or `eb-local closure verify`.
+For automated CI publication, `eb-pipeline closure publish --site site.toml --out ...` wraps `eb-local closure export` and, when `[closure]` sets `ledger_log`/`ledger_key`/`ledger_head`, records an `action = "closure"` leaf in the site's `eb-stack` RFC 9162 ledger and writes the detached `.ledger-proof.json` packet for `eb-pipeline closure verify` or `eb-local closure verify`.
 
 ## Longer destination prefixes and licence boundaries
 
@@ -145,11 +145,13 @@ ELF binaries allocate fixed-length byte slots for `DT_RUNPATH` and `PT_INTERP`. 
 1. **Run directly from the archive at its original prefix** inside an unprivileged Linux user and mount namespace:
 
 ``` bash
-eb-local closure exec my-tool-1.2.3.tar.zst \
+eb-local closure exec \
   --sig my-tool-1.2.3.tar.zst.sig \
   --allowed-signers /etc/eb-local/allowed_signers \
-  -- my-tool --version
+  my-tool-1.2.3.tar.zst -- my-tool --version
 ```
+
+Options for `closure exec` must come before `ARCHIVE`; everything after the archive is the command.
 
 2. **Rebuild into the longer prefix from bundled sources:** export with `--include-sources` and import with `eb-local closure import my-tool-1.2.3.tar.zst --mode rebuild ...`.
 
@@ -196,7 +198,7 @@ You exported `my-tool-1.2.3.tar.zst` from `/home/u1/eessi` (14 bytes). Your coll
 `eb-local` refused because the destination prefix (`/shared/projects/department/team42/software/eessi`) is longer than `source_prefix` (`/home/u1/eessi`), so embedded ELF `DT_RUNPATH` / `PT_INTERP` byte slots cannot be rewritten in place without corrupting the binaries.
 
 Two supported options:
-1. Run unmodified from the archive at `/home/u1/eessi` inside an unprivileged user and mount namespace: `eb-local closure exec my-tool-1.2.3.tar.zst --expect sha256:... -- my-tool --version`.
+1. Run unmodified from the archive at `/home/u1/eessi` inside an unprivileged user and mount namespace: `eb-local closure exec --expect sha256:... my-tool-1.2.3.tar.zst -- my-tool --version`.
 2. Re-export with `--include-sources` on the source machine and rebuild into the longer path with `eb-local closure import --mode rebuild`.
 :::
 ::::

@@ -4,6 +4,16 @@ title: "Setup"
 
 This lesson assumes you already have a working EESSI 2025.06 shell on a cluster or in the EESSI client container (see [Course Setup](https://supersurf.rgoswami.me/setup.html) and [Software from EESSI](https://supersurf.rgoswami.me/eessi/)).
 
+## Pin EESSI 2025.06 for `eb-local`
+
+Current `eb-local` releases load `EESSI/2026.06` and `EESSI-extend/2026.06-easybuild` unless told otherwise. This course uses 2025.06, so export the version and both module names before initialising EESSI, in interactive shells and in every batch script:
+
+``` bash
+export EESSI_VERSION=2025.06
+export EB_LOCAL_STACK_MODULE=EESSI/2025.06 EB_LOCAL_STACK_EXTEND=EESSI-extend/2025.06-easybuild
+source /cvmfs/software.eessi.io/versions/${EESSI_VERSION}/init/lmod/bash
+```
+
 ## Install the `stackhands` tools you need
 
 Each component is distributed independently so you can install only the tools matching your role:

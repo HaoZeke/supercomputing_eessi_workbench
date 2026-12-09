@@ -10,7 +10,7 @@ exercises: 15
 :::
 
 ::: objectives
-- Stage a rebuild into a parallel tree and execute an atomic `renameat2(RENAME_EXCHANGE)` swap with rollback via `eb-staged-rebuild run`.
+- Stage a rebuild into a parallel tree, swap it in atomically with `eb-staged-rebuild run` (`renameat2(RENAME_EXCHANGE)`), and undo it with `eb-staged-rebuild rollback`.
 - Capture failed EasyBuild logs with `eb-keep-logs failed` and rotate pipeline log trees with `eb-keep-logs rotate`.
 - Generate and offline-verify a standalone RFC 9162 inclusion proof with `rfc9162-sidecar`.
 :::
@@ -36,7 +36,7 @@ When a security patch or compiler bug requires rebuilding a deployed module (`Op
 # Stage, verify, and atomically swap a rebuilt installation
 eb-staged-rebuild run \
   --software /software/2025/software \
-  --modules /software/2025/modules/all \
+  --modules /software/2025/modules \
   --state-root /software/2025/.eb-staged-rebuild \
   --ledger-config /software/2025/.ledger/config.json \
   --verify \
@@ -52,11 +52,14 @@ EasyBuild writes temporary build logs into `/tmp/eb-*` by default. Inside a Slur
 
 ``` bash
 # Capture full logs out of ephemeral TMPDIR immediately after a non-zero eb exit
+# eb-keep-logs expects run directories named YYYYMMDD_HHMMSS
+logdir=/project/stack-logs/$(date +%Y%m%d_%H%M%S)
+mkdir -p "$logdir"
 rc=0
 eb GROMACS-2024.3-foss-2024a.eb --tmp-logdir "$TMPDIR/eb-logs" \
-  > /project/stack-logs/20260401_120000/GROMACS-2024.3-foss-2024a.stdout.log 2>&1 || rc=$?
+  > "$logdir/GROMACS-2024.3-foss-2024a.stdout.log" 2>&1 || rc=$?
 eb-keep-logs failed "$rc" GROMACS-2024.3-foss-2024a \
-  /project/stack-logs/20260401_120000 "$TMPDIR/eb-logs"
+  "$logdir" "$TMPDIR/eb-logs"
 
 # Compress logs older than 7 days and delete whole runs older than 30 days
 eb-keep-logs rotate /project/stack-logs --compress-after 7 --delete-after 30
@@ -90,6 +93,8 @@ rfc9162-sidecar verify-proof \
   --trusted "$SITE_VERIFIER_LINE" \
   --blob-file /software/2025/provenance/modules/GROMACS-2024.3.lua
 ```
+
+`$SITE_VERIFIER_LINE` is the site's published trust line for its Ed25519 checkpoint key, in `name+keyid+base64` form (the same value an `eb-pipeline` site file lists under `[attest] trusted`). Distribute it out of band, never alongside the proof it verifies.
 
 Because `prove` embeds the signed checkpoint note, exact entry bytes, hex inclusion path, and blob SHA-256 digest, `verify-proof` continues verifying offline even after later snapshots advance the log. The next episode ([Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html)) combines these same `zig-common` swap primitives and `eb-stack` RFC 9162 inclusion proofs to move verified user and project builds across prefixes and clusters.
 
