@@ -44,7 +44,7 @@ module load EESSI/2026.06
 
 and in a script that inherits a loaded environment, `module reload` re-runs the detection. If every job script on your cluster starts with `module purge`, and nobody runs `srun` from a login shell with modules loaded, you do not need this episode's tool. Say so to your users and stop here.
 
-Two cases remain. The first is an interactive `srun` from a login shell, where there is no script to put `module purge` in. The second is a site that layers its own module on top of EESSI, where a reload may not re-detect. Measure before you decide. This is one `srun` step, started from a `zen2` login shell with the site's stack module loaded, landing on a `zen4` node:
+Two cases remain. The first is an interactive `srun` from a login shell, where there is no script to put `module purge` in. The second is a site that layers its own module on top of EESSI, where a reload may not re-detect. Measure before you decide. This is one `srun` step, started from a `zen2` login shell with the site's stack module loaded, running on a `zen4` node:
 
 ```bash
 srun --partition=YOUR_ZEN4_PARTITION --ntasks=1 --time=00:05:00 bash step.sh
@@ -69,7 +69,7 @@ A check that runs before every task has to be cheap. The same step timed both, o
 | `eessi-arch-guard --shell`, target already right | 2.1 ms | 50 calls from bash, binary on a shared file system, process start included |
 | `module reload` | 1127 ms | 5 calls, each in a subshell |
 | Python prolog importing `archspec` | 46 ms cold, 38 ms warm | 50 runs on a workstation; from the tool's `tests/measure_noop.py` |
-| `eessi-arch-guard` alone, no shell around it | 3.5 ms cold, 0.17 ms warm | same 50-run harness |
+| `eessi-arch-guard` alone, no shell around it | 3.5 ms cold, 0.17 ms warm | same 50-run script |
 
 At 192 tasks on a node, a per-task `module reload` costs about 216 s of CPU per step. The guard costs 0.4 s. For a single batch job the difference does not matter, and `module reload` at the top of the script is the right answer. For a 10,000-task array or a `TaskProlog` that runs for every task of every user, it decides whether the check can be switched on at all.
 
@@ -103,7 +103,7 @@ fi
 This works, and for one group's scripts it may be all you want. What it leaves to you:
 
 - It never runs for an interactive `srun`, which has no script. Only a `TaskProlog` covers that, and a prolog cannot `module load`: it has to print `export NAME=value` lines for Slurm to apply. Computing those lines means diffing the environment before and after the reload.
-- `module load ... | tail` or any other pipe runs the load in a subshell and changes nothing in your shell, while still printing "loaded successfully". The same holds for `module reload | tail`.
+- `module load ... | tail` or any other pipe runs the load in a subshell and changes nothing in your shell, while still printing "loaded successfully". So does `module reload | tail`.
 - It ignores the accelerator target, so a job moving from a CPU node to a GPU node keeps the CPU-only module tree.
 - A module that exists for `zen2` and not for `zen4` fails halfway through the loop, with part of the old environment already gone.
 - It costs a full Lmod start per task.
@@ -166,7 +166,7 @@ export EESSI_MODULEPATH=/.../versions/2026.06/software/linux/x86_64/amd/zen4/mod
 ...
 ```
 
-The first line goes to stderr, so it lands in the job log and the `eval` never sees it. `EESSI_ARCH_GUARD_RELOADED` stays in the environment: `echo $EESSI_ARCH_GUARD_RELOADED` in a job tells you, or whoever sent the ticket, that a reload happened and from what to what.
+The first line goes to stderr, so it goes to the job log and the `eval` never sees it. `EESSI_ARCH_GUARD_RELOADED` stays in the environment: `echo $EESSI_ARCH_GUARD_RELOADED` in a job tells you, or whoever sent the ticket, that a reload happened and from what to what.
 
 ## Fail-fast contract (`exit 78`)
 
@@ -175,7 +175,7 @@ With `--strict`, if `eessi-arch-guard` encounters a missing EESSI mount, an unsu
 :::: challenge
 ## Trace a `zen2` to `zen4` mismatch
 
-You log into a `zen2` head node, run `module load EESSI/2026.06`, and submit a job to a `zen4` partition with `sbatch`. Without `eessi-arch-guard`, `echo $EESSI_SOFTWARE_SUBDIR` inside the job prints `x86_64/amd/zen2`. What does the strict, status-checked guard reload above (or `eessi-arch-guard` as Slurm `TaskProlog`) do differently on a `zen4` compute node vs when the job lands on a `zen2` compute node?
+You log into a `zen2` head node, run `module load EESSI/2026.06`, and submit a job to a `zen4` partition with `sbatch`. Without `eessi-arch-guard`, `echo $EESSI_SOFTWARE_SUBDIR` inside the job prints `x86_64/amd/zen2`. What does the strict, status-checked guard reload above (or `eessi-arch-guard` as Slurm `TaskProlog`) do differently on a `zen4` compute node vs when the job runs on a `zen2` compute node?
 
 ::: solution
 ## Solution

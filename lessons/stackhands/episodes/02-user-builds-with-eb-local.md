@@ -31,7 +31,7 @@ If you install one package, once, for yourself, on a cluster where every node ha
 
 Three of them come up in tickets:
 
-1. **One prefix, two CPU types.** EESSI-extend installs under the CPU target of the node the module was loaded on. Load it on a `zen2` login node, build in a job on a `zen4` node without reloading, and `zen4` code lands in the `zen2` tree.
+1. **One prefix, two CPU types.** EESSI-extend installs under the CPU target of the node the module was loaded on. Load it on a `zen2` login node, build in a job on a `zen4` node without reloading, and `zen4` code is installed in the `zen2` tree.
 2. **A shell that already has something set.** `EESSI_PROJECT_INSTALL`, `EASYBUILD_INSTALLPATH` or `EASYBUILD_PREFIX` left over from an earlier session changes where the next build goes, and nothing says so.
 3. **A build tree on the shared file system.** EESSI-extend's default work directory is `/tmp/$USER`. On a login node that is the wrong place to compile. In a job it may or may not be the node's own disk.
 
@@ -58,7 +58,7 @@ storage.shared_scratch       /scratch-local   [site /etc/eb-local/site.toml:13]
 ...
 ```
 
-The bracket after each value is where it came from: a default, an option, or a line of the site file. The `storage` lines are the site saying once where Slurm mounts a job's own disk, so that no user has to know. (The listing is shortened; the full one has 38 lines.)
+The bracket after each value names its source: a default, an option, or a line of the site file. The `storage` lines are the site saying once where Slurm mounts a job's own disk, so that no user has to know. (The listing is shortened; the full one has 38 lines.)
 
 `eb-local doctor` reads the shell you are in and says what would get in the way of a build:
 
@@ -153,7 +153,7 @@ eb-local: target x86_64/amd/zen2, build space /scratch-node/you.1234567/eb-local
   >> installation prefix: /project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/my-tool/1.2.3-foss-2026.1
 ```
 
-Four lines before EasyBuild starts tell you the command that reproduces the script, the prefix, the CPU target it is building for, and where the build tree is. The install path carries the EESSI version and the CPU target, so a later build of the same recipe on a `zen4` node lands beside this one, not on top of it.
+Four lines before EasyBuild starts tell you the command that reproduces the script, the prefix, the CPU target it is building for, and where the build tree is. The install path carries the EESSI version and the CPU target, so a later build of the same recipe on a `zen4` node is installed beside this one, not on top of it.
 
 On a login node the same command stops before it does anything:
 
@@ -224,7 +224,7 @@ rm -rf "$W"
 Forty lines against one. Each numbered block is there because leaving it out has produced a ticket:
 
 1. Without the `unset` lines, a variable exported in `~/.bashrc` two years ago decides where the software goes.
-2. Without the workspace lines, the build tree of a large package lands on the parallel file system, where unpacking and compiling tens of thousands of small files is slow and counts against an inode quota.
+2. Without the workspace lines, the build tree of a large package goes to the parallel file system, where unpacking and compiling tens of thousands of small files is slow and counts against an inode quota.
 3. With the install variable set after the module loads, EESSI-extend has already chosen a different path.
 4. Without the check, all of the above fail silently: the build succeeds and the module is somewhere nobody looks.
 
