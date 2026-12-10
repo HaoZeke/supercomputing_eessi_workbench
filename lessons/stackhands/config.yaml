@@ -18,6 +18,7 @@ episodes:
 - 05-safe-rebuilds-logs-and-provenance.md
 - 06-sharing-and-relocating-closures.md
 - 07-from-scratch-eon.md
+- 08-user-request-gromacs-plumed.md
 learners:
 - setup.md
 - reference.md
