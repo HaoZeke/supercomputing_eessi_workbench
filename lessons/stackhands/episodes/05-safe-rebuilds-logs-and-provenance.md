@@ -36,7 +36,7 @@ When a security patch or compiler bug requires rebuilding a deployed module (`Op
 | Operation | Stock `eb --rebuild` / `--force` | `eb-staged-rebuild` |
 | --- | --- | --- |
 | Live prefix state during compile | Partially deleted / half-written | Untouched; compile runs in a sibling staging directory |
-| Cutover mechanism | Non-atomic file overwrite | Single atomic `renameat2(RENAME_EXCHANGE)` |
+| Cutover mechanism | Non-atomic file overwrite | One `renameat2(RENAME_EXCHANGE)` call where the file system has it; three journalled renames where it does not (`probe` says which) |
 | Rollback after regression | Recompile old recipe from scratch | One atomic swap back to retired sibling (`eb-staged-rebuild rollback`) |
 | Provenance record | None | Optional `--ledger-config` appends every swap, retirement, and rollback to the site's `eb-stack` ledger |
 
@@ -54,7 +54,24 @@ eb-staged-rebuild run \
 
 `eb-staged-rebuild probe` says what the machine supports before you plan around it:
 
-@@PROBE@@
+```bash
+eb-staged-rebuild probe
+```
+
+```output
+bwrap: usable
+  version: bubblewrap 0.6.3
+user.max_user_namespaces: 1030667
+user-namespace sandbox: usable
+RENAME_EXCHANGE: no on gpfs
+  Invalid argument
+filesystem: gpfs /gpfs/scratch1
+lock: local flock lock plus POSIX record lock; cross-node coherence unmeasured
+```
+
+Read the fifth line before anything else in this section. This is a production GPFS file system, and it refused the directory exchange. The one-call atomic swap described above exists on ext4, XFS and Lustre; here it does not. On such a file system `run` publishes with three renames instead, and for the moment between two of them the install path is missing. A run killed in that moment leaves it missing until `eb-staged-rebuild resume` puts the names back from the journal. With `--require-exchange`, as in the command above, the run refuses before it builds anything.
+
+So on GPFS the tool does not give you an atomic swap. It gives you the rest: the build happens off the live path, the stage is verified before it is published, the window is three renames wide and not a whole build wide, a crash is recoverable from a journal, and the old tree is kept for rollback. Whether that is enough is a site decision, and `probe` is how you find out which case you are in before you promise anybody anything.
 
 ::: spoiler
 
@@ -76,6 +93,8 @@ grep -rIl "$stage" "$stage" | xargs sed -i "s#$stage/software/GROMACS/2026.4-fos
 #    (ELF run paths need patchelf, not sed, and the new string must fit.)
 
 # 3. Swap. `mv` cannot exchange two directories; this needs renameat2(2).
+#    On a file system without RENAME_EXCHANGE (GPFS here) this raises
+#    "Invalid argument", and you are back to two mv calls and a gap.
 python3 - "$stage/software/GROMACS/2026.4-foss-2026.1" "$live" <<'PY'
 import ctypes, os, sys
 libc = ctypes.CDLL(None, use_errno=True)
@@ -95,22 +114,69 @@ None of this is beyond a careful administrator. It is a procedure that has to be
 
 EasyBuild writes temporary build logs into `/tmp/eb-*` by default. Inside a Slurm job, node-local `/tmp` or `$TMPDIR` vanishes seconds after a failed build exits, leaving an operator with only a truncated Slurm stdout line and no CMake/Meson/configure trace.
 
-[`eb-keep-logs`](https://stackhands.github.io/eb-keep-logs/) inspects a failed EasyBuild invocation right after `eb` exits, copies the EasyBuild session log, failing command stdout/stderr, and Meson `testlog.txt` next to persistent storage (with `0600` permissions listed in `.licensed-logs`), and rotates pipeline log trees safely under a file lock:
+Start with what stock EasyBuild keeps. A recipe whose `configure` fails, built in a job with the log directory on the node's own disk:
 
-``` bash
-# Capture full logs out of ephemeral TMPDIR immediately after a non-zero eb exit
-# eb-keep-logs expects run directories named YYYYMMDD_HHMMSS
+```bash
 logdir=/project/stack-logs/$(date +%Y%m%d_%H%M%S)
 mkdir -p "$logdir"
+export EASYBUILD_TMPDIR=$TMPDIR/eb-tmp
 rc=0
-eb GROMACS-2026.4-foss-2026.1.eb --tmp-logdir "$TMPDIR/eb-logs" \
-  > "$logdir/GROMACS-2026.4-foss-2026.1.stdout.log" 2>&1 || rc=$?
-eb-keep-logs failed "$rc" GROMACS-2026.4-foss-2026.1 \
-  "$logdir" "$TMPDIR/eb-logs"
-
-# Compress logs older than 7 days and delete whole runs older than 30 days
-eb-keep-logs rotate /project/stack-logs --compress-after 7 --delete-after 30
+eb hello-fail-1.0.eb --tmp-logdir "$TMPDIR/eb-logs" \
+  > "$logdir/hello-fail-1.0.stdout.log" 2>&1 || rc=$?
+tail -5 "$logdir/hello-fail-1.0.stdout.log"
 ```
+
+```output
+== Results of the build can be found in the log file(s)
+/scratch-node/you.1234567/eb-logs/easybuild-hello-fail-1.0-20261210.141318.XSmBR.log
+== Summary:
+   * [FAILED]  hello-fail/1.0
+ERROR: Installation of hello-fail-1.0.eb failed: shell command 'configure ...' failed with exit code 1 in configure step for hello-fail-1.0.eb
+```
+
+The saved standard output says `configure` failed. It does not say why. The reason, `configure: error: libfrobnicate 2.0 or newer is required; found 1.4 in /usr/lib64`, is in the log file that line two names, and that path is on the job's disk, which is wiped when the job ends. `grep -c libfrobnicate` on the saved file gives 0.
+
+[`eb-keep-logs`](https://stackhands.github.io/eb-keep-logs/) runs right after `eb` returns and copies what would be lost:
+
+```bash
+eb-keep-logs failed "$rc" hello-fail-1.0 "$logdir" "$TMPDIR/eb-logs"
+ls -la "$logdir"
+```
+
+@@KEEPLOGS@@
+
+`rotate` keeps the log tree bounded. With `--dry-run` it only reports:
+
+```bash
+eb-keep-logs rotate /project/stack-logs --compress-after 7 --delete-after 30 --dry-run
+```
+
+```output
+eb-keep-logs rotate dry-run: 0 files would be compressed, 0 runs would be deleted under /project/stack-logs
+```
+
+::: spoiler
+
+### By hand
+
+Put EasyBuild's log on storage that outlives the job, and you have most of it with no tool:
+
+```bash
+eb hello-fail-1.0.eb --tmp-logdir /project/stack-logs/eb-tmp || {
+    cp "$(eb --last-log)" /project/stack-logs/
+}
+```
+
+`eb --last-log` prints the path of the most recent session log. What this leaves open:
+
+- With several builds running as one account, "most recent" is whichever finished last, not necessarily yours. `eb-keep-logs` takes the log directory of this build as an argument and refuses a log that belongs to another one.
+- The failing command's own output files live under `EASYBUILD_TMPDIR`, not under `--tmp-logdir`, so they are still on the node's disk. So is Meson's `testlog.txt`, which is the only place a failing test's output goes.
+- Build logs can hold licence keys and tokens. The copies above are world-readable under a default umask. `eb-keep-logs` writes them mode 0600 and lists them in `.licensed-logs` so a later cleanup knows which files need care.
+- A log tree grows without bound, and a `find -mtime +30 -delete` in cron will delete a run that a slow build is still writing into.
+
+If your builds run one at a time, with `--tmp-logdir` on project storage, the first bullet does not apply and the one-line `cp` may be all you need.
+
+:::
 
 ## Tamper-evident offline provenance with `rfc9162`
 
@@ -153,14 +219,15 @@ A site operator needs to patch an OpenSSL vulnerability inside an active 2026 st
 ::: solution
 ## Solution
 
-1. `eb-staged-rebuild run` compiles the replacement into a sibling directory and cuts over atomically via `renameat2(RENAME_EXCHANGE)` so active jobs do not crash, recording the swap in the ledger.
+1. `eb-staged-rebuild run` compiles the replacement into a sibling directory and cuts over with one `renameat2(RENAME_EXCHANGE)` call, or three journalled renames on a file system without it, so jobs never read a half-written tree; the swap is recorded in the ledger.
 2. `eb-keep-logs failed` runs immediately after any non-zero build exit so ephemeral `/tmp/eb-*` traces, Meson testlogs, and command stderr are copied to persistent storage before Slurm cleans `$TMPDIR`.
 3. `rfc9162` (`rfc9162-sidecar snapshot` + `prove`) signs the append-only Merkle checkpoint and produces a standalone JSON proof the auditor checks offline with `verify-proof`.
 :::
 ::::
 
 ::: keypoints
-- `eb-staged-rebuild run` turns risky in-place rebuilds into staged compiles plus atomic `renameat2(RENAME_EXCHANGE)` swaps with instant `rollback`.
+- `eb-staged-rebuild run` turns an in-place rebuild into a staged build, a verified stage and a short swap with `rollback`. Run `probe` first: the swap is one atomic call on ext4, XFS and Lustre, and three renames on the GPFS measured here.
+- On CernVM-FS you need none of this; with `--tmp-logdir` on project storage and one build at a time you may not need `eb-keep-logs` either.
 - `eb-keep-logs failed` captures ephemeral EasyBuild failure traces before Slurm wipes node-local scratch, and `eb-keep-logs rotate` keeps log trees bounded.
 - `rfc9162` brings RFC 9162 Merkle proofs, C2SP `tlog-tiles`, and Ed25519 checkpoints to shared HPC storage with zero server daemon.
 :::
