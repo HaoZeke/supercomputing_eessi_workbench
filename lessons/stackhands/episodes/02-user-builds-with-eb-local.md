@@ -5,83 +5,236 @@ exercises: 15
 ---
 
 ::: questions
-- Why do ad-hoc `EESSI-extend` and `eb --prefix` installs drift across projects and shells?
-- How does `eb-local` layer deterministic personal or project overlays cleanly on top of EESSI?
+- When is `EESSI-extend` on its own enough for a user install?
+- Which environment variables decide where a build goes, and what does `eb-local` do with each?
 :::
 
 ::: objectives
-- Compare raw `EESSI-extend` prefix management against `eb-local`'s per-version, per-target prefix layout.
-- Build a local package overlay on top of EESSI 2025.06 without polluting `$HOME` or clobbering site modules.
-- Inspect and load the resulting overlay in a batch script reproducibly.
+- Say when plain `EESSI-extend` is enough and which three things go wrong when it is not.
+- Read `eb-local config --check`, `doctor` and `--explain`, and name every variable a build sets or removes.
+- Build an easyconfig into a project prefix inside a job, and load it in a batch script.
+- Write the same build by hand from the `--explain` output.
 :::
 
-## Why manual local EasyBuild prefixes drift
+## When EESSI-extend alone is enough
 
-When a required package or newer patch version is missing from EESSI 2025.06, researchers often run `module load EESSI-extend` and pass ad-hoc flags such as `eb --prefix=$HOME/my-eb --robot foo.eb`. Three failure modes appear quickly:
+EESSI already ships the way to install on top of it. This works, today, with no extra tool:
 
-1. **Hidden architecture collisions:** Running `eb --prefix=$HOME/my-eb` from a `zen2` node and later from a `zen4` or `sapphirerapids` node mixes incompatible binaries under one path unless every invocation mirrors EESSI's full `<os>/<arch>/<vendor>/<uarch>` hierarchy.
-2. **Stale module caches and environment leakage:** Interactive shell overrides (`EASYBUILD_*`, `MODULEPATH`, `PYTHONPATH`) change what gets linked without leaving any record of which base EESSI version and target produced the prefix.
-3. **Opaque sharing:** Handing a colleague `$HOME/my-eb` fails permissions checks and gives no deterministic way to tell whether two project directories hold identical builds.
+```bash
+export EESSI_USER_INSTALL=$HOME/eessi
+mkdir -p "$EESSI_USER_INSTALL"
+module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
+eb my-tool-1.2.3-foss-2026.1.eb --robot
+```
 
-## Deterministic overlays with `eb-local`
+If you install one package, once, for yourself, on a cluster where every node has the same CPU, use that and skip the rest of this episode. `eb-local` does not replace EESSI-extend. It calls it. What it adds is the set of things around those four lines that go wrong when the build is for somebody else, on a cluster with more than one CPU type, and has to be found again in six months.
 
-[`eb-local`](https://stackhands.github.io/eb-local/) wraps EasyBuild on top of EESSI so personal and project installations follow one predictable directory contract. Each build target receives a deterministic prefix derived from the active EESSI version, CPU/GPU architecture path, and project root, keeping `software/` and `modules/all/` separated cleanly per microarchitecture.
+Three of them come up in tickets:
 
-| Aspect | Bare `EESSI-extend` + `eb --prefix` | `eb-local` |
-| --- | --- | --- |
-| Prefix layout across CPU targets | Manual path construction; `zen2` and `zen4` binaries frequently collide | Automatic per-target tree matching `$EESSI_SOFTWARE_SUBDIR` |
-| Project vs personal isolation | Ad-hoc environment variables per shell | Default personal prefix (`$HOME/eessi`) or explicit `--project DIR` with reproducible activation |
-| Module path integration | Manual `module use` snippets prone to typos | Prints the `module load` lines for EESSI and EESSI-extend (`eval "$(eb-local env)"`) that put the overlay on `MODULEPATH` |
-| Inspection and cleanup | Manual `find` and `rm` over deep EasyBuild trees | Built-in `list`, `doctor`, `check`, `clean`, and `uninstall`/`restore` commands |
+1. **One prefix, two CPU types.** EESSI-extend installs under the CPU target of the node the module was loaded on. Load it on a `zen2` login node, build in a job on a `zen4` node without reloading, and `zen4` code lands in the `zen2` tree.
+2. **A shell that already has something set.** `EESSI_PROJECT_INSTALL`, `EASYBUILD_INSTALLPATH` or `EASYBUILD_PREFIX` left over from an earlier session changes where the next build goes, and nothing says so.
+3. **A build tree on the shared file system.** EESSI-extend's default work directory is `/tmp/$USER`. On a login node that is the wrong place to compile. In a job it may or may not be the node's own disk.
 
-## Layered build workflow
+## What eb-local decides, and where it says so
 
-Start from a clean EESSI 2025.06 shell, initialize an isolated project overlay, and build a missing recipe on top of EESSI dependencies rather than recompiling the toolchain from scratch:
+Every setting has a source, and one command prints them all:
 
-``` bash
-module purge
-# eb-local defaults to EESSI 2026.06; pin the course version explicitly
-export EESSI_VERSION=2025.06
-export EB_LOCAL_STACK_MODULE=EESSI/2025.06 EB_LOCAL_STACK_EXTEND=EESSI-extend/2025.06-easybuild
-source /cvmfs/software.eessi.io/versions/${EESSI_VERSION}/init/lmod/bash
-
-# Inspect site/project configuration and preview the exact commands before writing anything
+```bash
 eb-local --project /project/mygroup/eb-overlay config --check
-eb-local --project /project/mygroup/eb-overlay --explain my-tool-1.2.3-foss-2024a.eb --robot
-
-# Build a custom or newer easyconfig layered over EESSI 2025.06, inside an allocation
-# on the node type that will run it (eb-local refuses to build on a login node)
-srun -c 8 -t 01:00:00 eb-local --project /project/mygroup/eb-overlay my-tool-1.2.3-foss-2024a.eb --robot
-
-# Inspect installed modules per CPU microarchitecture
-eb-local --project /project/mygroup/eb-overlay list
 ```
 
-Because `eb-local` inherits EESSI's existing `foss/2024a`, MPI, BLAS, and Python modules via `--robot`, EasyBuild compiles only the leaf package and any missing intermediate dependencies into `/project/mygroup/eb-overlay`.
+```output
+profile                      (none)
+prefix                       /project/mygroup/eb-overlay   [option --project]
+stack.module                 EESSI/2026.06   [default]
+stack.extend                 EESSI-extend/2026.06-easybuild   [default]
+dev.buildenv                 buildenv/default-foss-2026.1   [default]
+build.allocation_hint        salloc -p cpu -n 16 -t 02:00:00   [site /etc/eb-local/site.toml:16]
+build.clear_foreign_prefixes false   [default]
+storage.node_local_root      /scratch-node   [site /etc/eb-local/site.toml:10]
+storage.node_local_mount     %u.%j   [site /etc/eb-local/site.toml:11]
+storage.node_local_fstype    xfs   [site /etc/eb-local/site.toml:12]
+storage.shared_scratch       /scratch-local   [site /etc/eb-local/site.toml:13]
+...
+```
 
-## Loading the overlay inside a Slurm script
+The bracket after each value is where it came from: a default, an option, or a line of the site file. The `storage` lines are the site saying once where Slurm mounts a job's own disk, so that no user has to know. (The listing is shortened; the full one has 38 lines.)
 
-Never hardcode a CPU subdirectory such as `x86_64/amd/zen2` inside a batch script. Let the runtime initialize EESSI for the compute node first, then activate the matching overlay path:
+`eb-local doctor` reads the shell you are in and says what would get in the way of a build:
 
-``` bash
-#!/usr/bin/env bash
+```bash
+eb-local --project /project/mygroup/eb-overlay doctor
+```
+
+```output
+ok   eb-local 3.8.0
+ok   site file /etc/eb-local/site.toml
+ok   builds use the allocation's own xfs mount /scratch-node/%u.%j
+ok   installs go to /project/mygroup/eb-overlay: a project install, prefix from option --project
+warn project directory /project/mygroup/eb-overlay has no setgid bit, so installs keep the installer's group; chmod g+s it
+ok   no other EESSI or EasyBuild install variable is set in this shell
+ok   `eb-local eb` exports EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay, the project selected by configuration
+info LD_PRELOAD loads only the site's usage tracker; builds leave it out
+warn PKG_CONFIG_PATH entry /opt/mellanox/dpdk/lib64/pkgconfig is outside the approved prefixes; a build keeps it until build.clear_foreign_prefixes is set
+info not in a Slurm job; builds need one on the node type that will run the software, for example: salloc -p cpu -n 16 -t 02:00:00
+warn LMOD_EXACT_MATCH=yes is set; bare `module load EESSI-extend/2026.06-easybuild` fails in manual shells, so builds and `eb-local eb` export LMOD_EXACT_MATCH=no
+
+Nothing above stops a build.
+```
+
+Read the two `warn` lines about the shell. A host `PKG_CONFIG_PATH` entry and a site-wide `LMOD_EXACT_MATCH=yes` are both things that make a hand-run `eb` behave differently from the documentation, and both are invisible until something fails. This is real output from a production login node, not a constructed example.
+
+## What a build runs: `--explain`
+
+Before anything is built, ask for the script:
+
+```bash
+eb-local --project /project/mygroup/eb-overlay --explain my-tool-1.2.3-foss-2026.1.eb --robot
+```
+
+```output
+# eb-local --explain: the script a build runs, with its environment and arguments. Nothing was created or run.
+# Installs as a project install into /project/mygroup/eb-overlay (prefix from option --project).
+# Checks first: a Slurm job (there is none here, so a build would stop now),
+#   for example: salloc -p cpu -n 16 -t 02:00:00
+#   then its own node-local xfs mount under /scratch-node,
+#   and a prefix, sources and logs that are not on shared or node-local scratch.
+# W is a new private workspace eb-local makes there; it is removed after a good build.
+# The script gets this environment without the install variables and BASH_ENV ENV SHELLOPTS BASHOPTS LD_LIBRARY_PATH LD_PRELOAD LD_AUDIT,
+# and with these:
+export WORKING_DIR="$W/source-index"
+export TMPDIR="$W/tmp"
+export TMP="$W/tmp"
+export TEMP="$W/tmp"
+export EASYBUILD_BUILDPATH="$W/build"
+export EASYBUILD_TMPDIR="$W/tmp"
+export XDG_CACHE_HOME="$W/cache"
+export CARGO_HOME="$W/cargo"
+export EASYBUILD_SOURCEPATH=/project/mygroup/eb-overlay/.eb-local/sources
+export EASYBUILD_TMP_LOGDIR=/project/mygroup/eb-overlay/.eb-local/logs
+export LMOD_EXACT_MATCH=no
+umask 077
+# It runs in a clean bash (no profile, no rc file):
+...
+```
+
+The output goes on for about 200 lines, all of it plain bash with comments. It is the whole build: there is no second code path that a real build takes. Three groups of lines carry the content.
+
+**What is removed.** The script starts from your environment minus `LD_LIBRARY_PATH`, `LD_PRELOAD`, `LD_AUDIT`, `BASH_ENV`, `ENV`, `SHELLOPTS` and `BASHOPTS`, then unsets every variable that could redirect the install:
+
+```bash
+unset EESSI_CVMFS_INSTALL EESSI_SITE_INSTALL EESSI_USER_INSTALL EESSI_PROJECT_INSTALL
+unset EESSI_SITE_SOFTWARE_PREFIX
+unset EESSI_SOFTWARE_SUBDIR_OVERRIDE EESSI_ACCELERATOR_TARGET_OVERRIDE EESSI_OVERRIDE_GPU_CHECK
+unset EASYBUILD_INSTALLPATH EASYBUILD_INSTALLPATH_SOFTWARE EASYBUILD_INSTALLPATH_MODULES EASYBUILD_PREFIX
+```
+
+**What is set.** Exactly one install variable (`EESSI_PROJECT_INSTALL` here, `EESSI_USER_INSTALL` without `--project`), and the ten paths above. Build tree, temporary files and caches go to `W`, a private directory on the job's own disk. Sources and logs go under the prefix, so they survive the job.
+
+**What is checked after loading.** EESSI-extend picks the install path when it loads. The script then refuses to build unless `EASYBUILD_INSTALLPATH` is inside `<prefix>/versions/`, so a site hook or a leftover variable cannot send the install somewhere else.
+
+## Build in a job
+
+`eb-local` builds only inside a Slurm allocation, on the node type that will run the software (or with `--workstation` on a machine without Slurm):
+
+```bash
+srun --partition=YOUR_PARTITION --constraint=YOUR_LOCAL_DISK_FEATURE \
+    --cpus-per-task=16 --time=01:00:00 \
+    eb-local --project /project/mygroup/eb-overlay my-tool-1.2.3-foss-2026.1.eb --robot
+```
+
+```output
+eb-local: what this runs: eb-local --project /project/mygroup/eb-overlay --explain my-tool-1.2.3-foss-2026.1.eb --robot
+eb-local: installing into /project/mygroup/eb-overlay (project)
+eb-local: target x86_64/amd/zen2, build space /scratch-node/you.1234567/eb-local.ytVzBwcf
+== Temporary log file in case of crash /project/mygroup/eb-overlay/.eb-local/logs/easybuild-6rg8m0al.log
+== resolving dependencies ...
+== building and installing my-tool/1.2.3-foss-2026.1...
+  >> installation prefix: /project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/my-tool/1.2.3-foss-2026.1
+```
+
+Four lines before EasyBuild starts tell you the command that reproduces the script, the prefix, the CPU target it is building for, and where the build tree is. The install path carries the EESSI version and the CPU target, so a later build of the same recipe on a `zen4` node lands beside this one, not on top of it.
+
+On a login node the same command stops before it does anything:
+
+```output
+eb-local: not inside a Slurm job: SLURM_JOB_ID is unset or empty; nothing was built.
+  Software is built for the CPU of the node that runs eb-local, so build
+  inside an allocation on the node type that will run it, for example:
+  salloc -p cpu -n 16 -t 02:00:00
+```
+
+The exit status is 2. The example line comes from the site file, so it names a partition that exists.
+
+::: spoiler
+
+### By hand
+
+This is the job script that does what the `srun` line above does, written from the `--explain` output. Nothing in it is hidden knowledge. All of it has to be right every time.
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=my-tool-build
+#SBATCH --partition=YOUR_PARTITION
+#SBATCH --constraint=YOUR_LOCAL_DISK_FEATURE
 #SBATCH --nodes=1
-#SBATCH --ntasks=1
-#SBATCH --cpus-per-task=4
-#SBATCH --time=00:20:00
-
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=16
+#SBATCH --time=01:00:00
+#SBATCH --output=my-tool-build-%j.out
+set -euo pipefail
 module purge
-# eb-local defaults to EESSI 2026.06; pin the course version explicitly
-export EESSI_VERSION=2025.06
-export EB_LOCAL_STACK_MODULE=EESSI/2025.06 EB_LOCAL_STACK_EXTEND=EESSI-extend/2025.06-easybuild
-source /cvmfs/software.eessi.io/versions/${EESSI_VERSION}/init/lmod/bash
-eval "$(eb-local --project /project/mygroup/eb-overlay env)"
-module load my-tool/1.2.3-foss-2024a
 
-my-tool --version
+prefix=/project/mygroup/eb-overlay
+
+# 1. Nothing from the submitting shell may steer the install or the link.
+unset LD_LIBRARY_PATH LD_PRELOAD LD_AUDIT BASH_ENV ENV
+unset EESSI_CVMFS_INSTALL EESSI_SITE_INSTALL EESSI_USER_INSTALL EESSI_PROJECT_INSTALL
+unset EESSI_SITE_SOFTWARE_PREFIX
+unset EESSI_SOFTWARE_SUBDIR_OVERRIDE EESSI_ACCELERATOR_TARGET_OVERRIDE EESSI_OVERRIDE_GPU_CHECK
+unset EASYBUILD_INSTALLPATH EASYBUILD_INSTALLPATH_SOFTWARE EASYBUILD_INSTALLPATH_MODULES EASYBUILD_PREFIX
+
+# 2. Build tree, temp files and caches on the job's own disk; sources and logs kept.
+W=$(mktemp -d "/scratch-node/$USER.$SLURM_JOB_ID/eb.XXXXXXXX")
+mkdir -p "$W"/{source-index,tmp,build,cache,cargo} "$prefix"/.eb-local/{sources,logs}
+export WORKING_DIR=$W/source-index
+export TMPDIR=$W/tmp TMP=$W/tmp TEMP=$W/tmp
+export EASYBUILD_BUILDPATH=$W/build EASYBUILD_TMPDIR=$W/tmp
+export XDG_CACHE_HOME=$W/cache CARGO_HOME=$W/cargo
+export EASYBUILD_SOURCEPATH=$prefix/.eb-local/sources
+export EASYBUILD_TMP_LOGDIR=$prefix/.eb-local/logs
+export LMOD_EXACT_MATCH=no
+umask 077
+
+# 3. One install variable, set before EESSI-extend loads, EESSI loaded on this node.
+export EESSI_PROJECT_INSTALL=$prefix
+module load EESSI/2026.06
+module load EESSI-extend/2026.06-easybuild
+
+# 4. EESSI-extend chose the install path as it loaded. Check it is the one meant.
+case $EASYBUILD_INSTALLPATH in
+    "$prefix"/versions/*) ;;
+    *) echo "install path is $EASYBUILD_INSTALLPATH, not under $prefix" >&2; exit 2 ;;
+esac
+
+eb my-tool-1.2.3-foss-2026.1.eb --robot
+rm -rf "$W"
 ```
 
-`eb-local` builds only inside a Slurm allocation, for the CPU of the node it runs on (or with `--workstation` on a machine without Slurm). If the job lands on a `zen4` node while you only built the overlay on `zen2`, `eb-local env` puts only the overlay's `zen4` module tree on `MODULEPATH`, so `module load my-tool/...` fails with a module-not-found error instead of loading `zen2` binaries; `eb-local list --missing` shows what this node's target lacks. When `eessi-arch-guard` is on `PATH`, `eb-local env` already runs `eessi-arch-guard --shell` before loading EESSI-extend (next episode).
+Forty lines against one. Each numbered block is there because leaving it out has produced a ticket:
+
+1. Without the `unset` lines, a variable exported in `~/.bashrc` two years ago decides where the software goes.
+2. Without the workspace lines, the build tree of a large package lands on the parallel file system, where unpacking and compiling tens of thousands of small files is slow and counts against an inode quota.
+3. With the install variable set after the module loads, EESSI-extend has already chosen a different path.
+4. Without the check, all of the above fail silently: the build succeeds and the module is somewhere nobody looks.
+
+The script is also specific to one site (`/scratch-node/$USER.$SLURM_JOB_ID`) and one install type. `eb-local` reads the first from the site file and the second from `--project`.
+
+:::
+
+## See and use what was built
+
+@@AFTER_BUILD@@
 
 ## Sharing and relocating modules with `eb-local closure`
 
@@ -89,13 +242,13 @@ When a build succeeds in your personal prefix and your research group — or a c
 
 ``` bash
 # 1. Inspect the exact module closure and relocation safety before packing
-eb-local closure plan my-tool/1.2.3-foss-2024a --json
+eb-local closure plan my-tool/1.2.3-foss-2026.1 --json
 
 # 2. Promote straight into a shared setgid project prefix on the same cluster (group-locked)
-eb-local closure promote my-tool/1.2.3-foss-2024a --project /project/mygroup/eb-overlay
+eb-local closure promote my-tool/1.2.3-foss-2026.1 --project /project/mygroup/eb-overlay
 
 # 3. Or export a deterministic, SSH-signed archive for another machine
-eb-local closure export my-tool/1.2.3-foss-2024a \
+eb-local closure export my-tool/1.2.3-foss-2026.1 \
   -o my-tool-closure.tar.zst \
   --sign ~/.ssh/id_ed25519 \
   --ledger-proof my-tool.ledger-proof.json   # from `eb-stack ledger prove ... --out`; optional
