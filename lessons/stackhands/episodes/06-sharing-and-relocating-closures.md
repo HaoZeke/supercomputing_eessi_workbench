@@ -207,7 +207,17 @@ eb-local --project /projects/dest/eb-overlay closure list
 eb-local --project /projects/dest/eb-overlay closure verify --installed
 ```
 
-@@IMPORT@@
+An import with nothing to check the archive against stops before it unpacks anything. On the GROMACS archive from Step 3:
+
+```bash
+eb-local closure import gmx-plumed.tar.zst --dest /project/othergroup/eb-overlay
+```
+
+```output
+eb-local: closure: import: refusing unverified archive; pass --expect sha256:d05de7e208dac4ae20d5d8581d5cbf12588aba3fae81168cc0476efcdc610a6b or configure --allowed-signers / --ledger-pubkey
+```
+
+The exit status is 2. The message carries the full `closure_id`, so the sender can confirm it over another channel and the receiver can pass it to `--expect`.
 
 Importing the same `closure_id` a second time is idempotent and skips already-installed modules cleanly.
 
