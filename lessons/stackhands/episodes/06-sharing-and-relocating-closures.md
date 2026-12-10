@@ -151,11 +151,13 @@ Packing and checking by hand is four commands, and they are fine as far as they 
 cd /project/mygroup/eb-overlay
 tar --sort=name --mtime=@0 --owner=0 --group=0 -cf - versions | zstd -19 -o ~/gmx-plumed.tar.zst
 sha256sum ~/gmx-plumed.tar.zst > ~/gmx-plumed.tar.zst.sha256
-ssh-keygen -Y sign -f ~/.ssh/id_ed25519 -n file ~/gmx-plumed.tar.zst
+ssh-keygen -Y sign -f ~/.ssh/id_ed25519 -n eb-local-closure-v1 ~/gmx-plumed.tar.zst
 # receiver:
-ssh-keygen -Y verify -f allowed_signers -I alice@example.org -n file \
+ssh-keygen -Y verify -f allowed_signers -I alice@example.org -n eb-local-closure-v1 \
     -s gmx-plumed.tar.zst.sig < gmx-plumed.tar.zst
 ```
+
+`-n` is the signature namespace, and it has to be the same on both sides. `eb-local-closure-v1` is the one `closure export --sign` writes and `closure verify` checks, over the bytes of the archive file. With it, the `ssh-keygen -Y verify` line above also checks a `.sig` that `eb-local` wrote. A signature made with another namespace, such as `-n file`, fails `closure verify`.
 
 The archive is then authentic and intact. It is still an archive of paths that only exist on your cluster. The receiver has to rewrite the prefix in every modulefile, script, `.pc` file and `.pyc` cache, run `patchelf --set-rpath` on every ELF file with a path that fits the slot, and check that every library each binary needs resolves at the new place. They also get your whole prefix, including modules they already have and any build log with a token in it. `closure export` and `closure import` are that list, with the refusal when a path does not fit.
 
