@@ -303,7 +303,14 @@ robot_paths:
 sources: []
 threads: 16
 module: eOn/3.7.1-foss-2026.1
-smoke_command: [eonclient, --version]
+smoke_command: [eonclient, --features]
+```
+
+`threads` is how many cores the build job asks for and EasyBuild uses. Ask for a whole node when the site allows it: eOn's compile and its test suite both scale with cores, and a whole node is often no harder to get than a slice. A third file, layered last, keeps a site's node size out of the package settings:
+
+```yaml
+# site-threads.yaml
+threads: 128
 ```
 
 `robot_paths` names the directory with the dependency recipes from Step 1. The workflow passes it to EasyBuild's robot, which builds what Step 2 listed and nothing else.
@@ -320,7 +327,7 @@ export EB_LOCAL_CONFIG=$PWD/site.toml
 Then submit the coordinator. It is a one-core batch job that runs Snakemake; Snakemake submits the build as a second job on the partition named in `config.local.yaml`, waits for it, and submits the check as a third:
 
 ```bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml" \
+WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
 ```
 
@@ -676,7 +683,7 @@ Add `--tmp-logdir` to the `eb` command so the session log lands on shared storag
 
 ## Step 6: check the build as a user would
 
-The check rule starts a fresh shell, loads the module the way a user would, and runs `eonclient --version`. Two things must hold: the executable on `PATH` resolves inside the new prefix, not to some other `eonclient` already installed, and its output matches `expected_output` exactly.
+The check rule starts a fresh shell, loads the module the way a user would, and runs `eonclient --features`. Two things must hold: the executable on `PATH` resolves inside the new prefix, not to some other `eonclient` already installed, and its output matches `expected_output` exactly. `eonclient --version` would be the obvious choice, but it prints the date eOn was compiled, so no fixed `expected_output` matches the next build. The feature list is fixed by the recipe, and it is what tells the core build from the metatomic one.
 
 SMOKE_OUTPUT
 
@@ -703,7 +710,7 @@ module load EESSI/2026.06
 export MODULEPATH=$PREFIX/modules/all:$MODULEPATH
 module load eOn/3.7.1-foss-2026.1
 command -v eonclient     # check it is under $PREFIX
-eonclient --version
+eonclient --features
 ```
 
 The step that is easy to forget is the `command -v` check. Without it, a broken install still passes when an older `eonclient` is on `PATH`.
@@ -724,7 +731,7 @@ ledger:
 ```
 
 ```bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml" \
+WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=01:00:00 coordinator.sbatch ledger
 ```
 
@@ -763,7 +770,7 @@ publish:
 ```
 
 ```bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml" \
+WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=04:00:00 coordinator.sbatch publish
 ```
 
