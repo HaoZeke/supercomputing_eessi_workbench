@@ -106,7 +106,7 @@ eb-local --project /project/mygroup/eb-overlay \
 ...
 ```
 
-Nothing ran. [The eb-local episode](02-user-builds-with-eb-local.md) walks through the 200 lines that follow. Here the point is the habit: `--explain` costs four milliseconds and tells you where the software will go before a node-hour is spent.
+Nothing ran. [The eb-local episode](02-user-builds-with-eb-local.md) walks through the 200 lines that follow. Here the point is the habit: `--explain` took 7 ms here and tells you where the software will go before a node-hour is spent.
 
 ## Step 4: build in a job
 
