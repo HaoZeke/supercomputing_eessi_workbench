@@ -570,7 +570,7 @@ sha256 = "889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa"
 source = "patches/eOn-3.7.1_expand-subprojects.patch"
 ```
 
-A first attempt put the same steps into `preconfigopts` as one long shell line. `eb-stack package plan` refused it: a staged shell pipeline in a recipe is the kind of thing EasyBuild maintainers send back, and the check says to use a patch or an easyblock instead. Current `eb-stack` also names the steps of a conda build script that the generated recipe leaves out, so the gap shows up in the plan rather than in a failed job.
+A first attempt put the same steps into `preconfigopts` as one long shell line. `eb-stack package plan` refused it: a staged shell pipeline in a recipe is the kind of thing EasyBuild maintainers send back, and the check says to use a patch or an easyblock instead. From release 0.11.1, `eb-stack` also names the steps of a conda build script that the generated recipe leaves out, so the gap shows up in the plan rather than in a failed job.
 
 The third run got further, into `rgpot`, which builds a small Rust library with Cargo during configure:
 
@@ -583,7 +583,7 @@ rgpot| [77] Problem with the SSL CA cert (path? access rights?)
        (error adding trust anchors from file: /etc/ssl/certs/ca-certificates.crt)
 ```
 
-The node can reach the network, so the failure is the certificate path. EESSI's own `cargo` and `curl` look for the certificate bundle where the EESSI compatibility layer keeps it, `/etc/ssl/certs/ca-certificates.crt`. Red Hat-family systems keep it at `/etc/pki/tls/certs/ca-bundle.crt`, so any build that downloads crates fails on them. `eb-local dev` already pointed `SSL_CERT_FILE` and `CARGO_HTTP_CAINFO` at the host's bundle; builds now do the same. With an older `eb-local`, export them in the job script:
+The node can reach the network, so the failure is the certificate path. EESSI's own `cargo` and `curl` look for the certificate bundle where the EESSI compatibility layer keeps it, `/etc/ssl/certs/ca-certificates.crt`. Red Hat-family systems keep it at `/etc/pki/tls/certs/ca-bundle.crt`, so any build that downloads crates fails on them. `eb-local dev` already pointed `SSL_CERT_FILE` and `CARGO_HTTP_CAINFO` at the host's bundle; from release 3.8.1, builds do the same. With an older `eb-local`, export them in the job script:
 
 ```bash
 export SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt
@@ -657,7 +657,7 @@ found in 'readelf -d' output for
 .../software/eOn/3.7.1-foss-2026.1/lib/libreadcon_db.so
 ```
 
-EESSI builds with RPATH: every library records where its dependencies live, so it loads the same ones whatever `LD_LIBRARY_PATH` says. EasyBuild arranges that by putting wrappers for `gcc`, `g++` and `gfortran` first on `PATH`, and checks the result after installing. `libreadcon_db.so` is a Rust library that eOn's Meson build hands to Cargo, and Cargo links with `rustc`'s default linker, `cc`, which has no wrapper. EasyBuild's own Cargo easyblock meets the same problem and passes `-C linker=gcc` to `rustc`. The Meson easyblock does not know a Cargo build is inside, so the recipe says it:
+EESSI builds with RPATH: every library records where its dependencies live, so it loads the same ones whatever `LD_LIBRARY_PATH` says. EasyBuild arranges that by putting wrappers for `gcc`, `g++` and `gfortran` first on `PATH`, and checks the result after installing. `libreadcon_db.so` is a Rust library that eOn's Meson build hands to Cargo, and Cargo links with `rustc`'s default linker, `cc`, which has no wrapper. EasyBuild's own Cargo easyblock meets the same problem and passes `-C linker=gcc` to `rustc`. The Meson easyblock does not know a Cargo build is inside, so the recipe says it. From release 0.11.1, `eb-stack` adds this line when it ports a recipe that builds Rust under another easyblock, and `eb-stack recipe lint` warns with `EB_RUST_LINKER_RPATH` when a recipe lacks it:
 
 ```toml
 prebuildopts = 'RUSTFLAGS="-C linker=gcc" '
