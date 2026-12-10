@@ -38,7 +38,7 @@ export EESSI_SOFTWARE_SUBDIR_OVERRIDE=x86_64/amd/zen2
 module load EESSI/2026.06
 ```
 
-On a node with a Zen 4 CPU (AMD EPYC 9654), that gives:
+The `export` prints nothing, and the load prints at most a one-line confirmation. On a node with a Zen 4 CPU (AMD EPYC 9654), three checks show what changed:
 
 ```bash
 env | grep '^EESSI_SOFTWARE_SUBDIR='

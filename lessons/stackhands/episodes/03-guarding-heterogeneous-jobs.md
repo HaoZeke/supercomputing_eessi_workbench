@@ -42,7 +42,7 @@ module purge
 module load EESSI/2026.06
 ```
 
-and in a script that inherits a loaded environment, `module reload` re-runs the detection. If every job script on your cluster starts with `module purge`, and nobody runs `srun` from a login shell with modules loaded, you do not need this episode's tool. Say so to your users and stop here.
+`module purge` prints nothing, and the load prints at most one line that confirms the module. `echo $EESSI_SOFTWARE_SUBDIR` afterwards shows the target it chose. In a script that inherits a loaded environment, `module reload` re-runs the detection. If every job script on your cluster starts with `module purge`, and nobody runs `srun` from a login shell with modules loaded, you do not need this episode's tool. Say so to your users and stop here.
 
 Two cases remain. The first is an interactive `srun` from a login shell, where there is no script to put `module purge` in. The second is a site that layers its own module on top of EESSI, where a reload may not re-detect. Measure before you decide. This is one `srun` step, started from a `zen2` login shell with the site's stack module loaded, running on a `zen4` node:
 

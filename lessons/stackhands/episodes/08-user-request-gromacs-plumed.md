@@ -65,6 +65,8 @@ cp "$src"/*.patch .
 cp "$src"/GROMACS-2026.4-foss-2026.1.eb GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb
 ```
 
+The four commands print nothing. `ls` afterwards lists the copied recipe and the patch files.
+
 Then make the edit. The whole difference:
 
 ```diff
@@ -130,7 +132,7 @@ eb-local --project /project/mygroup/eb-overlay \
     GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb --robot="$PWD"
 ```
 
-The job script has one command in it. The start of the log:
+The job script has one command in it. Submit it with `sbatch`, which prints one `Submitted batch job` line with the job number and returns. The build writes to `build-JOBID.out`. The start of that log:
 
 ```output
 eb-local: what this runs: eb-local --project /project/mygroup/eb-overlay --explain GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb --robot=/home/you/gmx-plumed

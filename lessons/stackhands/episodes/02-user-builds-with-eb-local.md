@@ -129,6 +129,8 @@ unset EESSI_SOFTWARE_SUBDIR_OVERRIDE EESSI_ACCELERATOR_TARGET_OVERRIDE EESSI_OVE
 unset EASYBUILD_INSTALLPATH EASYBUILD_INSTALLPATH_SOFTWARE EASYBUILD_INSTALLPATH_MODULES EASYBUILD_PREFIX
 ```
 
+These four lines are part of the script. `unset` prints nothing, there or typed in a shell.
+
 **What is set.** Exactly one install variable (`EESSI_PROJECT_INSTALL` here, `EESSI_USER_INSTALL` without `--project`), and the ten paths above. Build tree, temporary files and caches go to `W`, a private directory on the job's own disk. Sources and logs go under the prefix, so they survive the job.
 
 **What is checked after loading.** EESSI-extend picks the install path when it loads. The script then refuses to build unless `EASYBUILD_INSTALLPATH` is inside `<prefix>/versions/`, so a site hook or a leftover variable cannot send the install somewhere else.

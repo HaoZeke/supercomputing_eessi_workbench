@@ -331,6 +331,8 @@ WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
 ```
 
+`sbatch` prints one `Submitted batch job` line with the job number and returns at once. Nothing else appears in the terminal; the jobs do the work.
+
 Nothing long-lived runs on the login node, and nothing compiles there. Put the checkout on project or scratch storage, not in a home directory with a file-count quota: the workflow state, the Pixi environment and the install prefix all live under it.
 
 ::: callout
@@ -483,6 +485,8 @@ WORKFLOW_CONFIG="config.local.yaml examples/eon/metatomic.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
 ```
 
+As before, `sbatch` prints the one `Submitted batch job` line and nothing else.
+
 The workflow hashes the recipe, every dependency recipe under `robot_paths`, the target and the tool version into the name of the install prefix. The two variants therefore land in two prefixes and never overwrite each other. Editing one line of one dependency recipe gives a third.
 
 ::: spoiler
@@ -589,6 +593,8 @@ The node can reach the network, so the failure is the certificate path. EESSI's 
 export SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt
 export CARGO_HTTP_CAINFO=$SSL_CERT_FILE
 ```
+
+The two `export` lines print nothing. They take effect in the next build the script starts.
 
 The prefix did not change, so this run rebuilt only eOn: the four dependencies were already installed in it.
 
@@ -772,7 +778,7 @@ WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=01:00:00 coordinator.sbatch ledger
 ```
 
-The step appends one entry for the archive to the log at `ledger.log` and writes the proof `eon.tar.zst.ledger-proof.json` beside the archive; its own output goes to `ledger.log` in the run directory. Send the proof and `ledger.pub` with the archive.
+`sbatch` again prints its one `Submitted batch job` line. The step appends one entry for the archive to the log at `ledger.log` and writes the proof `eon.tar.zst.ledger-proof.json` beside the archive; its own output goes to `ledger.log` in the run directory. Send the proof and `ledger.pub` with the archive.
 
 The receiver checks the archive against the proof and the public key before importing it:
 
@@ -810,6 +816,8 @@ publish:
 WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=04:00:00 coordinator.sbatch publish
 ```
+
+Here too the terminal shows the one `Submitted batch job` line and nothing more.
 
 The first time, the module is not in the project tree yet, and the rule copies the verified build there with `eb-local closure promote`. Nothing is rebuilt.
 
