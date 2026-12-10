@@ -52,10 +52,10 @@ tools: /home/you/eon-stack/.tools/bin
 Download each release binary from its GitHub release page, compare it with the published `SHA256SUMS`, and place it on `PATH`:
 
 ```bash
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.8.0/eb-local-3.8.0-x86_64-linux-musl
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.8.0/SHA256SUMS
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.9.0/eb-local-3.9.0-x86_64-linux-musl
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.9.0/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-install -m 755 eb-local-3.8.0-x86_64-linux-musl ~/.local/bin/eb-local
+install -m 755 eb-local-3.9.0-x86_64-linux-musl ~/.local/bin/eb-local
 ```
 
 Repeat for the other five tools. The cost is not the typing. It is that the versions now live in your shell history, and the next person who repeats the build has to guess them.
@@ -813,6 +813,8 @@ WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
 
 The first time, the module is not in the project tree yet, and the rule copies the verified build there with `eb-local closure promote`. Nothing is rebuilt.
 
+On a GPFS file system, use `eb-local` 3.9.0 or later. EasyBuild leaves each install directory read-only, and older releases stopped `promote` with `AccessDenied` while moving one into the project tree. They also forced every rewritten file to disk one at a time, which GPFS answers in about a second each.
+
 The first attempt at this step stopped before copying anything:
 
 ```output
@@ -831,11 +833,19 @@ readelf -d $PREFIX/software/eOn/3.7.1-foss-2026.1/lib/libeonclib.so | grep -E 'R
 
 PUBLISH_FIRST_OUTPUT
 
-Later, the recipe changes: a patch, a newer dependency. The workflow builds and checks the new version in a new prefix as before. When it publishes, the module already exists in the project tree, and jobs may be running from it. Overwriting the directory in place would change files under those jobs. The rule instead runs `eb-staged-rebuild`, which builds into a stage beside the live directory, checks the stage, and exchanges the two directories in one `renameat2` call:
+Later, the recipe changes: a patch, a newer dependency. The workflow builds and checks the new version in a new prefix as before. When it publishes, the module already exists in the project tree, and jobs may be running from it. Overwriting the directory in place would change files under those jobs. The rule instead runs `eb-staged-rebuild`, which builds into a stage beside the live directory, checks the stage, and exchanges the two directories in one `renameat2` call where the file system offers `RENAME_EXCHANGE`:
 
 PUBLISH_REPLACE_OUTPUT
 
-A job that started before the exchange keeps the files it has open, under the old directory's new hidden name. A job that starts after it loads the new build. If the new build turns out to be wrong:
+A job that started before the exchange keeps the files it has open, under the old directory's new hidden name. A job that starts after it loads the new build.
+
+GPFS and NFS do not offer that exchange. There, `eb-staged-rebuild` renames the live directory aside, renames the stage into its place, and records each step in a journal. For the moment between the two renames, the path does not exist, and a job that starts in that moment fails to load the module. Check what the project tree's file system offers before you rely on it:
+
+```bash
+eb-staged-rebuild probe --path "$TREE/software"
+```
+
+Where nothing may ever see the path missing, `eb-staged-rebuild run --require-exchange` refuses to publish without the exchange. If the new build turns out to be wrong:
 
 ```bash
 eb-staged-rebuild rollback --state-root "$TREE/.eb-staged-rebuild" --latest
