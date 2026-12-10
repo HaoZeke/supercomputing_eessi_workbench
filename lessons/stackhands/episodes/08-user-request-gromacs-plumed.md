@@ -110,7 +110,7 @@ Nothing ran. [The eb-local episode](02-user-builds-with-eb-local.md) walks throu
 
 ## Step 4: build in a job
 
-GROMACS builds four times (MPI and thread-MPI, single and double precision) and runs its tests each time, so give it a whole node:
+GROMACS builds four times (MPI and thread-MPI, single and double precision) and runs its tests each time, so give it a whole node. Ask for tasks, not CPUs per task; the next section shows what happens otherwise:
 
 ```bash
 #!/bin/bash
@@ -118,8 +118,8 @@ GROMACS builds four times (MPI and thread-MPI, single and double precision) and 
 #SBATCH --partition=YOUR_PARTITION
 #SBATCH --constraint=YOUR_LOCAL_DISK_FEATURE
 #SBATCH --nodes=1
-#SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=128
+#SBATCH --ntasks-per-node=128
+#SBATCH --cpus-per-task=1
 #SBATCH --time=02:30:00
 #SBATCH --output=build-%j.out
 set -euo pipefail
@@ -144,6 +144,46 @@ eb-local: target x86_64/amd/zen2, build space /scratch-node/you.1234567/eb-local
 ```
 
 The robot found PLUMED, Python and the toolchain in the stack and built only GROMACS. The build tree is on the node's own disk; the crash log is under the project prefix, so a failed build leaves it where you can read it after the job is gone.
+
+## Step 4b: the first attempt failed, and why that is in this lesson
+
+The job script above is the second one. The first asked for `--ntasks-per-node=1 --cpus-per-task=128`, which reads like the right shape for a compile. It ran for 30 minutes and failed:
+
+```output
+== testing...
+ERROR: Shell command failed!
+    full command              ->  make check -j 16
+    exit code                 ->  2
+    output (stdout + stderr)  ->  /scratch-node/you.1234567/eb-local.ytVzBwcf/tmp/eb-yo4wipkh/run-shell-cmd-output/make-2bd3o4v2/out.txt
+== FAILED: Installation ended unsuccessfully: shell command 'make ...' failed in test step for GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb (took 30 mins 21 secs)
+== Results of the build can be found in the log file(s)
+/project/mygroup/eb-overlay/.eb-local/logs/easybuild-GROMACS-2026.4-20261210.135817.wIifr.log
+```
+
+Two paths are named. The command's output is under `/scratch-node`, the job's own disk, and was gone when the job ended. The EasyBuild log is under the project prefix and was still there the next morning. One `grep` in it:
+
+```bash
+grep -a -nE 'Error [0-9]|tests failed' \
+    /project/mygroup/eb-overlay/.eb-local/logs/easybuild-GROMACS-2026.4-20261210.135817.wIifr.log
+```
+
+```output
+8137:100% tests passed, 0 tests failed out of 106
+14403:make[3]: *** [python_packaging/gmxapi/test/CMakeFiles/gmxapi_pytest_mpi.dir/build.make:73: python_packaging/gmxapi/test/CMakeFiles/gmxapi_pytest_mpi] Error 1
+```
+
+The first of the four builds passed all 106 tests. The second, the MPI build, failed in the `gmxapi` Python tests, and the lines above line 14403 say why:
+
+```output
+There are not enough slots available in the system to satisfy the 4
+slots that were requested by the application:
+
+  /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/software/Python/3.14.2-GCCcore-15.2.0/bin/python
+```
+
+That test runs `mpiexec -n 4 python`. The job had one Slurm task with 128 CPUs, so Open MPI was given one slot and refused to start four processes. Nothing is wrong with GROMACS, PLUMED or the recipe. The job had the wrong shape: 128 tasks of one CPU give `make` the same 128 cores and give `mpiexec` its slots.
+
+Name the cause before submitting again. A second `sbatch` of the same script would have cost another 30 minutes of a whole node for the same error. And note which tool did what here: `eb-local` did not prevent this failure and could not have. What it did was put the log where it could still be read. By hand, `eb --tmp-logdir` on project storage does the same; with EasyBuild's default, the log would have been under `/tmp` on a node you can no longer log in to.
 
 @@BUILD_RESULT@@
 
