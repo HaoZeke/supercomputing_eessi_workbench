@@ -18,7 +18,7 @@ exercises: 15
 
 ## When EESSI-extend alone is enough
 
-EESSI already ships the way to install on top of it. This works, today, with no extra tool:
+EESSI already provides the way to install on top of it. This works, today, with no extra tool:
 
 ```bash
 export EESSI_USER_INSTALL=$HOME/eessi
@@ -238,7 +238,7 @@ The script is also specific to one site (`/scratch-node/$USER.$SLURM_JOB_ID`) an
 
 ## Sharing and relocating modules with `eb-local closure`
 
-When a build succeeds in your personal prefix and your research group — or a collaborator on another cluster with the same EESSI generation and CPU target — needs the exact same module tree without recompiling, `eb-local closure` resolves the local dependency subgraph and relocates it safely:
+When a build succeeds in your personal prefix and your research group, or a collaborator on another cluster with the same EESSI generation and CPU target, needs the exact same module tree without recompiling, `eb-local closure` resolves the local dependency subgraph and relocates it safely:
 
 ``` bash
 # 1. Inspect the exact module closure and relocation safety before packing

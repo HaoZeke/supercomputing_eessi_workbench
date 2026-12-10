@@ -12,12 +12,12 @@ exercises: 20
 ::: objectives
 - Derive a variant easyconfig from the recipe of an installed module.
 - Build it into a project prefix with `eb-local` in one job, and read the four lines that say what happened.
-- Check the result the way the user will use it, and without any stackhands tool on `PATH`.
+- Check the result the way it will be used, and without any stackhands tool on `PATH`.
 - Pack the build, verify it, and import it somewhere else.
 - Do each step by hand, and count what the hand version leaves to you.
 :::
 
-The eOn episode followed a package nobody had packaged. This one is the common case at a service desk. The stack has GROMACS 2026.4 and PLUMED 2.10.0 as separate modules. A user wants GROMACS that can run PLUMED. Under a "two versions per package" policy a variant with a plugin counts as its own package, so it is not going into the central stack this week. The user has a project directory.
+The eOn episode followed a package nobody had packaged. This one is the common case at a service desk. The stack has GROMACS 2026.4 and PLUMED 2.10.0 as separate modules. Somebody wants GROMACS that can run PLUMED. Under a "two versions per package" policy a variant with a plugin counts as its own package, so it is not going into the central stack this week. They have a project directory.
 
 Everything below was run on a production cluster on 10 December 2026. Paths, user names and job numbers are replaced; outputs are otherwise as printed.
 

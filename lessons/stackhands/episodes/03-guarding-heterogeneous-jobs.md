@@ -166,7 +166,7 @@ export EESSI_MODULEPATH=/.../versions/2026.06/software/linux/x86_64/amd/zen4/mod
 ...
 ```
 
-The first line goes to stderr, so it lands in the job log and the `eval` never sees it. `EESSI_ARCH_GUARD_RELOADED` stays in the environment: `echo $EESSI_ARCH_GUARD_RELOADED` in a job tells you, or the user who sent the ticket, that a reload happened and from what to what.
+The first line goes to stderr, so it lands in the job log and the `eval` never sees it. `EESSI_ARCH_GUARD_RELOADED` stays in the environment: `echo $EESSI_ARCH_GUARD_RELOADED` in a job tells you, or whoever sent the ticket, that a reload happened and from what to what.
 
 ## Fail-fast contract (`exit 78`)
 

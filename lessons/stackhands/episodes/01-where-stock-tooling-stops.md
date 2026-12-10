@@ -58,7 +58,7 @@ A tool that sits between you and software you already know has to earn its place
 3. **Can I stop using it?** An `eb-local` install is an ordinary EESSI-extend tree. Unset the tool, export `EESSI_PROJECT_INSTALL`, load EESSI-extend, and the modules load as before. The tools add no file format that only they can read, except the signed archives and the ledger, which are documented open formats.
 4. **What does it cost?** One static binary per tool, no interpreter, no daemon, no root. The numbers in the episodes were measured on a production cluster and are given with how they were measured.
 
-The honest summary is narrow. These tools do not make EasyBuild or EESSI better at what they do. They remove the steps around them that are easy to get wrong and tedious to get right: forty lines of job script for a correct project install, a diff of two environments for a task prolog, a staged copy and an atomic rename for a rebuild on a shared file system. If you already have those steps written, tested and maintained, you have your own version of these tools. The question is only whether you want to keep maintaining it.
+The summary is narrow. These tools do not make EasyBuild or EESSI better at what they do. They remove the steps around them that are easy to get wrong and tedious to get right: forty lines of job script for a correct project install, a diff of two environments for a task prolog, a staged copy and an atomic rename for a rebuild on a shared file system. If you already have those steps written, tested and maintained, you have your own version of these tools. The question is only whether you want to keep maintaining it.
 
 :::: challenge
 ## Match the incident to the boundary
