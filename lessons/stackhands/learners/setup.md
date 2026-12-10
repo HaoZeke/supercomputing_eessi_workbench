@@ -49,7 +49,7 @@ The [easybuild-workflow-template](https://github.com/stackhands/easybuild-workfl
 | `eb-staged-rebuild` | 3.1.1 | Zig | <https://stackhands.github.io/eb-staged-rebuild/> |
 | `eb-keep-logs` | 0.4.1 | Zig | <https://stackhands.github.io/eb-keep-logs/> |
 | `zig-common` | library | Zig | <https://stackhands.github.io/zig-common/> |
-| `eb-stack` | 0.11.0 | Rust | <https://eb-stack.rgoswami.me/> |
+| `eb-stack` | 0.11.1 | Rust | <https://eb-stack.rgoswami.me/> |
 | `eb-pipeline` | 0.7.1 | Rust | <https://stackhands.github.io/eb-pipeline/> |
 | `rfc9162` (`rfc9162-sidecar`) | 0.12.0 | Rust | <https://stackhands.github.io/rfc9162/> |
 | `easybuild-workflow-template` | 0.1.0 | Snakemake + Pixi | <https://stackhands.github.io/easybuild-workflow-template/> |

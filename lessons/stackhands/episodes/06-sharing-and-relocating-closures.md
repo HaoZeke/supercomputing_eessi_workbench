@@ -178,7 +178,7 @@ For automated CI publication, `eb-pipeline closure publish --site site.toml --ou
 
 ## Longer destination prefixes and licence boundaries
 
-ELF binaries allocate fixed-length byte slots for `DT_RUNPATH` and `PT_INTERP`. Binary relocation succeeds whenever the destination prefix is shorter than or equal to `source_prefix`, and refuses safely with exit code `2` when the destination path is longer. Two clean escape hatches cover longer paths:
+ELF binaries allocate fixed-length byte slots for `DT_RUNPATH` and `PT_INTERP`. Binary relocation succeeds whenever the destination prefix is shorter than or equal to `source_prefix`, and, when the destination path is longer and the archive has ELF files that embed the prefix, refuses with exit code `2` (or rebuilds from source, if the archive carries sources and `eb` is on `PATH`). Two clean escape hatches cover longer paths:
 
 1. **Run directly from the archive at its original prefix** inside an unprivileged Linux user and mount namespace:
 

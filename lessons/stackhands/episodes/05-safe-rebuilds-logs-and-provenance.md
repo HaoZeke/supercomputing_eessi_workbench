@@ -29,13 +29,13 @@ When a security patch or compiler bug requires rebuilding a deployed module (`Op
 
 [`eb-staged-rebuild`](https://stackhands.github.io/eb-staged-rebuild/) eliminates that window:
 
-1. **Stage:** Compile the replacement module into a sibling staging prefix on the same filesystem so all files finish writing and pass verification off the live path.
+1. **Stage:** Compile the replacement module into a staging directory on the same filesystem (`<state-root>/generations/<run-id>`, where the state root defaults to a hidden directory beside the software tree) so all files finish writing and pass verification off the live path.
 2. **Swap:** Exchange the staged directory and the live directory with one atomic Linux `renameat2(RENAME_EXCHANGE)` syscall. New processes see the complete replacement immediately; existing processes keep valid open file descriptors on the retired tree.
 3. **Rollback or retire:** Because the previous directory stays intact as the retired sibling until `eb-staged-rebuild gc` prunes it after the grace period, rolling back a broken update is another single atomic exchange (`eb-staged-rebuild rollback`).
 
 | Operation | Stock `eb --rebuild` / `--force` | `eb-staged-rebuild` |
 | --- | --- | --- |
-| Live prefix state during compile | Partially deleted / half-written | Untouched; compile runs in a sibling staging directory |
+| Live prefix state during compile | Partially deleted / half-written | Untouched; compile runs in a staging directory under the state root |
 | Cutover mechanism | Non-atomic file overwrite | One `renameat2(RENAME_EXCHANGE)` call where the file system has it; three journalled renames where it does not (`probe` says which) |
 | Rollback after regression | Recompile old recipe from scratch | One atomic swap back to retired sibling (`eb-staged-rebuild rollback`) |
 | Provenance record | None | Optional `--ledger-config` appends every swap, retirement, and rollback to the site's `eb-stack` ledger |
@@ -65,6 +65,7 @@ user.max_user_namespaces: 1030667
 user-namespace sandbox: usable
 RENAME_EXCHANGE: no on gpfs
   Invalid argument
+EasyBuild: eb was not found on PATH. Install EasyBuild and put eb on PATH, as https://docs.easybuild.io/installation/ describes, or pass --eb with its path
 filesystem: gpfs /gpfs/scratch1
 lock: local flock lock plus POSIX record lock; cross-node coherence unmeasured
 ```
@@ -196,7 +197,7 @@ eb hello-fail-1.0.eb --tmp-logdir /project/stack-logs/eb-tmp || {
 
 - With several builds running as one account, "most recent" is whichever finished last, not necessarily yours. `eb-keep-logs` takes the log directory of this build as an argument and refuses a log that belongs to another one.
 - The failing command's own output files live under `EASYBUILD_TMPDIR`, not under `--tmp-logdir`, so they are still on the node's disk. So is Meson's `testlog.txt`, which is the only place a failing test's output goes.
-- Build logs can hold licence keys and tokens. The copies above are world-readable under a default umask. `eb-keep-logs` writes them mode 0600 and lists them in `.licensed-logs` so a later cleanup knows which files need care.
+- Build logs can hold licence keys and tokens. The copies above are world-readable under a default umask. `eb-keep-logs` removes access for others from each copy (mode 0600 in the listing above) and lists them in `.licensed-logs` so a later cleanup knows which files need care.
 - A log tree grows without bound, and a `find -mtime +30 -delete` in cron will delete a run that a slow build is still writing into.
 
 If your builds run one at a time, with `--tmp-logdir` on project storage, the first bullet does not apply and the one-line `cp` may be all you need.
@@ -244,7 +245,7 @@ A site operator needs to patch an OpenSSL vulnerability inside an active 2026 st
 ::: solution
 ## Solution
 
-1. `eb-staged-rebuild run` compiles the replacement into a sibling directory and cuts over with one `renameat2(RENAME_EXCHANGE)` call, or three journalled renames on a file system without it, so jobs never read a half-written tree; the swap is recorded in the ledger.
+1. `eb-staged-rebuild run` compiles the replacement into a staging directory on the same file system and cuts over with one `renameat2(RENAME_EXCHANGE)` call, or three journalled renames on a file system without it, so jobs never read a half-written tree; the swap is recorded in the ledger.
 2. `eb-keep-logs failed` runs immediately after any non-zero build exit so ephemeral `/tmp/eb-*` traces, Meson testlogs, and command stderr are copied to persistent storage before Slurm cleans `$TMPDIR`.
 3. `rfc9162` (`rfc9162-sidecar snapshot` + `prove`) signs the append-only Merkle checkpoint and produces a standalone JSON proof the auditor checks offline with `verify-proof`.
 :::

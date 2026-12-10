@@ -170,7 +170,7 @@ The first line goes to stderr, so it goes to the job log and the `eval` never se
 
 ## Fail-fast contract (`exit 78`)
 
-With `--strict`, if `eessi-arch-guard` encounters a missing EESSI mount, an unsupported microarchitecture directory, or an inconsistent configuration, it prints a one-line diagnostic (to stderr with `--shell`, as a `print` line in prolog mode) and exits with code **78** (`EX_CONFIG`). As the site `TaskProlog`, Slurm passes no arguments, so the guard never runs strict there and always exits 0; use a site-owned wrapper or the batch-script pattern when a mismatch must stop the job. With the status check above, the job step propagates the guard failure, which Slurm records as `ExitCode=78:0` in `sacct`, separating environment configuration failures immediately from application bugs (`exit 1`) or out-of-memory kills (`OOM`).
+With `--strict`, if `eessi-arch-guard` cannot make its decision (EESSI's CPU detection fails, EESSI has no software directory for the node's CPU, or the loaded environment is inconsistent), it prints a one-line diagnostic (to stderr with `--shell`, as a `print` line in prolog mode) and exits with code **78** (`EX_CONFIG`). As the site `TaskProlog`, Slurm passes no arguments, so the guard never runs strict there and exits 0 unless a prolog it was configured to chain to fails; use a site-owned wrapper or the batch-script pattern when a mismatch must stop the job. With the status check above, the job step propagates the guard failure, which Slurm records as `ExitCode=78:0` in `sacct`, separating environment configuration failures immediately from application bugs (`exit 1`) or out-of-memory kills (`OOM`).
 
 :::: challenge
 ## Trace a `zen2` to `zen4` mismatch

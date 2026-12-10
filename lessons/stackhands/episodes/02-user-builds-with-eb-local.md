@@ -135,7 +135,7 @@ unset EASYBUILD_INSTALLPATH EASYBUILD_INSTALLPATH_SOFTWARE EASYBUILD_INSTALLPATH
 
 ## Build in a job
 
-`eb-local` builds only inside a Slurm allocation, on the node type that will run the software (or with `--workstation` on a machine without Slurm):
+`eb-local` builds only inside a Slurm allocation, on the node type that will run the software (on a machine with no Slurm at all it builds in private local storage without being asked, and `--workstation` forces that where Slurm is present):
 
 ```bash
 srun --partition=YOUR_PARTITION --constraint=YOUR_LOCAL_DISK_FEATURE \
