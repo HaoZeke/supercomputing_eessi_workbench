@@ -135,6 +135,43 @@ fi
 
 Never write `eval "$(eessi-arch-guard --shell --strict)"`: `eval` returns the status of the evaluated text, so the guard's exit 78 is discarded and the workload continues, even under `set -e`.
 
+::: spoiler
+
+### By hand
+
+`--dry-run` prints `key: value` lines, or one line of JSON with `--json`, and changes nothing. The decision in it compares two values, and both are one command away:
+
+```bash
+echo "loaded:   ${EESSI_SOFTWARE_SUBDIR-none}"
+echo "detected: $(/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh cpupath | cut -d: -f1)"
+/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh accelpath   # the GPU target, where the node has one
+```
+
+`--check-submit --target T` reads `LOADEDMODULES` and looks for each module in the module tree of target `T`. With EESSI loaded, the same loop is:
+
+```bash
+target=x86_64/amd/zen4
+tree=$EESSI_PREFIX/software/$EESSI_OS_TYPE/$target/modules/all
+for m in ${LOADEDMODULES//:/ }; do
+    case $m in EESSI/*) continue ;; esac
+    [ -e "$tree/$m.lua" ] || echo "loaded module absent from $target: $m"
+done
+```
+
+The guard makes the comparison through `eb-stack stack arch`, so it needs `eb-stack` on `PATH`. It also counts modules installed with EESSI-extend, under `versions/$EESSI_VERSION/software/$EESSI_OS_TYPE/$target/modules/all` of `EESSI_USER_INSTALL` and `EESSI_PROJECT_INSTALL`. It exits 0 when every loaded module is there, 1 when one is missing and 2 on bad input, so a wrapper can stop before `sbatch`. The loop reads the EESSI tree alone and exits 0 either way.
+
+The `TaskProlog` wiring is site work, done once as root:
+
+```bash
+install -m 755 eessi-arch-guard-VERSION-x86_64-linux-musl /usr/local/sbin/eessi-arch-guard   # same path on every compute node
+# then one line in slurm.conf, and have slurmd on every node read the file again:
+#   TaskProlog=/usr/local/sbin/eessi-arch-guard
+```
+
+Slurm starts a task prolog with no arguments. The guard then runs with its defaults and is fail-open: after a failed reload it exits 0 and the task starts with the environment it was submitted with. The hand version is a script of your own at that path. Slurm applies each `export NAME=value` and `unset NAME` line the script prints and takes nothing else from it. The script therefore has to run the reload in a subshell and print the difference between the two environments.
+
+:::
+
 Inside a Slurm batch script targeting heterogeneous nodes (when the site has not already wired `TaskProlog=/usr/local/sbin/eessi-arch-guard`), evaluate `--shell --strict` inside each step before loading compute modules:
 
 ``` bash
