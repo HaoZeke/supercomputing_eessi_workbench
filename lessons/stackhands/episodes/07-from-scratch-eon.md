@@ -642,6 +642,22 @@ filename = "eOn-3.7.1_tarball-version-test.patch"
 
 The patch lets `test_relax_engine` accept `unknown` as the revision and changes nothing else. With one thread per test the same build passes 79 of 80 tests, and the one left is the test the patch fixes. Leaving a test out or patching it is a decision for the recipe, written where the next maintainer reads it, never a `--ignore-test-failure` left in a build that installs.
 
+The fifth run passed the tests and failed the sanity check:
+
+```output
+== FAILED: Installation ended unsuccessfully: Sanity check failed: No '(RPATH)'
+found in 'readelf -d' output for
+.../software/eOn/3.7.1-foss-2026.1/lib/libreadcon_db.so
+```
+
+EESSI builds with RPATH: every library records where its dependencies live, so it loads the same ones whatever `LD_LIBRARY_PATH` says. EasyBuild arranges that by putting wrappers for `gcc`, `g++` and `gfortran` first on `PATH`, and checks the result after installing. `libreadcon_db.so` is a Rust library that eOn's Meson build hands to Cargo, and Cargo links with `rustc`'s default linker, `cc`, which has no wrapper. EasyBuild's own Cargo easyblock meets the same problem and passes `-C linker=gcc` to `rustc`. The Meson easyblock does not know a Cargo build is inside, so the recipe says it:
+
+```toml
+prebuildopts = "RUSTFLAGS='-C linker=gcc' "
+```
+
+This is the general shape of a mixed-language build in EasyBuild: each language's own build tool has to be pointed at the wrapped compilers, and the sanity check is what tells you one was missed.
+
 ::: callout
 
 ### Downloads during a build
