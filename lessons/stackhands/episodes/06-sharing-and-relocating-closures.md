@@ -16,6 +16,16 @@ exercises: 15
 - Choose between `closure exec` (user namespace) and `--mode rebuild` when the destination prefix is longer than the source prefix.
 :::
 
+## The stock ways to share a build, and when they are right
+
+Three things work without any of this episode:
+
+- **Build it in the shared place.** If the group has a project directory, install there from the start (`eb-local --project DIR`, or `EESSI_PROJECT_INSTALL=DIR` with EESSI-extend). Nothing ever moves. This is the right answer more often than any other.
+- **Rebuild from the recipe.** Send the easyconfig and its patches. The receiver runs the same build on their cluster. It costs their compute time and gives them binaries for their CPU, which a copied build cannot.
+- **Get it into EESSI.** If the package is redistributable and others would use it, a pull request to EESSI puts it on every site at once.
+
+A closure is for what is left: a build that took hours and exists already, a receiver with the same EESSI version and CPU target, and a reason not to rebuild (no allocation, no network, an audit that wants the same bytes).
+
 ## Why plain `tar` or `rsync` breaks EasyBuild overlays
 
 An `eb-local` installation layered over EESSI splits cleanly into two parts: the immutable base stack in `/cvmfs/software.eessi.io` (compilers, MPI, compatibility layer, standard libraries) and the small top slice built into your personal or project prefix. Moving that top slice with plain `tar`, `cp`, or `rsync` fails in five predictable ways:
@@ -42,11 +52,15 @@ An `eb-local` installation layered over EESSI splits cleanly into two parts: the
 
 ``` bash
 # Inspect transitive local modules, EESSI base references, and relocation warnings
-eb-local closure plan my-tool/1.2.3-foss-2024a
-eb-local closure plan my-tool/1.2.3-foss-2024a --json
+eb-local closure plan my-tool/1.2.3-foss-2026.1
+eb-local closure plan my-tool/1.2.3-foss-2026.1 --json
 ```
 
 Review the plan output for `external_deps`, `host_warnings`, and any restricted packages before promoting or exporting.
+
+Run on a real build, the GROMACS variant from [the GROMACS episode](08-user-request-gromacs-plumed.md):
+
+@@PLAN@@
 
 ## Step 2: Promote into a shared project tree on the same cluster
 
@@ -54,12 +68,12 @@ When you have tested a build in your personal prefix (`~/eessi`) and want your g
 
 ``` bash
 # Preview the promotion plan without touching the destination
-eb-local closure promote my-tool/1.2.3-foss-2024a \
+eb-local closure promote my-tool/1.2.3-foss-2026.1 \
   --project /project/mygroup/eb-overlay \
   --dry-run
 
 # Execute the group-locked, ELF-verified promotion
-eb-local closure promote my-tool/1.2.3-foss-2024a \
+eb-local closure promote my-tool/1.2.3-foss-2026.1 \
   --project /project/mygroup/eb-overlay
 ```
 
@@ -76,7 +90,7 @@ To hand the same build to another account, another cluster with matching EESSI g
 
 ``` bash
 # Export deterministic PAX tar + zstd and write detached SSHSIG signature
-eb-local closure export my-tool/1.2.3-foss-2024a \
+eb-local closure export my-tool/1.2.3-foss-2026.1 \
   -o my-tool-1.2.3.tar.zst \
   --sign ~/.ssh/id_ed25519
 ```
@@ -88,6 +102,28 @@ Key properties of the archive:
 - Build logs are omitted by default; passing `--include-logs` automatically redacts tokens, URL credentials, and PEM private keys before hashing.
 - Signing writes `my-tool-1.2.3.tar.zst.sig` in OpenSSH `SSHSIG` v1 format under namespace `eb-local-closure-v1`.
 
+@@EXPORT@@
+
+::: spoiler
+
+### By hand
+
+Packing and checking by hand is four commands, and they are fine as far as they go:
+
+```bash
+cd /project/mygroup/eb-overlay
+tar --sort=name --mtime=@0 --owner=0 --group=0 -cf - versions | zstd -19 -o ~/gmx-plumed.tar.zst
+sha256sum ~/gmx-plumed.tar.zst > ~/gmx-plumed.tar.zst.sha256
+ssh-keygen -Y sign -f ~/.ssh/id_ed25519 -n file ~/gmx-plumed.tar.zst
+# receiver:
+ssh-keygen -Y verify -f allowed_signers -I alice@example.org -n file \
+    -s gmx-plumed.tar.zst.sig < gmx-plumed.tar.zst
+```
+
+The archive is then authentic and intact. It is still an archive of paths that only exist on your cluster. The receiver has to rewrite the prefix in every modulefile, script, `.pc` file and `.pyc` cache, run `patchelf --set-rpath` on every ELF file with a path that fits the slot, and check that every library each binary needs resolves at the new place. They also get your whole prefix, including modules they already have and any build log with a token in it. `closure export` and `closure import` are that list, with the refusal when a path does not fit.
+
+:::
+
 ### Send only deltas when the receiver already has dependencies
 
 If the destination prefix already has shared dependencies installed, avoid re-shipping them:
@@ -97,7 +133,7 @@ If the destination prefix already has shared dependencies installed, avoid re-sh
 eb-local --project /projects/dest/eb-overlay closure have -o dest-have.json
 
 # On the source host: omit modules whose tree_sha256 already matches
-eb-local closure export my-tool/1.2.3-foss-2024a \
+eb-local closure export my-tool/1.2.3-foss-2026.1 \
   --have dest-have.json \
   -o my-tool-delta.tar.zst \
   --sign ~/.ssh/id_ed25519
@@ -133,6 +169,8 @@ eb-local --project /projects/dest/eb-overlay closure import my-tool-1.2.3.tar.zs
 eb-local --project /projects/dest/eb-overlay closure list
 eb-local --project /projects/dest/eb-overlay closure verify --installed
 ```
+
+@@IMPORT@@
 
 Importing the same `closure_id` a second time is idempotent and skips already-installed modules cleanly.
 
