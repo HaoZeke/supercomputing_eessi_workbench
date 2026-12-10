@@ -17,12 +17,12 @@ exercises: 15
 - Do the same build by hand, and list what the hand version leaves unchecked.
 :::
 
-Every episode so far built on the node type that runs the software. That is the right default, and [the eb-local episode](02-user-builds-with-eb-local.md) makes it a rule: build in a job, on the partition the users run on. This episode is for the days when that is not possible. The partition is full for a week. The cluster of the new CPU type is not delivered yet. The build service runs on one machine and the stack serves five CPU types.
+Every episode so far built on the node type that runs the software. That is the right default, and [the eb-local episode](02-user-builds-with-eb-local.md) makes it a rule: build in a job, on the partition the users run on. This episode is for the days when that is not possible. The partition is full for a week. The cluster of the new CPU type has not arrived yet. The build service runs on one machine and the stack serves five CPU types.
 
 ## Try the stock answers first
 
-- **Wait and build natively.** Nothing below is as well tested as a build on the real CPU. If a node of the right type is free tomorrow, use it.
-- **Use the target EESSI already has.** EESSI ships a tree per CPU type. A package that is in EESSI for `zen4` needs no build from you.
+- **Wait and build natively.** No masked build is as well tested as a build on the real CPU. If a node of the right type is free tomorrow, use it.
+- **Use the target EESSI already has.** EESSI has a tree per CPU type. A package that is in EESSI for `zen4` needs no build from you.
 - **Build generic.** `x86_64/generic` runs everywhere. For a tool that spends no time in vector code, that is the whole answer and it needs no mask.
 - **Use the EESSI build bot.** If the package belongs in EESSI, the bot has builders for each target.
 
@@ -30,16 +30,43 @@ What is left is a site or project build that has to be tuned for one CPU type an
 
 ## The trap: the override alone only changes the label
 
-EESSI has a variable for this, and it is the first thing most people reach for:
+EESSI has a variable for this, and it is the first thing to reach for:
 
 ```bash
 export EESSI_SOFTWARE_SUBDIR_OVERRIDE=x86_64/amd/zen2
 module load EESSI/2026.06
 ```
 
-@@OVERRIDE@@
+On a node with a Zen 4 CPU (AMD EPYC 9654), that gives:
 
-The directory the software installs into now says one CPU. The compiler, asked for `-march=native`, still looks at the CPU it runs on and builds for that one. So does archspec, which several EasyBuild easyblocks consult, and so does every `configure` script that reads `/proc/cpuinfo`. The result is a tree labelled for the old CPU that holds instructions only the new CPU has. A job on the old CPU loads it without complaint and dies with `Illegal instruction` somewhere inside a hot loop.
+```bash
+env | grep '^EESSI_SOFTWARE_SUBDIR='
+/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh cpupath | tr : '\n' | head -1
+module load GCC/15.2.0
+gcc -march=native -Q --help=target | awk '/-march=/{print $2; exit}'
+```
+
+```output
+EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen2
+x86_64/amd/zen2
+znver4
+```
+
+EESSI now says Zen 2, and so does its detection script, which follows the override. The compiler says `znver4`. Compile a five-line loop both ways and count the 512-bit register uses:
+
+```bash
+gcc -O3 -march=native -mprefer-vector-width=512 -c saxpy.c -o native.o
+gcc -O3 -march=znver2 -c saxpy.c -o znver2.o
+objdump -d native.o | grep -c '%zmm'
+objdump -d znver2.o | grep -c '%zmm'
+```
+
+```output
+4
+0
+```
+
+The directory the software installs into now says one CPU. The compiler, asked for `-march=native`, still looks at the CPU it runs on and builds for that one. So does archspec, which several EasyBuild easyblocks consult, and so does every `configure` script that reads `/proc/cpuinfo`. A toolchain that passes an explicit `-march=znver2` is safe from the first of these and not from the other two. The result is a tree labelled for the old CPU that contains instructions only the new CPU has. A job on the old CPU loads it without complaint and dies with `Illegal instruction` somewhere inside a hot loop.
 
 The override changes where the build is filed. To change what the build is, every place that detects the CPU has to see the target.
 
@@ -175,7 +202,7 @@ eb-local: preflight ok: CPUID vendor is AuthenticAMD
 eb-local: preflight ok: CPUID faulting is active
 ```
 
-Each line is one of the places the trap section named. The first looks odd and is there because it has bitten: EESSI's detection script uses `/dev/fd`, and where that is missing it fails quietly and EESSI picks the generic target.
+Each line is one of the places the trap section named. The first looks odd and is there because it has bitten: EESSI's detection script uses `/dev/fd`, and where that is missing it fails without a message and EESSI picks the generic target.
 
 After the build, each installed directory gets a record of how it was made:
 
@@ -283,7 +310,7 @@ All four have to name the target. What this leaves to you:
 Say these out loud before anybody plans around the feature:
 
 - **No route adds instructions.** A Zen 2 node cannot build AVX-512 code for Zen 4 at a usable speed. Build on the newest CPU type you have, for the older ones.
-- **Compute nodes often lack what the routes need.** The `kvm` route needs `/dev/kvm` writable by you and QEMU installed; the `cpuid` route on AMD needs Linux 6.17. The `doctor` output above is from a production cluster where neither route runs today. On such a site this is a job for a build host, not for a batch job.
+- **Compute nodes often lack what the routes need.** The `kvm` route needs `/dev/kvm` writable by you and QEMU installed; the `cpuid` route on AMD needs Linux 6.17. The `doctor` output above is from a production cluster where neither route runs today. On such a site this is a job for a dedicated build machine, not for a batch job.
 - **A mask covers the CPU, nothing else.** GPUs, the interconnect and the node's memory layout are the build machine's. A masked build of a GPU code is a build on the wrong node.
 - **Tests run on the build machine's real CPU.** Under a mask, a test that passes shows the code runs on the newer CPU pretending to be the older one. Run the package's tests once on the real target before users get it.
 - **Static binaries see through a `cpuid` mask**, and so does anything that asks the CPU by another route than `CPUID`.
@@ -294,13 +321,13 @@ Measured for this lesson on a production cluster, unless a row says otherwise:
 
 | Step | Cost |
 |---|---|
-| `eb-local doctor --cpu-target` | under a second, on a login node |
+| `eb-local doctor --cpu-target` | 0.13 s, on a login node |
 | `eb-local --explain --cpu-target` | 7 ms |
 | `eb-local audit-isa` on one OpenBLAS tree (34 files, 9 million instructions) | 16.4 s |
 | A compile under the `cpuid` route | none measurable (eb-local documentation) |
 | A compile under the `kvm` route | 1.45 to 2.3 times native (eb-local documentation, Zen 5 workstation) |
 | A compile under the `tcg` route | 16 to 28 times native (eb-local documentation) |
-| Finding out that neither route runs on these compute nodes | two commands, no job for the login node, a 15-minute job for the compute node |
+| Finding out that neither route runs on these compute nodes | two commands; the compute-node job ran 53 seconds |
 
 The last row is the one this episode was worth writing for. The alternative way to learn it is a queued build that fails at its first step.
 
