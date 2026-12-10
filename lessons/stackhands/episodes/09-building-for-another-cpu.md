@@ -5,7 +5,7 @@ exercises: 15
 ---
 
 ::: questions
-- The users run on one CPU type and the only free node is another. Can you still build for them?
+- The jobs run on one CPU type and the only free node is another. Can you still build for them?
 - Why is setting `EESSI_SOFTWARE_SUBDIR_OVERRIDE` not enough?
 - When does a masked CPU, a virtual machine, or an emulator do the job, and what does each cost?
 :::
@@ -18,7 +18,7 @@ exercises: 15
 - Do the same build by hand, and list what the hand version leaves unchecked.
 :::
 
-Every episode so far built on the node type that runs the software. That is the right default, and [the eb-local episode](02-user-builds-with-eb-local.md) makes it a rule: build in a job, on the partition the users run on. This episode is for the days when that is not possible. The partition is full for a week. The cluster of the new CPU type has not arrived yet. The build service runs on one machine and the stack serves five CPU types.
+Every episode so far built on the node type that runs the software. That is the right default, and [the eb-local episode](02-user-builds-with-eb-local.md) makes it a rule: build in a job, on the partition the jobs run on. This episode is for the days when that is not possible. The partition is full for a week. The cluster of the new CPU type has not arrived yet. The build service runs on one machine and the stack serves five CPU types.
 
 ## Try the stock answers first
 

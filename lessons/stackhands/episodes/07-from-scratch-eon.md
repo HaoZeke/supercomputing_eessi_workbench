@@ -724,7 +724,7 @@ Compile-time features:
 
 Metatomic is disabled and the LI-NEB solver is enabled, as the core variant's recipe asks. `eonclient` colours this list even when it is not writing to a terminal, so the `expected_output` in `examples/eon/core.yaml` carries the colour escapes too.
 
-A job that runs eOn on a node of another CPU type needs the stack for that CPU. `eessi-arch-guard` reloads EESSI for the node the job landed on when the inherited environment was loaded for a different one. The workflow's jobs call it before they check the target. In your own job scripts, keep the exit status:
+A job that runs eOn on a node of another CPU type needs the stack for that CPU. `eessi-arch-guard` reloads EESSI for the node the job runs on when the inherited environment was loaded for a different one. The workflow's jobs call it before they check the target. In your own job scripts, keep the exit status:
 
 ```bash
 if guard=$(eessi-arch-guard --shell --strict); then
@@ -750,7 +750,7 @@ command -v eonclient     # check it is under $PREFIX
 eonclient --features
 ```
 
-The step that is easy to forget is the `command -v` check. Without it, a broken install still passes when an older `eonclient` is on `PATH`.
+The step most often left out is the `command -v` check. Without it, a broken install still passes when an older `eonclient` is on `PATH`.
 
 :::
 
