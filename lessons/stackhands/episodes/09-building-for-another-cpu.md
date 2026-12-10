@@ -331,7 +331,7 @@ hello from 14.3.1 20260604
 hello: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
 ```
 
-The laptop compiled an Arm binary with the Arm GCC from the EESSI compatibility layer and ran it. The whole command took 23 seconds, most of it the checks in the second line; the compile alone took 4.9 seconds against 0.19 seconds natively, a factor of 26.
+The laptop compiled an Arm binary with the Arm GCC from the EESSI compatibility layer and ran it. The whole command took 23 seconds, including the checks reported in the second line; the compile alone took 4.9 seconds against 0.19 seconds natively, a factor of 26.
 
 Read the first line too. Without `--allow-archspec-mismatch` the helper refuses:
 
@@ -345,7 +345,7 @@ A full build is the same route through the front door:
 
 ```bash
 eb-local --project /project/mygroup/eb-overlay --cpu-target aarch64/neoverse_n1 --mask tcg \
-    --mask-allow-archspec-mismatch bzip2-1.0.8-GCCcore-15.2.0.eb
+    --mask-allow-archspec-mismatch RECIPE.eb
 ```
 
 The eb-local documentation measures whole bzip2 builds this way at 191 to 283 seconds, against 66 to 71 seconds in a KVM guest.
@@ -356,7 +356,6 @@ Limits specific to emulation:
 
 - QEMU's emulator has no AVX-512, so x86-64 targets from Skylake-AVX512 and Zen 4 onward cannot be emulated at all. Emulation is for crossing architectures, not for reaching a newer x86-64 CPU.
 - Timing-sensitive tests and anything that measures performance mean nothing here.
-- MPI tests start several emulated processes at once and take long enough to hit test timeouts.
 
 ::: spoiler
 
@@ -368,7 +367,7 @@ compat=/cvmfs/software.eessi.io/versions/2026.06/compat/linux/aarch64
 PATH=$compat/bin:$compat/usr/bin:$PATH qemu-aarch64 $compat/bin/bash
 ```
 
-This works where the kernel has a `binfmt_misc` entry for Arm binaries, which the distribution's `qemu-user-static` package registers; otherwise every program the shell starts needs `qemu-aarch64` in front of it, and no build survives that. Inside that shell, `uname -m` and the detector checks from the previous By hand block apply unchanged. What `eb-local` adds is the `binfmt_misc` registration in a private namespace where the system has none, the detector checks before the command, and the build record after it.
+This works where the kernel has a `binfmt_misc` entry for Arm binaries, which the distribution's `qemu-user-static` package registers; otherwise every program the shell starts needs `qemu-aarch64` in front of it, and no build survives that. Inside that shell, `uname -m` and the detector checks from the previous By hand block apply unchanged; the first three lines print `aarch64`, `CPU part : 0xd0c` and `-mcpu= neoverse-n1+crc+crypto` on the same laptop. What `eb-local` adds is the `binfmt_misc` registration in a private namespace where the system has none, the detector checks before the command, and the build record after it.
 
 :::
 
