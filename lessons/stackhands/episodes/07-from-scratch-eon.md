@@ -488,3 +488,198 @@ The copy is the lasting cost. From this point two eOn easyconfigs share fifty li
 
 :::
 
+## Step 5: when a build fails
+
+Builds of this size fail, and the first question is always which command failed and why. EasyBuild keeps a session log, but `eb-local` builds on the node-local disk of the job, and that disk is wiped when the job ends. The workflow writes the build's own output to `.work/<identity>/logs/` and, when the build fails, runs `eb-keep-logs` before the job exits:
+
+```bash
+eb-keep-logs failed "$status" eOn-3.7.1-foss-2026.1 .work/<identity>/logs
+```
+
+That copies the EasyBuild session log, the output of the failing command and, for Meson, the test log next to `eOn-3.7.1-foss-2026.1.stdout.log`. To read them:
+
+```bash
+eb-keep-logs why --root .work/<identity>/logs --latest --package eOn
+```
+
+The first build of this example failed exactly this way. CapnProto, Highway and inih built; quill did not:
+
+```output
+== sanity checking...
+  >> (non-empty) directory 'bin' found: FAILED
+  >> (non-empty) directory 'lib' or 'lib64' found: OK
+== FAILED: Installation ended unsuccessfully: Sanity check failed: no
+(non-empty) directory found at 'bin' in
+$WORK/installs/a056632195b060792e03/versions/2026.06/software/linux/x86_64/amd/zen2/software/quill/11.1.0-foss-2026.1
+== Summary:
+   * [SUCCESS] CapnProto/1.4.0-GCCcore-15.2.0
+   * [SUCCESS] Highway/1.4.0-GCCcore-15.2.0
+   * [SUCCESS] inih/62-GCCcore-15.2.0
+   * [FAILED]  quill/11.1.0-foss-2026.1
+   * [SKIPPED] eOn/3.7.1-foss-2026.1
+```
+
+quill is a header-only library. The generated recipe set no `sanity_check_paths`, so EasyBuild's default check for a CMake build asked for `bin/`. The conda-forge recipe already says what to check: its test runs `test -f ${PREFIX}/include/quill/Frontend.h`. The fix is a decision written down once, in `examples/eon/packages/quill.toml`, and a catalog entry that applies it:
+
+```toml
+[build.easyconfig_parameters.sanity_check_paths]
+files = ["include/quill/Frontend.h", "include/quill/Backend.h"]
+dirs = ["include/quill"]
+```
+
+Run `plan.sh` again and the regenerated recipe carries the check. Every recipe under `robot_paths` is part of the prefix identity, so the rerun builds into a new prefix, all five packages again. The failed prefix stays as it was, with its logs, until you remove it; nothing a user loads ever pointed at it.
+
+::: spoiler
+
+### By hand
+
+Add `--tmp-logdir` to the `eb` command so the session log lands on shared storage, and copy the build directory out in the job script's error path before Slurm removes the node-local disk. EasyBuild keeps the session log but not the output of the command that failed; that is in the build directory, which is the part that disappears.
+
+:::
+
+## Step 6: check the build as a user would
+
+The check rule starts a fresh shell, loads the module the way a user would, and runs `eonclient --version`. Two things must hold: the executable on `PATH` resolves inside the new prefix, not to some other `eonclient` already installed, and its output matches `expected_output` exactly.
+
+SMOKE_OUTPUT
+
+A job that runs eOn on a node of another CPU type needs the stack for that CPU. `eessi-arch-guard` reloads EESSI for the node the job landed on when the inherited environment was loaded for a different one. The workflow's jobs call it before they check the target. In your own job scripts, keep the exit status:
+
+```bash
+if guard=$(eessi-arch-guard --shell --strict); then
+    eval "$guard"
+else
+    echo "eessi-arch-guard failed with status $?" >&2
+    exit 1
+fi
+```
+
+Never write `eval "$(eessi-arch-guard --shell --strict)"`: the command substitution discards the exit status, and the job runs on with the wrong stack.
+
+::: spoiler
+
+### By hand
+
+```bash
+module purge
+module load EESSI/2026.06
+export MODULEPATH=$PREFIX/modules/all:$MODULEPATH
+module load eOn/3.7.1-foss-2026.1
+command -v eonclient     # check it is under $PREFIX
+eonclient --version
+```
+
+The step that is easy to forget is the `command -v` check. Without it, a broken install still passes when an older `eonclient` is on `PATH`.
+
+:::
+
+## Step 7: share it, with a record
+
+A colleague on another cluster with the same EESSI version and CPU target can use this build without rebuilding it. `eb-local closure export` packs the new modules and their software trees into one archive and leaves out everything EESSI already provides. The workflow's `ledger` rule does the export, then appends a record of the archive to an append-only signed log, and writes an inclusion proof beside the archive:
+
+```yaml
+# config.local.yaml
+ledger:
+  log: /project/stack/ledger/2026.06.jsonl
+  key: /project/stack/keys/ledger.pem
+  public_key: /project/stack/keys/ledger.pub
+  actor: your-team
+```
+
+```bash
+WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml" \
+    sbatch --partition=YOUR_SERVICE_PARTITION --time=01:00:00 coordinator.sbatch ledger
+```
+
+LEDGER_OUTPUT
+
+The receiver checks the archive against the proof and the public key before importing it:
+
+```bash
+eb-local closure verify eon.tar.zst \
+    --ledger-proof eon.tar.zst.ledger-proof.json --ledger-pubkey ledger.pub
+eb-local closure import eon.tar.zst \
+    --ledger-proof eon.tar.zst.ledger-proof.json --ledger-pubkey ledger.pub
+```
+
+::: spoiler
+
+### By hand
+
+```bash
+tar -C "$PREFIX" -czf eon.tar.gz software/eOn software/quill software/CapnProto modules/all/eOn ...
+sha256sum eon.tar.gz > eon.tar.gz.sha256
+```
+
+This copies the files and lists nothing that relates them. The receiver has to unpack into exactly the same path, because binaries, module files and Python bytecode embed it, and the checksum file says only that the archive arrived intact, not who made it or when. Episode 6 covers the relocation problem in detail.
+
+:::
+
+## Step 8: publish into a shared tree and replace it safely
+
+So far the build lives in a prefix named by its inputs, which only the workflow knows about. Users load software from a project tree. The `publish` rule puts the verified build there:
+
+```yaml
+# config.local.yaml
+publish:
+  project: /project/team/eessi
+```
+
+```bash
+WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml" \
+    sbatch --partition=YOUR_SERVICE_PARTITION --time=04:00:00 coordinator.sbatch publish
+```
+
+The first time, the module is not in the project tree yet, and the rule copies the verified build there with `eb-local closure promote`. Nothing is rebuilt.
+
+PUBLISH_FIRST_OUTPUT
+
+Later, the recipe changes: a patch, a newer dependency. The workflow builds and checks the new version in a new prefix as before. When it publishes, the module already exists in the project tree, and jobs may be running from it. Overwriting the directory in place would change files under those jobs. The rule instead runs `eb-staged-rebuild`, which builds into a stage beside the live directory, checks the stage, and exchanges the two directories in one `renameat2` call:
+
+PUBLISH_REPLACE_OUTPUT
+
+A job that started before the exchange keeps the files it has open, under the old directory's new hidden name. A job that starts after it loads the new build. If the new build turns out to be wrong:
+
+```bash
+eb-staged-rebuild rollback --state-root "$TREE/.eb-staged-rebuild" --latest
+```
+
+::: spoiler
+
+### By hand
+
+```bash
+export EESSI_PROJECT_INSTALL=/project/team/eessi
+module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
+eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --rebuild
+```
+
+`--rebuild` removes the installed directory and builds into the same path. For the length of the build, which for eOn is tens of minutes, the module points at a directory that is empty or half written, and every job that loads it in that window fails. If the build fails, the old one is already gone.
+
+:::
+
+## Step 9: the same chain at site scale
+
+Everything above is one package and its dependencies. A site keeps hundreds. `eb-pipeline` runs the same steps for a whole stack from one site file: it reads the build order `eb-stack` writes, builds each line through `eb-local` or `eb-staged-rebuild`, keeps failed logs with `eb-keep-logs`, and publishes closures with ledger proofs. Episodes 4 and 5 cover it. The package config, catalog and stack policy from this episode are its inputs unchanged: `eb-pipeline run --package-plan` takes the directory `eb-stack package plan` wrote.
+
+## What you have now
+
+| Step | Tool | Kept in the repository |
+| --- | --- | --- |
+| Port | `eb-stack package plan` | package config, stack policy, catalog, generated easyconfigs, lock |
+| Order | `eb-stack stack order` | build order and input hashes |
+| Build and check | workflow template, `eb-local` | site settings, variant files, prefix identity |
+| Failure | `eb-keep-logs` | logs under `.work/` |
+| Run | `eessi-arch-guard` | nothing: it runs in each job |
+| Share | `eb-local closure`, `eb-stack ledger` | archive, signed log, proof |
+| Publish | `eb-local closure promote`, `eb-staged-rebuild` | journal under the tree's state root |
+
+Every line in the right-hand column is a file someone can read in a review. That is the difference from the manual route, which in each step produces the same software and leaves the reasons in somebody's shell history.
+
+::: keypoints
+- A foreign recipe is ported from facts it records; the decisions it cannot carry go in a package config that a person writes and keeps.
+- `eb-stack` stops and names what is missing rather than choosing a version or a provider for you.
+- A variant that changes dependencies is its own package config and its own small workflow file; its prefix never collides with the first build's.
+- The workflow builds and checks as batch jobs, keeps failure logs, and writes nothing long-running on a login node.
+- A closure with a ledger proof says who made an archive and when; a staged rebuild replaces a live installation without breaking running jobs.
+:::
