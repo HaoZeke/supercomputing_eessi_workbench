@@ -772,7 +772,15 @@ WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=01:00:00 coordinator.sbatch ledger
 ```
 
-LEDGER_OUTPUT
+```output
+appended record 0 id 128fba56bb30bfceb2fdaabf5cc709b1fa7112b660c902c2a4771c1ccdb15246; head size 1 root 44d80b530992b0bccc0e028f2700907898029dbab8aa85d1387c29f4cd508e2d
+tile log size 1 root 44d80b530992b0bccc0e028f2700907898029dbab8aa85d1387c29f4cd508e2d at /project/stack/ledger/2026.06.jsonl.tiles; 1 appended
+checkpoint eb-stack-ledger/2026.06/2026 size 1 root 44d80b530992b0bccc0e028f2700907898029dbab8aa85d1387c29f4cd508e2d to /project/stack/ledger/2026.06.jsonl.tiles/checkpoint
+wrote inclusion proof for record 0 id 128fba56bb30bfceb2fdaabf5cc709b1fa7112b660c902c2a4771c1ccdb15246 (head size 1 root 44d80b530992b0bccc0e028f2700907898029dbab8aa85d1387c29f4cd508e2d) to .work/dfe0db96f5cd65cbbd7f/closure.tar.zst.ledger-proof.json
+OK: .work/dfe0db96f5cd65cbbd7f/closure.tar.zst closure_id=ebc89bfb8dee3a84 modules=5 entries=843 expect=none sig=unsigned ledger=verified
+```
+
+The record is the ledger's first, so the tree has one leaf and its root is that record's hash. The last line is the rule checking its own work: it verifies the archive against the proof it just wrote before it reports success. `sig=unsigned` means the archive itself carries no signature; the ledger record and its proof are what a receiver checks.
 
 The receiver checks the archive against the proof and the public key before importing it:
 
@@ -831,7 +839,11 @@ To see a library's run path yourself:
 readelf -d $PREFIX/software/eOn/3.7.1-foss-2026.1/lib/libeonclib.so | grep -E 'RPATH|RUNPATH'
 ```
 
-PUBLISH_FIRST_OUTPUT
+```output
+promoted 5 module(s) from /home/alice/eessi-workflow-installs/dfe0db96f5cd65cbbd7f -> /project/team/eessi (closure ebc89bfb8dee3a84, mode=rewrite)
+```
+
+`mode=rewrite` means the paths inside the build that named its prefix were rewritten to name the project tree. The closure id is the same as in the ledger record: what landed in the tree is what the ledger describes.
 
 Later, the recipe changes: a patch, a newer dependency. The workflow builds and checks the new version in a new prefix as before. When it publishes, the module already exists in the project tree, and jobs may be running from it. Overwriting the directory in place would change files under those jobs. The rule instead runs `eb-staged-rebuild`, which builds into a stage beside the live directory, checks the stage, and exchanges the two directories in one `renameat2` call where the file system offers `RENAME_EXCHANGE`:
 
