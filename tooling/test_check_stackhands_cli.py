@@ -32,6 +32,20 @@ rfc9162-sidecar prove --dir /prov --path mod.lua
 """
         self.assertEqual(cli.check_markdown_text(sample, "valid.md"), [])
 
+    def test_program_output_and_the_vm_helper_are_not_commands_to_reject(self):
+        sample = (
+            "```output\neb-local audit-isa: no instruction beyond x86_64/amd/zen2\n```\n"
+            "```bash\neb-local __vm-run --mode kvm --cpu-target x86_64/amd/zen2 -- true\n```\n"
+            "```bash\neb-stack ledger head --log ledger.jsonl\n```\n"
+        )
+        self.assertEqual(cli.check_markdown_text(sample, "output.md"), [])
+
+    def test_ledger_commands_the_source_lacks_are_rejected(self):
+        for sub in ("init", "list", "verify-proof"):
+            with self.subTest(sub=sub):
+                bad = f"```bash\neb-stack ledger {sub} --log ledger.jsonl\n```"
+                self.assertTrue(cli.check_markdown_text(bad, "bad.md"))
+
     def test_fabricated_commands_are_rejected(self):
         bad_cases = [
             "```bash\neessi-arch-guard exec -- python3 app.py\n```",

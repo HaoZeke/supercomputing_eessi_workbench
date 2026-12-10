@@ -39,8 +39,8 @@ SUBCOMMANDS: dict[str, frozenset[str]] = {
         "from-commit", "help",
     }),
     "eb-stack:ledger": frozenset({
-        "init", "append", "list", "verify", "prove", "verify-proof", "backfill",
-        "anchor", "verify-anchors", "project", "help",
+        "append", "head", "tiles", "find", "show", "verify", "prove", "backfill",
+        "anchor", "verify-anchors", "project", "ingest-bot", "move", "help",
     }),
     "eb-pipeline": frozenset({
         "check", "schema", "init", "explain", "targets", "status", "metrics",
@@ -51,6 +51,8 @@ SUBCOMMANDS: dict[str, frozenset[str]] = {
         "eb", "env", "dev", "leave", "rpath-wrappers", "check", "audit-isa",
         "submit", "list", "doctor", "lmod-cache", "modulerc", "clean", "config",
         "profiles", "uninstall", "restore", "site", "overlay", "mirror", "closure", "help",
+        # The helper the kvm and tcg routes call; the build-under-qemu how-to documents it.
+        "__vm-run",
     }),
     "eb-local:closure": frozenset({
         "plan", "have", "export", "verify", "import", "promote", "list", "sign", "exec", "view",
@@ -188,7 +190,9 @@ def validate_command(tokens: list[str], source: str) -> list[str]:
             break
         if i < len(before_sep):
             sub = before_sep[i]
-            if sub.endswith(".eb") or sub.startswith("-"):
+            # `eb-local audit-isa: target ...` is a line the program printed,
+            # not a command: its messages start with the name and a colon.
+            if sub.endswith(".eb") or sub.startswith("-") or sub.endswith(":"):
                 return errors
             if sub not in SUBCOMMANDS["eb-local"]:
                 errors.append(f"{source}: unknown `eb-local` subcommand `{sub}` in `{' '.join(tokens)}`")
