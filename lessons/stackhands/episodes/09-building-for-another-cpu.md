@@ -99,7 +99,45 @@ It is [eb-local pull request 503](https://github.com/stackhands/eb-local/pull/50
 
 The other direction is the one that works. On a node with the newer CPU:
 
-@@DOCTOR_GENOA@@
+```bash
+eb-local doctor --cpu-target zen2
+```
+
+```output
+info host: x86_64, AMD EPYC 9654 96-Core Processor, kernel 5.14.0-687.69.1.el9_8.x86_64
+info EESSI detects this host as x86_64/amd/zen4
+info CPUID faulting is not available (AMD CPUs need Linux 6.17 or later); the cpuid route is out
+ok   /dev/kvm is usable: the kvm route can run a CPU model of this architecture
+info qemu-system-x86_64 is not on PATH; the tcg route for that architecture is out
+ok   this eb-local has the virtual machine routes (__vm-run)
+ok   this eb-local has audit-isa
+ok   a mask profile exists for x86_64/amd/zen2
+ok   --mask auto builds x86_64/amd/zen2 by the kvm route
+```
+
+Zen 4 has everything Zen 2 has, so the direction is right this time. Is the `ok` true? Run the helper the route would call, with a command that does nothing:
+
+```bash
+eb-local __vm-run --mode kvm --cpu-target x86_64/amd/zen2 -- true; echo "status $?"
+```
+
+```output
+eb-local: vm-run: qemu-system-x86_64 not found: put it on PATH or set EB_LOCAL_QEMU_DIR to its directory
+status 2
+```
+
+`/dev/kvm` is there and QEMU is not, so no virtual machine starts on this node either. `doctor` had noticed, on its fifth line, and filed the missing program under the wrong route. That is the second half of the same pull request: when the route it picks is `kvm` and QEMU is absent, the last line is now a `warn` that names the program.
+
+So on this cluster, today, the answer to "can I build the Zen 2 tree on a Zen 4 compute node" is no, for a reason that has nothing to do with CPUs: the compute nodes carry no QEMU, and their kernel predates `CPUID` faulting on AMD. It took two commands and no build to find out. The site's choices are to install QEMU on a build node, to wait for a newer kernel, or to keep building natively.
+
+The same `doctor` on the same node for three more targets, last line only:
+
+| Target | 3.8.0 says | By the rule |
+|---|---|---|
+| `x86_64/amd/zen3` | `kvm` route | possible, given QEMU |
+| `x86_64/intel/icelake` | `kvm` route | possible, given QEMU; the guest needs an Intel vendor string |
+| `x86_64/intel/sapphirerapids` | `kvm` route | not possible: Zen 4 has no AVX512-FP16 and no AMX |
+| `aarch64/neoverse_n1` | `tcg` route | possible, slowly, given the QEMU user-mode emulator |
 
 ## See what a build would do
 
@@ -110,7 +148,16 @@ eb-local --project /project/mygroup/eb-overlay --cpu-target zen2 \
     --explain GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb --robot="$PWD"
 ```
 
-@@EXPLAIN@@
+```output
+# --cpu-target x86_64/amd/zen2: the kvm route.
+# The build runs in a virtual machine: eb-local __vm-run --mode kvm --cpu-target x86_64/amd/zen2 -- COMMAND...
+export EESSI_SOFTWARE_SUBDIR_OVERRIDE=x86_64/amd/zen2
+export EB_LOCAL_CPU_TARGET=x86_64/amd/zen2
+# After a successful build: eb-local audit-isa DIR --target x86_64/amd/zen2, for each installed directory.
+# Each installed directory gets easybuild/eb-local-build-mode.json: route, profile, host CPU, kernel, eb-local version, audit result.
+```
+
+These six lines sit in the middle of the script that [the eb-local episode](02-user-builds-with-eb-local.md) walked through; the rest is unchanged.
 
 Two variables carry the target: `EESSI_SOFTWARE_SUBDIR_OVERRIDE`, the label from the trap above, and `EB_LOCAL_CPU_TARGET`, which switches on the checks that make the label true.
 
@@ -156,7 +203,32 @@ eb-local audit-isa DIR --target x86_64/amd/zen2
 
 It disassembles every ELF file under `DIR` and reports each instruction the target CPU does not have. Run on a library EESSI built for Zen 4, and asked whether it would run on Zen 2:
 
-@@AUDIT@@
+```bash
+eb-local audit-isa \
+    /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/OpenBLAS/0.3.32-GCC-15.2.0 \
+    --target x86_64/amd/zen2
+```
+
+```output
+...
+violation: avx512dq x3231 in .../zen4/software/OpenBLAS/0.3.32-GCC-15.2.0/lib/libopenblas_cooperlakep-r0.3.32.so, first at 0xb3aaa: vextracti64x2 xmm6,ymm0,...
+violation: avx512bw x149 in .../zen4/software/OpenBLAS/0.3.32-GCC-15.2.0/lib/libopenblas_cooperlakep-r0.3.32.so, first at 0x425d14: kmovd k1,eax
+violation: avx512f x53992 in .../zen4/software/OpenBLAS/0.3.32-GCC-15.2.0/lib/libopenblas_cooperlakep-r0.3.32.so, first at 0xab822: vpternlogq xmm4,xmm0,...
+violation: avx512vl x8646 in .../zen4/software/OpenBLAS/0.3.32-GCC-15.2.0/lib/libopenblas_cooperlakep-r0.3.32.so, first at 0xab822: vpternlogq xmm4,xmm0,...
+eb-local audit-isa: 117048 zmm instructions
+eb-local audit-isa: 204670 instruction(s) beyond x86_64/amd/zen2 in 3 file(s)
+```
+
+And the tree EESSI built for Zen 2, against the same target:
+
+```output
+eb-local audit-isa: target x86_64/amd/zen2, 3 ELF files, 9046418 instructions
+eb-local audit-isa: no instruction beyond x86_64/amd/zen2
+```
+
+Nine million instructions in three libraries, none beyond the target. The first run took 16.4 seconds for the 34 files of that tree.
+
+Look at the third violation line. The first instruction it found is `vpternlogq xmm4,xmm0,...`: an AVX-512 instruction on a 128-bit `xmm` register. Hold on to that for the hand version below.
 
 This is the check to keep even if you use nothing else from this episode. It needs no mask, no virtual machine and no special kernel. It answers the question a user's crash report asks, and it works on builds made by hand.
 
@@ -170,9 +242,9 @@ The audit by hand is `objdump` and `grep`:
 objdump -d lib/libopenblas.so | grep -c '%zmm'
 ```
 
-@@AUDIT_HAND@@
+On the same two libraries this prints `39016` for the Zen 4 build and `0` for the Zen 2 build.
 
-A count above zero means 512-bit registers, which Zen 2 and Zen 3 do not have. It is a fair first look and it misses a lot. AVX-512 also has 256-bit and 128-bit forms that never name `zmm`. Other extensions have no register of their own to grep for. And some libraries, OpenBLAS among them, carry code for several CPUs and pick at run time, so a hit there is not a bug. `audit-isa` decodes each instruction against a table of what each target has, and keeps a list of packages that dispatch at run time.
+A count above zero means 512-bit registers, which Zen 2 and Zen 3 do not have. It is a fair first look, and here it gives the right verdict. It also misses things. AVX-512 has 256-bit and 128-bit forms that never name `zmm`: the `vpternlogq xmm4,xmm0,...` above is one, and a library built with the narrower forms only would count zero and still crash on Zen 2. Other extensions have no register of their own to grep for. And some libraries carry code for several CPUs and pick at run time, so a hit there is not a bug. `audit-isa` decodes each instruction against a table of what each target has, and keeps a list of packages that dispatch at run time.
 
 The build by hand is a virtual machine you start yourself:
 
@@ -218,7 +290,19 @@ Say these out loud before anybody plans around the feature:
 
 ## The cost
 
-@@COST@@
+Measured for this lesson on a production cluster, unless a row says otherwise:
+
+| Step | Cost |
+|---|---|
+| `eb-local doctor --cpu-target` | under a second, on a login node |
+| `eb-local --explain --cpu-target` | 7 ms |
+| `eb-local audit-isa` on one OpenBLAS tree (34 files, 9 million instructions) | 16.4 s |
+| A compile under the `cpuid` route | none measurable (eb-local documentation) |
+| A compile under the `kvm` route | 1.45 to 2.3 times native (eb-local documentation, Zen 5 workstation) |
+| A compile under the `tcg` route | 16 to 28 times native (eb-local documentation) |
+| Finding out that neither route runs on these compute nodes | two commands, no job for the login node, a 15-minute job for the compute node |
+
+The last row is the one this episode was worth writing for. The alternative way to learn it is a queued build that fails at its first step.
 
 :::: challenge
 ## Which direction works?
