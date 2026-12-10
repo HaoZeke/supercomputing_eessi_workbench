@@ -117,13 +117,16 @@ Nothing above stops a build.
 
 Read that against the rule above. The first three `info` lines are right: this is a Zen 2 machine, and its kernel is too old to fault `CPUID` on AMD. The last `ok` line is wrong. A Zen 2 CPU has no AVX-512, and a KVM guest runs on the host CPU, so no Zen 4 guest can start here. `eb-local` 3.8.0 chose the route from `/dev/kvm` alone. The build would have been refused later, by QEMU, after the job had queued and started.
 
-This lesson found that while it was being written. The fix checks the target's instructions against the host for the `kvm` route as the `cpuid` route already did, and the last line becomes a `warn` that the target cannot be built here, with this reason:
+This lesson found that while it was being written, and `eb-local` 3.8.2 has the fix: the `kvm` route checks the target's instructions against the host, as the `cpuid` route already did. The same command with 3.8.2, last lines:
 
 ```output
-this CPU lacks avx512f, which x86_64/amd/zen4 has; a KVM guest runs on this CPU and cannot add it, so build on a machine that has it
+info qemu-system-x86_64 is not on PATH; the kvm route on a host of that architecture needs it, there or in EB_LOCAL_QEMU_DIR
+info no qemu-x86_64 or qemu-x86_64-static; the tcg route to that architecture is out
+ok   a mask profile exists for x86_64/amd/zen4
+warn x86_64/amd/zen4 cannot be built here: cannot present x86_64/amd/zen4 here: this CPU lacks avx512f, which x86_64/amd/zen4 has; a KVM guest runs on this CPU and cannot add it, so build on a machine that has it
 ```
 
-It is [eb-local pull request 503](https://github.com/stackhands/eb-local/pull/503). Two things to take from it. A tool's `ok` is a claim, and the rule above is how you check it. And a refusal before the job is worth more than one inside it.
+Two things to take from it. A tool's `ok` is a claim, and the rule above is how you check it. And a refusal before the job is worth more than one inside it.
 
 The other direction is the one that works. On a node with the newer CPU:
 
@@ -154,7 +157,7 @@ eb-local: vm-run: qemu-system-x86_64 not found: put it on PATH or set EB_LOCAL_Q
 status 2
 ```
 
-`/dev/kvm` is there and QEMU is not, so no virtual machine starts on this node either. `doctor` had noticed, on its fifth line, and filed the missing program under the wrong route. That is the second half of the same pull request: when the route it picks is `kvm` and QEMU is absent, the last line is now a `warn` that names the program.
+`/dev/kvm` is there and QEMU is not, so no virtual machine starts on this node either. `doctor` had noticed, on its fifth line, and filed the missing program under the wrong route. Release 3.8.2 corrects that too: when the route it picks is `kvm` and QEMU is absent, the last line is a `warn` that names the program.
 
 So on this cluster, today, the answer to "can I build the Zen 2 tree on a Zen 4 compute node" is no, for a reason that has nothing to do with CPUs: the compute nodes carry no QEMU, and their kernel predates `CPUID` faulting on AMD. It took two commands and no build to find out. The site's choices are to install QEMU on a build node, to wait for a newer kernel, or to keep building natively.
 
@@ -350,7 +353,7 @@ eb-local --project /project/mygroup/eb-overlay --cpu-target aarch64/neoverse_n1 
 
 The eb-local documentation measures whole bzip2 builds this way at 191 to 283 seconds, against 66 to 71 seconds in a KVM guest.
 
-Two more findings from writing this section went into the same pull request. The helper looked for `qemu-aarch64` only, and Arch Linux, Debian and Fedora package the static build as `qemu-aarch64-static`; until a release carries the fix, a symlink under the plain name in a directory named by `EB_LOCAL_QEMU_DIR` does it. And `doctor` judged this route by `qemu-system-aarch64`, a program the route never starts.
+The run above used `eb-local` 3.8.2. Older releases look for the emulator as `qemu-aarch64` only, while Arch Linux, Debian and Fedora package the static build as `qemu-aarch64-static`, and their `doctor` judges this route by `qemu-system-aarch64`, a program the route never starts. Both were found while writing this section.
 
 Limits specific to emulation:
 
