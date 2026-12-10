@@ -585,6 +585,63 @@ export CARGO_HTTP_CAINFO=$SSL_CERT_FILE
 
 The prefix did not change, so this run rebuilt only eOn: the four dependencies were already installed in it.
 
+The fourth run compiled eOn and stopped in its test step, which the recipe sets to `meson test --suite eon`, the suite eOn's own CI runs:
+
+```output
+23/81 eon:test_relax_engine             FAIL              0.30s   exit status 42
+64/81 eon:test_process_search_threading FAIL             26.47s   exit status 42
+65/81 eon:test_solid_state_fire         TIMEOUT          30.20s   killed by signal 15 SIGTERM
+...
+76/81 eon:test_jobs                     FAIL            350.74s   exit status 42
+80/81 build - eon:test_build_version    FAIL              0.19s   exit status 1
+Ok:                69
+Fail:              4
+Timeout:           8
+```
+
+A test summary says which tests failed, not why. The why is in Meson's test log, `meson-logs/testlog.txt` in the build directory, and that directory is on the node-local disk. To read it, build eOn once more by itself with the test output printed, and copy the log out from inside the test command, before `eb-local` removes a finished build's workspace:
+
+```bash
+eb-local examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb \
+    --robot=examples/eon/easyconfigs --sourcepath=sources \
+    --try-amend=testopts="test -C %(builddir)s/easybuild_obj --suite eon --print-errorlogs; cp %(builddir)s/easybuild_obj/meson-logs/testlog.txt $PWD/testlog.txt" \
+    --ignore-test-failure --stop=test
+```
+
+`--stop=test` ends the build after the test step, so nothing is installed, and `--ignore-test-failure` lets it get there. The log held three separate causes:
+
+```output
+RelaxEngineAbiTest.cpp:320: FAILED:
+  REQUIRE( feat_pos - (git_pos + 5) == 40 )
+with expansion:
+  7 == 40
+
+ProcessSearchThreadingTest.cpp:334: FAILED:
+  REQUIRE( run.threads.size() == 1 )
+with expansion:
+  16 == 1
+
+JobIntegrationTest.cpp:1167: FAILED:
+  REQUIRE( forceCalls_ == 1640 )
+with expansion:
+  1662 (0x67e) == 1640 (0x668)
+```
+
+- Two tests assume a Git checkout. `test_build_version` runs `git rev-parse HEAD`, and `test_relax_engine` wants a 40-digit revision in the version string. A release tarball has no Git metadata, so eOn writes `unknown` (seven characters) there. These are tests of how eOn is developed, not of what it computes.
+- The rest is threads. Meson runs as many tests at once as there are cores, and each eOn process starts one OpenMP thread per core on top. A client asked to run on one thread showed 16; an optimisation summed in another order and took 22 more force calls; the slow tests ran out of time.
+
+The recipe now says all three things, each with its reason in the package config:
+
+```toml
+pretestopts = "OMP_NUM_THREADS=1 "
+testopts = "test -C %(builddir)s/easybuild_obj --suite eon --no-suite build --num-processes %(parallel)s"
+
+[[build.patches]]
+filename = "eOn-3.7.1_tarball-version-test.patch"
+```
+
+The patch lets `test_relax_engine` accept `unknown` as the revision and changes nothing else. With one thread per test the same build passes 79 of 80 tests, and the one left is the test the patch fixes. Leaving a test out or patching it is a decision for the recipe, written where the next maintainer reads it, never a `--ignore-test-failure` left in a build that installs.
+
 ::: callout
 
 ### Downloads during a build
