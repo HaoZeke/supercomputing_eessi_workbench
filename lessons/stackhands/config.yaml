@@ -20,6 +20,7 @@ episodes:
 - 07-from-scratch-eon.md
 - 08-user-request-gromacs-plumed.md
 - 09-building-for-another-cpu.md
+- 10-on-your-own-machine.md
 learners:
 - setup.md
 - reference.md

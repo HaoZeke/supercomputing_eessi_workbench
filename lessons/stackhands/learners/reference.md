@@ -32,7 +32,7 @@ Each tool does more than one lesson can run. This table lists every command of e
 | `--project DIR`, `--profile NAME`, `--config FILE`, `--workstation` | Choose the install tree, a named profile, a site file, or local storage | runs (`--project`): [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [8](../episodes/08-user-request-gromacs-plumed.md) |
 | `eb-local eb [eb options]` | Load EESSI-extend and run `eb` itself, with the configured prefix and no Slurm job | extends [2](../episodes/02-user-builds-with-eb-local.md) |
 | `eb-local env` | Print the shell lines that load EESSI and your modules, for a job script | runs: [8](../episodes/08-user-request-gromacs-plumed.md) |
-| `eb-local dev [MODULE...]` | Print environment lines plus a build environment for compiling by hand against the stack | runs: [7](../episodes/07-from-scratch-eon.md) |
+| `eb-local dev [MODULE...]` | Print environment lines plus a build environment for compiling by hand against the stack | runs: [7](../episodes/07-from-scratch-eon.md), [10](../episodes/10-on-your-own-machine.md) |
 | `eb-local leave` | Print the lines that undo `dev --replace` | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-local rpath-wrappers` | Write compiler wrappers that add run paths, and print the `PATH` lines | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-local check` | Audit a binary or module for its loader, run paths and libraries | extends [6](../episodes/06-sharing-and-relocating-closures.md) |
