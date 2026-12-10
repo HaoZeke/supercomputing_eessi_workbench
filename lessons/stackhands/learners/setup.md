@@ -37,6 +37,7 @@ curl -sSfLO "$base/eb_stack-x86_64-unknown-linux-musl.tar.xz"
 curl -sSfLO "$base/sha256.sum"
 sha256sum --check --ignore-missing sha256.sum
 tar -xJf eb_stack-x86_64-unknown-linux-musl.tar.xz
+install -m 755 eb_stack-x86_64-unknown-linux-musl/eb-stack ~/.local/bin/
 ```
 
 The [easybuild-workflow-template](https://github.com/stackhands/easybuild-workflow-template) repository has `scripts/batteries.sh`, which does this for all six command-line tools at pinned versions with the checksums committed in the script. [From scratch](../episodes/07-from-scratch-eon.md) uses it.
