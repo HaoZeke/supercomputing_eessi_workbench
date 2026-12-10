@@ -51,6 +51,7 @@ SUBCOMMANDS: dict[str, frozenset[str]] = {
         "eb", "env", "dev", "leave", "rpath-wrappers", "check", "audit-isa",
         "submit", "list", "doctor", "lmod-cache", "modulerc", "clean", "config",
         "profiles", "uninstall", "restore", "site", "overlay", "mirror", "closure", "help",
+        "providers", "consumers",
         # The helper the kvm and tcg routes call; the build-under-qemu how-to documents it.
         "__vm-run",
     }),
@@ -61,7 +62,7 @@ SUBCOMMANDS: dict[str, frozenset[str]] = {
         "publish",
     }),
     "eb-staged-rebuild": frozenset({
-        "probe", "run", "resume", "verify", "rollback", "gc", "retire", "status", "list", "resolve",
+        "probe", "run", "resume", "verify", "rollback", "gc", "retire", "forward", "status", "list", "resolve",
     }),
     "eb-keep-logs": frozenset({
         "failed", "rotate", "why", "history", "failures", "loads", "used", "usage",

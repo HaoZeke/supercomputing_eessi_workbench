@@ -213,19 +213,151 @@ LD_DEBUG=libs fwdhello 2>&1 | grep 'calling init:.*libgsl\.' | awk '{print $NF}'
 
 The fix tree stays on disk until no process uses it. A process keeps the libraries it has already loaded. A later `dlopen`, a new job step, or MPI ranks started after the switch get the new target, so one job can run two builds of a library. Switch MPI libraries and libraries loaded as plugins when nothing uses them. Remove the tree when the usage log has been quiet for your site's grace period; `eb-keep-logs used` reads that log (episode 5).
 
-## What a production tree needs on top
+## The same cycle with the tools
 
-- **A link that stays a link.** The switch above renames one link over another. That is one step on every file system. Exchanging a directory with a link needs `renameat2(RENAME_EXCHANGE)`, which GPFS refuses, and the fallback leaves the path missing for a moment. So the replacement is built as a hidden generation inside the same `software/GSL` directory, and the stable path is retargeted between the base tree and that generation.
-- **Targets you trust.** Whoever can write the link's target decides what every consumer runs. Allow the base repository and the tree's own generations, nothing else.
-- **A record.** Who switched, when, why, the checksum of both copies, and the condition that ends the takeover.
-- **A standing check.** The link's target and the base module file compared against the last record, on a schedule and after a restore from backup. A restore can put a link back to its state before a fix.
-- **The base path kept off link lines.** See the first item of the next section.
+The steps above keep no record and take no lock. `eb-staged-rebuild` 3.2.0 and `eb-local` 3.10.0 do the same three moves with both. The `eb-staged-rebuild` output below comes from a small fixture module, `demo/1`, so that the cycle fits on a page; the `eb-local` output comes from the GSL forwarder of this episode.
 
-`eb-staged-rebuild run` already builds into a generation directory with a journal and a rollback, and `retire` moves a site module file aside when another stack provides the name (episode 5).
+### Adopt
+
+```bash
+eb-staged-rebuild forward --module demo/1 \
+  --to /home/user/forward-howto/base/software/demo/1 \
+  --module-file /home/user/forward-howto/base/modules/all/demo/1.lua \
+  --base-root /home/user/forward-howto/base \
+  --reason 'use the base demo until the fix is built' \
+  --end-condition 'base 1.1 ships the fix' --run-id adopt
+```
+
+```output
+eb-staged-rebuild: forward adopt: adopt of /home/user/forward-howto/local/software/demo/1
+eb-staged-rebuild: swapped all/demo/1.lua (rename)
+eb-staged-rebuild: published module /home/user/forward-howto/local/modules/all/demo/1.lua
+eb-staged-rebuild: forwarded /home/user/forward-howto/local/software/demo/1 -> /home/user/forward-howto/base/software/demo/1
+```
+
+`--base-root` names the tree a link may point into. A target anywhere else is refused, and so is a target for another CPU target.
+
+### See it, and build against it
+
+```bash
+eb-local --project /project/mygroup/eb-overlay providers GSL/2.8-GCC-15.2.0
+```
+
+```output
+GSL/2.8-GCC-15.2.0  [x86_64/amd/zen2]
+  * project 2026-12-10 18:44     4 consumer(s)  /project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GSL/2.8-GCC-15.2.0  forwarder -> /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/software/GSL/2.8-GCC-15.2.0 (base)
+    base    2026-09-11 14:27     1 consumer(s)  /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/software/GSL/2.8-GCC-15.2.0
+```
+
+A build in that prefix prints one extra line:
+
+```output
+eb-local: 1 forwarded module(s): EASYBUILD_RPATH_FILTER=/lib.*,/usr.*,/cvmfs/software\.eessi\.io/versions/2026\.06/software/linux/x86_64/amd/zen2/software/GSL/2\.8-GCC-15\.2\.0/.*
+```
+
+::: spoiler
+
+## By hand
+
+```bash
+export EASYBUILD_RPATH_FILTER='/lib.*,/usr.*,/cvmfs/software\.eessi\.io/versions/2026\.06/software/linux/x86_64/amd/zen2/software/GSL/2\.8-GCC-15\.2\.0/.*'
+```
+
+`--rpath-filter` is EasyBuild's own option. Setting it replaces its defaults, `/lib.*` and `/usr.*`, so repeat them. `eb-staged-rebuild forward --print-rpath-filter` prints the value for every forwarder of a tree.
+
+:::
+
+The filter matters for a program that asks the library where it lives. `gsl-config --libs` prints `-L/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/software/GSL/2.8-GCC-15.2.0/lib`, the base path, because the forwarder shows the base tree's files unchanged. Three builds of one program that takes its flags from `gsl-config`:
+
+| build | exit | `libgsl.so.28` loads from |
+|---|---|---|
+| no filter | 0 | `/cvmfs`, directly |
+| filter set by hand | 0 | your path |
+| `eb-local` 3.10.0, nothing set by hand | 0 | your path |
+
+The first build passes every check EasyBuild runs and will never follow a switch. `eb-local consumers` finds it:
+
+```bash
+eb-local --project /project/mygroup/eb-overlay consumers GSL/2.8-GCC-15.2.0
+```
+
+```output
+GSL/2.8-GCC-15.2.0 [base] 2026-09-11 14:27 /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/software/GSL/2.8-GCC-15.2.0
+  bypasses the forwarder (1)
+    project fwdleak/1.0-GCC-15.2.0  rpath 1, needed 1  /project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/fwdleak/1.0-GCC-15.2.0  via: cache
+Coverage of /project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GSL/2.8-GCC-15.2.0: 4 load it through the forwarder, 1 bind to the base copy directly (a rebuild follows a switch), 0 follow the name only, 0 have it compiled in. Consumers that load the library as a plugin of another program (Python extensions, MPI components) get the copy the host process loaded first; this scan does not determine them.
+```
+
+Read the coverage line before a switch. It is the list of what the switch reaches.
+
+### Take over
+
+```bash
+eb-staged-rebuild run --backend installpath --run-id fix -- demo-1.eb
+ls -lA local/software/demo
+```
+
+```output
+eb-staged-rebuild: swapped all/demo/1.lua (link-retarget)
+eb-staged-rebuild: published module all/demo/1.lua
+eb-staged-rebuild: run fix published 1 module(s)
+drwxr-x--- 4 user user 84 Dec 10 10:00 .1.fix
+lrwxrwxrwx 1 user user 70 Dec 10 10:00 1 -> /home/user/forward-howto/local/software/demo/.1.fix
+```
+
+The fixed tree is a hidden directory beside the link, on the same file system and under the same CPU target. The stable path is still a link. A plain `eb --rebuild` of a forwarded name would clean the tree behind the link; `eb-local` stops it:
+
+```output
+eb-local: /project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GSL/2.8-GCC-15.2.0 is a symbolic link, and this run would install into it. EasyBuild cleans an install directory through the path, which empties the tree behind the link. A forwarded name is rebuilt with the staged-rebuild tool; nothing was built.
+```
+
+### Give back, and undo
+
+```bash
+eb-staged-rebuild forward --module demo/1 \
+  --to /home/user/forward-howto/base/software/demo/1 \
+  --module-file /home/user/forward-howto/base/modules/all/demo/1.lua \
+  --base-root /home/user/forward-howto/base \
+  --reason 'the fix is upstream' --run-id back
+```
+
+```output
+eb-staged-rebuild: forward back: give back of /home/user/forward-howto/local/software/demo/1
+eb-staged-rebuild: end condition recorded for this take over: base 1.1 ships the fix
+eb-staged-rebuild: forwarded /home/user/forward-howto/local/software/demo/1 -> /home/user/forward-howto/base/software/demo/1; the link pointed at /home/user/forward-howto/local/software/demo/.1.fix
+```
+
+The tool prints the end condition you gave at adopt time, so the person giving back sees what was promised. `eb-staged-rebuild rollback back` points the link at `.1.fix` again, and `gc` removes the generation once nothing uses it.
+
+### Check, on a schedule
+
+```bash
+eb-staged-rebuild forward --check
+```
+
+```output
+eb-staged-rebuild: 1 forwarder(s) checked, 0 finding(s)
+```
+
+It exits 1 when a link was moved by hand, a target is gone, the module file changed, or the base republished its module file. Run it after a restore from backup: a restore can put a link back to where it pointed before a fix.
+
+## What the tools add to the by-hand steps
+
+| by hand | with the tools |
+|---|---|
+| `ln -s` and `mv -T` | the same link rename, journaled, with a rollback |
+| a second prefix as target | targets limited to the base and the tree's own generations |
+| you compare sonames | sonames compared before every switch; the CPU target of both paths compared |
+| you remember why | reason and end condition in the record, printed at give back |
+| nothing | `forward --check` against the last record |
+| nothing | the base path kept out of run paths; bypassing consumers listed |
+| `eb --rebuild` empties the tree behind the link | stopped before EasyBuild starts |
+
+Killed at every write, sync and rename, each of the 124 cases of adopt, convert, retarget and their rollbacks ends with the path as it was or as the command leaves it.
 
 ## What a switch does not reach
 
-- **Consumers that asked the library where it lives.** The forwarder shows the base tree's files unchanged, and `gsl.pc` and `gsl-config` in it name `/cvmfs/...`. A build that takes link flags from them can put the base directory first on the link line. EasyBuild's wrapper keeps the first path to a directory and drops later ones, so that consumer records `/cvmfs` and never follows a switch. Build with the base root of each forwarded module added to EasyBuild's `--rpath-filter` (and repeat the defaults `/lib.*,/usr.*`, which the option replaces); the wrapper then skips the base path and records yours. Judge a consumer by the `needs` lines of `eb-local check`, not by the presence of a run-path entry.
+- **Consumers that asked the library where it lives.** The forwarder shows the base tree's files unchanged, and `gsl.pc` and `gsl-config` in it name `/cvmfs/...`. A build that takes link flags from them can put the base directory first on the link line. EasyBuild's wrapper keeps the first path to a directory and drops later ones, so that consumer records `/cvmfs` and never follows a switch. `eb-local` 3.10.0 adds the base tree of each forwarded module to EasyBuild's `--rpath-filter`, so the wrapper skips the base path and records yours. Judge a consumer by the coverage line of `eb-local consumers`, not by the presence of a run-path entry.
 - **Use through a base library.** If your program links base library B and B links GSL, B loads GSL through its own run path, from `/cvmfs`.
 - **Plugins.** A Python extension or another plugin gets the copy its host process loaded first under that soname.
 - **The base's own binaries.** A program in EESSI that links GSL names the `/cvmfs` path. To give it the fix, rebuild that program into your tree.
@@ -262,6 +394,6 @@ The first command prints the active copy. The second prints the directory the co
 - EasyBuild takes those paths from the root in the dependency's module file. A forwarder gives a base module a root in your tree.
 - A consumer built through a forwarder moves between the base copy and a local copy with one rename of a link, in both directions, with no rebuild.
 - Check soname, symbols, toolchain and CPU target before a switch. Keep the old tree until no process uses it.
-- The by-hand steps show the mechanism. A production tree needs a link that stays a link, trusted targets, a record and a standing check.
+- The by-hand steps show the mechanism. `eb-staged-rebuild forward` and `run` do them with a record, a rollback and a standing check; `eb-local` keeps the base path out of run paths and lists what a switch reaches.
 - Base binaries, earlier builds and compiled-in code do not follow a switch.
 :::
