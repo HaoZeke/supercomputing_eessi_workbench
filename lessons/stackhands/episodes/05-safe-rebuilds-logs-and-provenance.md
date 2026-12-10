@@ -69,7 +69,7 @@ filesystem: gpfs /gpfs/scratch1
 lock: local flock lock plus POSIX record lock; cross-node coherence unmeasured
 ```
 
-Read the fifth line before anything else in this section. This is a production GPFS file system, and it refused the directory exchange. The one-call atomic swap described above exists on ext4, XFS and Lustre; here it does not. On such a file system `run` publishes with three renames instead, and for the moment between two of them the install path is missing. A run killed in that moment leaves it missing until `eb-staged-rebuild resume` puts the names back from the journal. With `--require-exchange`, as in the command above, the run refuses before it builds anything.
+Read the fifth line before anything else in this section. This is a production GPFS file system, and it refused the directory exchange. The one-call atomic swap described above exists on ext4 and XFS; here it does not. On such a file system `run` publishes with three renames instead, and for the moment between two of them the install path is missing. A run killed in that moment leaves it missing until `eb-staged-rebuild resume` puts the names back from the journal. With `--require-exchange`, as in the command above, the run refuses before it builds anything.
 
 So on GPFS the tool does not give you an atomic swap. It gives you the rest: the build happens off the live path, the stage is verified before it is published, the window is three renames wide and not a whole build wide, a crash is recoverable from a journal, and the old tree is kept for rollback. Whether that is enough is a site decision, and `probe` is how you find out which case you are in before you promise anybody anything.
 
@@ -226,7 +226,7 @@ A site operator needs to patch an OpenSSL vulnerability inside an active 2026 st
 ::::
 
 ::: keypoints
-- `eb-staged-rebuild run` turns an in-place rebuild into a staged build, a verified stage and a short swap with `rollback`. Run `probe` first: the swap is one atomic call on ext4, XFS and Lustre, and three renames on the GPFS measured here.
+- `eb-staged-rebuild run` turns an in-place rebuild into a staged build, a verified stage and a short swap with `rollback`. Run `probe` first: the swap is one atomic call on ext4 and XFS, and three renames on the GPFS measured here.
 - On CernVM-FS you need none of this; with `--tmp-logdir` on project storage and one build at a time you may not need `eb-keep-logs` either.
 - `eb-keep-logs failed` captures ephemeral EasyBuild failure traces before Slurm wipes node-local scratch, and `eb-keep-logs rotate` keeps log trees bounded.
 - `rfc9162` brings RFC 9162 Merkle proofs, C2SP `tlog-tiles`, and Ed25519 checkpoints to shared HPC storage with zero server daemon.
