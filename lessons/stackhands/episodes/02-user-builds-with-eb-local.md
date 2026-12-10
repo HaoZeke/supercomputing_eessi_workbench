@@ -234,7 +234,38 @@ The script is also specific to one site (`/scratch-node/$USER.$SLURM_JOB_ID`) an
 
 ## See and use what was built
 
-@@AFTER_BUILD@@
+A build ends by printing the line that loads its modules. `list` shows what a prefix holds, by CPU target, and `env` prints the shell lines that put it on `MODULEPATH`. The output here is from the project prefix after [the GROMACS episode](08-user-request-gromacs-plumed.md)'s build:
+
+```bash
+eb-local --project /project/mygroup/eb-overlay list
+eval "$(eb-local --project /project/mygroup/eb-overlay env)"
+module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+command -v gmx_mpi
+```
+
+```output
+/project/mygroup/eb-overlay: 1 module(s) for 1 CPU target(s)
+MODULE                                           zen2
+GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native  x
+/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native/bin/gmx_mpi
+```
+
+The `zen2` column is the CPU target the module was built for. A prefix that serves several node types has one column for each, and a blank cell is a build that is still owed.
+
+::: spoiler
+
+### By hand
+
+```bash
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
+export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
+module load EESSI-extend
+module avail
+```
+
+`module avail` lists what this node's CPU target has. Which targets lack a module takes one `ls` of `/project/mygroup/eb-overlay/versions/2026.06/software/linux/*/*/*/modules/all` and a comparison by eye.
+
+:::
 
 ## Sharing and relocating modules with `eb-local closure`
 

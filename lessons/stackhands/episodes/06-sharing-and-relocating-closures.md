@@ -60,7 +60,23 @@ Review the plan output for `external_deps`, `host_warnings`, and any restricted 
 
 Run on a real build, the GROMACS variant from [the GROMACS episode](08-user-request-gromacs-plumed.md):
 
-@@PLAN@@
+```bash
+eb-local --project /project/mygroup/eb-overlay closure plan GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+```
+
+```output
+closure plan for /project/mygroup/eb-overlay
+  modules to bundle: 1 (delta skipped: 0, base EESSI refs: 6, external: 0, host warnings: 0, missing: 0)
+  + GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native [2026.06/x86_64/amd/zen2] 126729835B 756 files elf=15 bin_refs=yes
+  ~ foss/2026.1 [2026.06/x86_64/amd/zen2] (base EESSI)
+  ~ Python/3.14.2-GCCcore-15.2.0 [2026.06/x86_64/amd/zen2] (base EESSI)
+  ~ SciPy-bundle/2026.05-gfbf-2026.1 [2026.06/x86_64/amd/zen2] (base EESSI)
+  ~ networkx/3.6.1-gfbf-2026.1 [2026.06/x86_64/amd/zen2] (base EESSI)
+  ~ mpi4py/4.1.2-gompi-2026.1 [2026.06/x86_64/amd/zen2] (base EESSI)
+  ~ PLUMED/2.10.0-foss-2026.1 [2026.06/x86_64/amd/zen2] (base EESSI)
+```
+
+One module goes into the archive (`+`). The six it depends on stay in EESSI (`~`): the receiver has them already, at the same path, which is why the archive is 127 MB of GROMACS and not a toolchain. `bin_refs=yes` says 15 ELF files embed the install prefix; that decides how an import to a different path can proceed.
 
 ## Step 2: Promote into a shared project tree on the same cluster
 
@@ -102,7 +118,28 @@ Key properties of the archive:
 - Build logs are omitted by default; passing `--include-logs` automatically redacts tokens, URL credentials, and PEM private keys before hashing.
 - Signing writes `my-tool-1.2.3.tar.zst.sig` in OpenSSH `SSHSIG` v1 format under namespace `eb-local-closure-v1`.
 
-@@EXPORT@@
+On the GROMACS build, with a signing key made for the lesson:
+
+```bash
+eb-local --project /project/mygroup/eb-overlay closure export GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native -o gmx-plumed.tar.zst --sign key
+ls -l gmx-plumed.tar.zst gmx-plumed.tar.zst.sig
+eb-local closure verify gmx-plumed.tar.zst --sig gmx-plumed.tar.zst.sig --allowed-signers allowed_signers
+```
+
+```output
+exported closure d05de7e208dac4ae -> gmx-plumed.tar.zst (1 modules, 811 entries, 51817061 bytes, sha256=1458e9ec98d0b547181a60ac29d45a93aecc121475ae9dc108956368634cda99)
+-rw-r--r-- 1 you you 51817061 Dec 10 15:55 gmx-plumed.tar.zst
+-rw-r--r-- 1 you you      314 Dec 10 15:55 gmx-plumed.tar.zst.sig
+OK: gmx-plumed.tar.zst closure_id=d05de7e208dac4ae modules=1 entries=811 expect=none sig=lesson ledger=none
+```
+
+The export took 5.5 seconds and the verification 10.3. One byte changed in a copy of the archive, and the same `verify` command:
+
+```output
+eb-local: closure: verify: FAILED for bad.tar.zst (ManifestDigestMismatch)
+```
+
+with exit status 1.
 
 ::: spoiler
 

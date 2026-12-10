@@ -186,7 +186,21 @@ That test runs `mpiexec -n 4 python`. The job had one Slurm task with 128 CPUs, 
 
 Name the cause before submitting again. A second `sbatch` of the same script would have cost another 30 minutes of a whole node for the same error. And note which tool did what here: `eb-local` did not prevent this failure and could not have. What it did was put the log where it could still be read. By hand, `eb --tmp-logdir` on project storage does the same; with EasyBuild's default, the log would have been under `/tmp` on a node you can no longer log in to.
 
-@@BUILD_RESULT@@
+The second job asked for `--ntasks-per-node=128 --cpus-per-task=1` and nothing else changed:
+
+```output
+== COMPLETED: Installation ended successfully (took 1 hour 15 mins 11 secs)
+== Results of the build can be found in the log file(s)
+/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native/easybuild/easybuild-GROMACS-2026.4-20261210.155417.log.bz2
+== Build succeeded for 1 out of 1 (total: 1 hour 15 mins 11 secs)
+== Summary:
+   * [SUCCESS] GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+
+eb-local: done. To use the modules in a new shell or job:
+  eval "$(eb-local --project /project/mygroup/eb-overlay env)"
+```
+
+One hour and fifteen minutes covers four builds of GROMACS (serial and MPI, each in mixed and double precision) and the test suite of each.
 
 ::: spoiler
 
@@ -200,23 +214,91 @@ For a build of this size two of those lines carry real weight. `EASYBUILD_BUILDP
 
 ## Step 5: check it the way it will be used
 
-@@USE@@
+The build job goes on to use the module the way a production job will: a fresh environment from `eb-local env`, a `module load`, and the two facts the request was about.
+
+```bash
+eb-local --project /project/mygroup/eb-overlay list
+eval "$(eb-local --project /project/mygroup/eb-overlay env)"
+module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+command -v gmx_mpi
+gmx_mpi --version 2>&1 | grep -E 'GROMACS version|Precision|MPI library|SIMD|Plumed'
+gmx_mpi mdrun -h 2>&1 | grep -A1 -- '-plumed'
+eb-local --project /project/mygroup/eb-overlay check "$(command -v gmx_mpi)"
+```
+
+```output
+/project/mygroup/eb-overlay: 1 module(s) for 1 CPU target(s)
+MODULE                                           zen2
+GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native  x
+/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native/bin/gmx_mpi
+GROMACS version:     2026.4-EasyBuild_5.4.2
+Precision:           mixed
+MPI library:         MPI
+SIMD instructions:   AVX2_256
+Plumed support:      enabled
+ -plumed [<.dat>]           (plumed.dat)     (Opt.)
+           Generic data file
+/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native/bin/gmx_mpi: x86_64
+  loader   /cvmfs/software.eessi.io/versions/2026.06/compat/linux/x86_64/lib64/ld-linux-x86-64.so.2
+eb-local check: no problems
+```
+
+`Plumed support: enabled` and the `-plumed` option answer the ticket. `AVX2_256` is the right instruction set for this node type. `check` read the binary's loader and each library it needs, seven of them, and found every one under EESSI or the project tree, with `LD_LIBRARY_PATH` unset.
 
 ## Step 6: load it with nothing from this lesson on `PATH`
 
 A fair worry about any wrapper is what happens when it is gone. This job has no stackhands tool available and loads the build with EESSI-extend alone:
 
-@@PLAIN@@
+```bash
+module purge
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
+export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
+module load EESSI-extend
+module avail 2>&1 | grep -oE '(GROMACS|PLUMED)/[^ ]+'
+module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+command -v gmx_mpi
+gmx_mpi --version 2>&1 | grep -E 'GROMACS version|MPI library|SIMD'
+echo "LD_LIBRARY_PATH has GROMACS: $(echo "${LD_LIBRARY_PATH-}" | grep -c GROMACS || true)"
+```
+
+```output
+PLUMED/2.10.0-foss-2026.1
+GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native/bin/gmx_mpi
+GROMACS version:     2026.4-EasyBuild_5.4.2
+MPI library:         MPI
+SIMD instructions:   AVX2_256
+LD_LIBRARY_PATH has GROMACS: 0
+```
+
+The job took 12 seconds. The tree is 849 files and 199 MB.
 
 The install is an ordinary EESSI-extend project tree. `eb-local` chose the variables and checked the result; it left nothing behind that needs it.
 
 ## Step 7: hand it over
 
-@@HANDOVER@@
+The reply to the group is three lines for their job script and one fact:
+
+```bash
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
+export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
+module load EESSI-extend GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+```
+
+The fact: this build is for the `zen2` nodes. A job on another node type loads EESSI for that CPU and will not see this module, which is the safe outcome; [the guard episode](03-guarding-heterogeneous-jobs.md) covers the case where a job inherits the wrong environment and does see it.
+
+To give the same build to a group on another cluster, pack it. [The closure episode](06-sharing-and-relocating-closures.md) runs `closure plan` and `closure export` on this module: one module to bundle, six dependencies left to EESSI, a 52 MB signed archive in 5.5 seconds.
 
 ## What the request cost
 
-@@COST@@
+| Job | Shape | Wall time | Core-hours |
+|---|---|---|---|
+| First build, failed in the test step | 1 task, 128 CPUs | 30 min 36 s | 65 |
+| Second build, four variants with tests | 128 tasks, 1 CPU each | 1 h 15 min 33 s | 161 |
+| Closure plan, export and verify; log and rebuild checks | 16 CPUs | 2 min 40 s | 0.7 |
+| Load with EESSI-extend alone | 16 CPUs | 12 s | 0.05 |
+
+The failed attempt is 29% of the total. It cost what it cost because the job shape was wrong, and it would have cost the same by hand. What the tool changed is the time from failure to cause: the EasyBuild log was in the project prefix after the job's disk had gone, and one `grep` named the failing test.
 
 :::: challenge
 ## The same request for another CPU type
