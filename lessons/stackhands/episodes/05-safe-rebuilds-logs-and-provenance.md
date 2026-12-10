@@ -15,6 +15,14 @@ exercises: 15
 - Generate and offline-verify a standalone RFC 9162 inclusion proof with `rfc9162-sidecar`.
 :::
 
+## Do you need this at all?
+
+Two of the three tools here have a stock answer for part of their job, and you should know it before reading on.
+
+- **Rebuilds.** On CernVM-FS a rebuild happens inside a transaction, and publishing the transaction is the atomic swap. EESSI's build scripts already remove and rebuild an install directory safely there. `eb-staged-rebuild` is for a stack on NFS, Lustre or GPFS, where running jobs read the directory you are about to rewrite.
+- **Logs.** `eb --tmp-logdir DIR` puts EasyBuild's own log on storage you choose, and `eb --last-log` prints its path. If that log is all you read after a failure, you are done. What it does not hold is in the section below.
+- **Provenance.** There is no stock equivalent short of running a transparency-log server. If nobody asks you what was installed from what, skip it.
+
 ## Atomic live rebuilds with `eb-staged-rebuild`
 
 When a security patch or compiler bug requires rebuilding a deployed module (`OpenMPI`, `Python`, `GROMACS`), running `eb --rebuild` or `eb --force` directly against the production prefix removes files while compute nodes still have those binaries and `.so` libraries mapped into memory. Running jobs fail with `SIGBUS`, `FileNotFoundError`, or inconsistent ABI mixes between old and new files.
@@ -35,14 +43,53 @@ When a security patch or compiler bug requires rebuilding a deployed module (`Op
 ``` bash
 # Stage, verify, and atomically swap a rebuilt installation
 eb-staged-rebuild run \
-  --software /software/2025/software \
-  --modules /software/2025/modules \
-  --state-root /software/2025/.eb-staged-rebuild \
-  --ledger-config /software/2025/.ledger/config.json \
+  --software /software/2026/software \
+  --modules /software/2026/modules \
+  --state-root /software/2026/.eb-staged-rebuild \
+  --ledger-config /software/2026/.ledger/config.json \
   --verify \
   --require-exchange \
-  -- GROMACS-2024.3-foss-2024a.eb --rebuild
+  -- GROMACS-2026.4-foss-2026.1.eb --rebuild
 ```
+
+`eb-staged-rebuild probe` says what the machine supports before you plan around it:
+
+@@PROBE@@
+
+::: spoiler
+
+### By hand
+
+The safe rebuild is three steps, and the first two are ordinary EasyBuild:
+
+```bash
+live=/software/2026/software/GROMACS/2026.4-foss-2026.1
+stage=/software/2026/.stage/$$
+
+# 1. Build somewhere else on the same file system.
+eb GROMACS-2026.4-foss-2026.1.eb --rebuild \
+    --installpath-software="$stage/software" --installpath-modules="$stage/modules"
+
+# 2. The new tree has its staging path baked into scripts, .pc files, RPATHs
+#    and the module file. Rewrite every occurrence to the live path.
+grep -rIl "$stage" "$stage" | xargs sed -i "s#$stage/software/GROMACS/2026.4-foss-2026.1#$live#g"
+#    (ELF run paths need patchelf, not sed, and the new string must fit.)
+
+# 3. Swap. `mv` cannot exchange two directories; this needs renameat2(2).
+python3 - "$stage/software/GROMACS/2026.4-foss-2026.1" "$live" <<'PY'
+import ctypes, os, sys
+libc = ctypes.CDLL(None, use_errno=True)
+AT_FDCWD, RENAME_EXCHANGE = -100, 2
+if libc.renameat2(AT_FDCWD, sys.argv[1].encode(), AT_FDCWD, sys.argv[2].encode(), RENAME_EXCHANGE):
+    raise OSError(ctypes.get_errno(), os.strerror(ctypes.get_errno()))
+PY
+```
+
+Each step has a trap. Step 1 without a separate install path is the in-place rebuild you were trying to avoid. Step 2 is where hand rebuilds go wrong: a `sed` over binaries corrupts them, and a missed file leaves a path into a directory you are about to delete. Step 3 fails on file systems without `RENAME_EXCHANGE`, and the fallback of two `mv` calls has a moment with no directory at all. After a crash between steps you need to know which step you were in, which is what the tool's journal and `resume` are for. And the old tree must stay until the last job that opened it has ended, which is `gc` with a grace period.
+
+None of this is beyond a careful administrator. It is a procedure that has to be executed perfectly on the one day something is on fire.
+
+:::
 
 ## Never lose a failure trace with `eb-keep-logs`
 
@@ -56,9 +103,9 @@ EasyBuild writes temporary build logs into `/tmp/eb-*` by default. Inside a Slur
 logdir=/project/stack-logs/$(date +%Y%m%d_%H%M%S)
 mkdir -p "$logdir"
 rc=0
-eb GROMACS-2024.3-foss-2024a.eb --tmp-logdir "$TMPDIR/eb-logs" \
-  > "$logdir/GROMACS-2024.3-foss-2024a.stdout.log" 2>&1 || rc=$?
-eb-keep-logs failed "$rc" GROMACS-2024.3-foss-2024a \
+eb GROMACS-2026.4-foss-2026.1.eb --tmp-logdir "$TMPDIR/eb-logs" \
+  > "$logdir/GROMACS-2026.4-foss-2026.1.stdout.log" 2>&1 || rc=$?
+eb-keep-logs failed "$rc" GROMACS-2026.4-foss-2026.1 \
   "$logdir" "$TMPDIR/eb-logs"
 
 # Compress logs older than 7 days and delete whole runs older than 30 days
@@ -75,23 +122,23 @@ Flat JSONL logs can be truncated silently; Git repositories multiply inodes and 
 
 ``` bash
 # Initialize and sync a software-stack metadata directory into DIR/.sidecar/pack
-rfc9162-sidecar init --dir /software/2025/provenance
-rfc9162-sidecar sync --dir /software/2025/provenance --meta release=2026a
+rfc9162-sidecar init --dir /software/2026/provenance
+rfc9162-sidecar sync --dir /software/2026/provenance --meta release=2026a
 rfc9162-sidecar snapshot \
-  --dir /software/2025/provenance \
+  --dir /software/2026/provenance \
   --key /secure/keys/site-log.pem \
   --origin hpc.example.org/stack-2026a
 
 # Export a standalone JSON inclusion proof for one deployed module spec
 rfc9162-sidecar prove \
-  --dir /software/2025/provenance \
-  --path modules/GROMACS-2024.3.lua > gromacs-proof.json
+  --dir /software/2026/provenance \
+  --path modules/GROMACS-2026.4.lua > gromacs-proof.json
 
 # Verify offline on any compute node or auditor laptop without opening the log
 rfc9162-sidecar verify-proof \
   --proof gromacs-proof.json \
   --trusted "$SITE_VERIFIER_LINE" \
-  --blob-file /software/2025/provenance/modules/GROMACS-2024.3.lua
+  --blob-file /software/2026/provenance/modules/GROMACS-2026.4.lua
 ```
 
 `$SITE_VERIFIER_LINE` is the site's published trust line for its Ed25519 checkpoint key, in `name+keyid+base64` form (the same value an `eb-pipeline` site file lists under `[attest] trusted`). Distribute it out of band, never alongside the proof it verifies.
@@ -101,7 +148,7 @@ Because `prove` embeds the signed checkpoint note, exact entry bytes, hex inclus
 :::: challenge
 ## Trace an end-to-end production incident
 
-A site operator needs to patch an OpenSSL vulnerability inside an active 2025 stack during business hours, preserve full diagnostic logs if any downstream build fails on compute nodes, and hand an auditor an offline-verifiable cryptographic proof of the replaced build afterward. Which three `stackhands` tools combine for this workflow, and in what order do they act?
+A site operator needs to patch an OpenSSL vulnerability inside an active 2026 stack during business hours, preserve full diagnostic logs if any downstream build fails on compute nodes, and hand an auditor an offline-verifiable cryptographic proof of the replaced build afterward. Which three `stackhands` tools combine for this workflow, and in what order do they act?
 
 ::: solution
 ## Solution
