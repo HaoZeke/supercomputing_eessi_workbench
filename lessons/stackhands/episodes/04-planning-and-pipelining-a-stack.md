@@ -11,7 +11,7 @@ exercises: 15
 
 ::: objectives
 - Generate a sharded, inode-gated build plan with `eb-stack stack shard` and `eb-stack stack admit`.
-- Connect a declarative site file to `eb-pipeline` to produce machine-readable JUnit reports and provenance attestations.
+- Connect a declarative site file to `eb-pipeline` to produce machine-readable run results, JUnit reports through its companion `eb-junit`, and provenance attestations.
 - Run a reproducible Snakemake + Pixi single-recipe dry run with `easybuild-workflow-template`.
 :::
 
@@ -133,12 +133,13 @@ eb-pipeline verify \
   --build-type production \
   --from result.json
 
-# Publish a signed relocatable closure recorded in the site's eb-stack RFC 9162 ledger
+# Publish a signed relocatable closure recorded in the site's eb-stack RFC 9162 ledger.
+# Needs a [closure] table with enabled = true in the site file; without it this exits 78.
 eb-pipeline closure publish --site site.toml --out /srv/closures/my-tool.tar.zst my-tool/1.2.3-foss-2026.1
 eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 ```
 
-`verify` recomputes the input record from the same build list (`--list`, or `--recorded-list` to reuse the path stored in `result.json`) and checks its RFC 9162 inclusion proof. It is refused unless the site file enables input attestation with an `[attest]` table (`enabled = true`, `log_dir`, `key`, `origin`, and at least one `trusted` verifier line); see the [attestation how-to](https://stackhands.github.io/eb-pipeline/howto/attest-build-inputs.html).
+`verify` recomputes the input record from the same build list (`--list`, or `--recorded-list` to reuse the path stored in `result.json`) and checks its RFC 9162 inclusion proof. It exits 2, as a usage error, unless the site file enables input attestation with an `[attest]` table (`enabled = true`, `log_dir`, `key`, `origin`, and at least one `trusted` verifier line); see the [attestation how-to](https://stackhands.github.io/eb-pipeline/howto/attest-build-inputs.html).
 
 `eb-pipeline` records structured run results (`plan.json`, `result.json`, and `summary.json`/`summary.html` per run), and the bundled `eb-junit --result result.json --out junit.xml` converts them to JUnit XML, so CI dashboards and site operators see exact pass/fail counts, elapsed timings, and failing easyconfig names immediately. When `[closure] enabled = true` and the section sets `ledger_log`, `ledger_key` and `ledger_head`, `closure publish` wraps `eb-local closure export`, appends an `action = "closure"` record to that `eb-stack` ledger, and writes a detached `<out>.ledger-proof.json` packet via `eb-stack ledger prove` (see [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html)).
 
@@ -173,6 +174,6 @@ Your site has a 1,000,000-inode scratch quota per build account. Submitting 12 p
 
 ::: keypoints
 - Separate dependency solving and inode budgeting (`eb-stack stack shard` + `stack admit`) from cluster execution (`eb-pipeline` or Snakemake).
-- Declarative site files (`eb-pipeline check`, `plan`, `run`, `verify`) replace brittle cluster-specific shell and Jenkins glue with repeatable plans and JUnit summaries.
+- Declarative site files (`eb-pipeline check`, `plan`, `run`, `verify`) replace brittle cluster-specific shell and Jenkins glue with repeatable plans and run results that `eb-junit` turns into JUnit.
 - Locked Pixi + Snakemake workflows (`easybuild-workflow-template`) make a single-recipe install and smoke test resumable, with optional closure export.
 :::
