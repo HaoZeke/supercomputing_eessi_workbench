@@ -1,0 +1,231 @@
+---
+title: "No cluster: the same stack on your own Linux machine"
+teaching: 20
+exercises: 10
+---
+
+::: questions
+- I use conda on a workstation and have never submitted a job. Is any of this for me?
+- What replaces `environment.yml`, `conda activate` and `conda install`?
+- Where does this do less than conda, and where does it do more?
+:::
+
+::: objectives
+- Load optimised scientific software on a Linux machine with no Slurm, no root and no per-project download.
+- Pin a project to an exact set of modules with `eb-local dev --lock`, and load it again with `--locked`.
+- Compile your own code against the stack and check what the binary will load at run time.
+- Say when conda remains the better tool.
+:::
+
+The earlier episodes work on a cluster. `eb-local` does not need one: on a machine with no `sbatch` it works in workstation mode by itself, with builds in a private directory on the local disk. The software comes from the same place as on a cluster, EESSI, which a Linux machine mounts over the network with CernVM-FS. A file is fetched the first time something opens it and cached after that.
+
+## Stock first: what conda already gives you
+
+If conda works for you, here is what it does well, and it is a lot:
+
+- It runs on Linux, macOS and Windows. EESSI is Linux, including Linux under WSL on Windows.
+- conda-forge has far more packages than EESSI's 2026.06 release.
+- An environment is a directory you own; you need no mount.
+
+It costs you in other places. Every environment is a new download and a new copy: a scientific Python environment is commonly several gigabytes and tens of thousands of files, for each project. Binaries are built for a baseline CPU, so the linear algebra in your laptop's environment does not use what the laptop's CPU has unless the package dispatches at run time. And the environment on your laptop is not the environment on the cluster you move to when the problem grows: the MPI library is a different one, and the day you need the cluster's interconnect or GPUs the conda build of your code is the wrong build.
+
+EESSI plus `eb-local` trades in the other direction: nothing to download for each project, one build for each CPU family, and the same modules on the laptop and on the cluster.
+
+## What this machine can do
+
+`doctor` reads the machine and says what a build or a load would use. On a laptop with an Intel CPU, nothing configured:
+
+```bash
+eb-local doctor
+```
+
+```output
+ok   eb-local 3.8.2
+ok   builds use a private workspace on this workstation's local disk
+ok   installs go to /home/you/eessi: a user install, prefix from default
+ok   no other EESSI or EasyBuild install variable is set in this shell
+ok   `eb-local eb` sources /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
+ok   `eb-local eb` exports EESSI_USER_INSTALL=/home/you/eessi, the prefix selected by configuration
+info timezone target /usr/share/zoneinfo/Europe/Amsterdam
+info no runtime-injected host library directory was found
+ok   workstation build space /home/you/.cache/eb-local/work: 233617956864 free bytes; this file system does not count inodes
+info EESSI is not loaded in this shell; eval "$(eb-local env)" loads it with your modules
+info eessi-arch-guard is not on PATH; builds, env and dev load EESSI for the target EESSI detects
+warn your modules are not on MODULEPATH in this shell; eval "$(eb-local env)"
+info no module command in this shell; builds source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
+ok   rtrash is on PATH: clean and uninstall move files to the trash
+
+Nothing above stops a build.
+```
+
+No site file, no Slurm, no module command installed on the machine: the report says where each of those comes from instead. If `/cvmfs/software.eessi.io` is not mounted, the fifth line is a `FAIL` that names the missing file, and [the EESSI installation page](https://www.eessi.io/docs/getting_access/native_installation/) has the two packages to install.
+
+## `conda activate`, without an environment to create
+
+```bash
+eval "$(eb-local env)"
+module load SciPy-bundle/2026.05-gfbf-2026.1
+command -v python
+python -c 'import numpy, scipy, sys; print(sys.version.split()[0], numpy.__version__, scipy.__version__)'
+echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH-unset}"
+```
+
+```output
+/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/intel/haswell/software/Python/3.14.2-GCCcore-15.2.0/bin/python
+3.14.2 2.4.6 1.17.1
+LD_LIBRARY_PATH=unset
+```
+
+The two commands took 4.7 seconds on the first use, most of it fetching files that are cached afterwards. Three things in the output are worth a second look:
+
+- `intel/haswell` in the path. EESSI looked at this CPU and chose the build made for its family. On a cluster node with a newer CPU the same two commands give the build for that one.
+- `LD_LIBRARY_PATH=unset`. Every binary records where its libraries are, so nothing in your shell can make it load a different one. Most "it worked yesterday" reports with conda environments on clusters are a library path.
+- Nothing was installed. EESSI 2026.06 has 898 modules for this CPU; `module avail` lists them.
+
+::: spoiler
+
+### By hand
+
+```bash
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
+module load SciPy-bundle/2026.05-gfbf-2026.1
+```
+
+That is all `eb-local env` does for software that EESSI already has. It earns its place once you install something of your own: it adds your prefix to `MODULEPATH` for the CPU target of this machine, which by hand is `export EESSI_USER_INSTALL=$HOME/eessi` and `module load EESSI-extend`, in that order.
+
+:::
+
+## `environment.yml`: a project pinned to exact modules
+
+`eb-local dev` loads modules plus a build environment, so `gcc`, `make` and `cmake` use the stack's compilers. With `--lock` it records what was loaded:
+
+```bash
+cd ~/projects/analysis
+eval "$(eb-local dev --lock SciPy-bundle/2026.05-gfbf-2026.1 matplotlib/3.10.9-gfbf-2026.1)"
+```
+
+```output
+eb-local: wrote eb-local.lock: 69 modules for x86_64/intel/haswell; `eb-local dev --locked` loads them again
+```
+
+Two modules were asked for and 69 were loaded: the lock names every one of them, with the EESSI version and the CPU target. It is one line of JSON, small enough to commit:
+
+```output
+{"schema_version":1,"kind":"dev-lock","stack":"EESSI/2026.06","eessi_version":"2026.06","cpu_target":"x86_64/intel/haswell","accelerator_target":"","modules":["EESSI/2026.06","EasyBuild/5.4.2","EESSI-extend/2026.06-easybuild", ...]}
+```
+
+A collaborator, or you next year, loads exactly that set:
+
+```bash
+eval "$(eb-local dev --locked)"
+command -v python gcc
+python -c 'import numpy, scipy, matplotlib; print(numpy.__version__, scipy.__version__, matplotlib.__version__)'
+```
+
+```output
+/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/intel/haswell/software/Python/3.14.2-GCCcore-15.2.0/bin/python
+/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/intel/haswell/software/buildenv/default-foss-2026.1/bin/rpath_wrappers/gcc_wrapper/gcc
+2.4.6 1.17.1 3.10.9
+```
+
+`eb-local dev --envrc` writes the same line into `.envrc`, so with [direnv](https://direnv.net/) the project environment loads when you `cd` into the directory and unloads when you leave it.
+
+The difference from a conda lock file is what the lock points at. A conda lock lists packages to download and unpack again. This one lists modules that already exist, not writable and identical for everyone, at a path that is the same on every machine that mounts EESSI. Loading it downloads nothing new and creates no files in the project.
+
+::: spoiler
+
+### By hand
+
+```bash
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
+module load SciPy-bundle/2026.05-gfbf-2026.1 matplotlib/3.10.9-gfbf-2026.1 buildenv/default-foss-2026.1
+module --terse list 2> modules.txt        # the lock
+module purge && module load $(cat modules.txt)   # the reload
+```
+
+The hand version works until the file is used on a machine with another CPU family or another EESSI version, where the same names can mean other builds. The lock records both and `--locked` checks them.
+
+:::
+
+## Your own code, compiled against the stack
+
+Inside the `dev` environment, a compile is a compile:
+
+```bash
+gcc -O2 hello.c -o hello
+./hello
+eb-local check ./hello
+```
+
+```output
+built against the stack
+./hello: x86_64
+  loader   /cvmfs/software.eessi.io/versions/2026.06/compat/linux/x86_64/lib64/ld-linux-x86-64.so.2
+  needs    libc.so.6 => /cvmfs/software.eessi.io/versions/2026.06/compat/linux/x86_64/lib/../lib64/libc.so.6   [RPATH]
+eb-local check: no problems
+```
+
+The `gcc` here is a wrapper that records the library paths in the binary. `check` reads the result: the loader and the C library both come from EESSI, not from the laptop's operating system. That binary runs unchanged on any machine that mounts EESSI and has a CPU of this family or newer, whatever Linux distribution it runs, which is the property people usually reach for a container to get.
+
+## `conda install` for what EESSI lacks
+
+Software that EESSI does not have is built from an EasyBuild recipe into a directory you own. `--explain` prints what a build would run, without running it:
+
+```bash
+eb-local --explain zlib-1.3.2-GCCcore-15.2.0.eb
+```
+
+```output
+# eb-local --explain: the script a build runs, with its environment and arguments. Nothing was created or run.
+# Installs as a user install into /home/you/eessi (prefix from default).
+# Checks first: a private workspace on this workstation's local disk,
+#   and a prefix, sources and logs that are not on shared or node-local scratch.
+# W is a new private workspace eb-local makes there; it is removed after a good build.
+```
+
+The build itself is the one from [the eb-local episode](02-user-builds-with-eb-local.md) without the job script: `eb-local RECIPE.eb --robot`. [The from-scratch episode](07-from-scratch-eon.md) writes a recipe for a package that has none, and `eb-stack` can draft one from a conda-forge recipe. Pure-Python packages need none of that: `python -m venv` on top of the loaded Python, and `pip install` into it, as with any Python.
+
+## Where conda remains the better tool
+
+- On macOS, or on Windows without WSL.
+- On a machine where you cannot have CernVM-FS installed and cannot use a container. (`eb-local mirror` copies a chosen part of EESSI to such a machine, at a cost of gigabytes.)
+- When the package you need is on conda-forge, is not in EESSI, and you need it today. Writing a recipe is an afternoon, not a command.
+- For a short-lived environment where neither CPU-specific builds nor moving to a cluster will ever matter.
+
+Where this is the better tool: compiled, numerical work on Linux that has to give the same answer on the laptop and on the cluster, at the speed each CPU allows.
+
+| conda | here | what changes |
+|---|---|---|
+| `conda create -n proj numpy scipy` | nothing | the software exists already |
+| `conda activate proj` | `eval "$(eb-local dev --locked)"` | no environment directory |
+| `environment.yml`, `conda-lock.yml` | `eb-local.lock` | names existing modules, with CPU target |
+| `conda install pkg` | `module load PKG`, or `eb-local PKG.eb --robot` | built for this CPU family |
+| `conda env export` to a colleague | commit `eb-local.lock` | nothing to download on their side |
+| a container, for another distribution | the same binary | the loader and C library come from EESSI |
+
+:::: challenge
+## Move a project off conda
+
+A project has `environment.yml` with `python=3.14`, `numpy`, `scipy`, `matplotlib`, `mpi4py` and one pure-Python package from PyPI that EESSI does not have. Give the commands that set the project up here, and say what you would commit.
+
+::: solution
+## Solution
+
+```bash
+cd ~/projects/analysis
+eval "$(eb-local dev --lock --envrc SciPy-bundle/2026.05-gfbf-2026.1 matplotlib/3.10.9-gfbf-2026.1 mpi4py/4.1.2-gompi-2026.1)"
+python -m venv --system-site-packages .venv
+.venv/bin/pip install the-pypi-package
+```
+
+Commit `eb-local.lock`, `.envrc` and a `requirements.txt` with the one PyPI package pinned. Do not commit `.venv`. `--system-site-packages` lets the virtual environment see NumPy, SciPy and mpi4py from the modules, so `pip` installs the one package and nothing else. `mpi4py` here is built against the Open MPI that the cluster uses, which is the reason to take it from a module and not from PyPI.
+:::
+::::
+
+::: keypoints
+- `eb-local` needs no cluster: with no Slurm it works in workstation mode, with nothing configured.
+- `eval "$(eb-local env)"` and `module load` replace creating and activating an environment; the software is already there, built for this CPU family.
+- `eb-local dev --lock` pins a project to exact modules, EESSI version and CPU target; `--locked` loads that set again and downloads nothing new.
+- A binary compiled in `dev` takes its loader and libraries from EESSI, so it runs on any distribution that mounts EESSI.
+- conda remains the better tool on macOS and Windows, and for packages that conda-forge has and EESSI lacks.
+:::
