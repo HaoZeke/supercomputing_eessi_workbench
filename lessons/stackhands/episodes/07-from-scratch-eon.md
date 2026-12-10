@@ -685,7 +685,44 @@ Add `--tmp-logdir` to the `eb` command so the session log lands on shared storag
 
 The check rule starts a fresh shell, loads the module the way a user would, and runs `eonclient --features`. Two things must hold: the executable on `PATH` resolves inside the new prefix, not to some other `eonclient` already installed, and its output matches `expected_output` exactly. `eonclient --version` would be the obvious choice, but it prints the date eOn was compiled, so no fixed `expected_output` matches the next build. The feature list is fixed by the recipe, and it is what tells the core build from the metatomic one.
 
-SMOKE_OUTPUT
+When the check passes, the rule writes what the command printed to `.work/<identity>/verified.txt`:
+
+```bash
+cat .work/<identity>/verified.txt
+```
+
+```output
+Compile-time features:
+  GPRD: disabled
+  GP Surrogate: disabled
+  CatLearn: disabled
+  VASP: disabled
+  Water: disabled
+  AMS: disabled
+  XTB: disabled
+  LAMMPS: enabled
+  ASE Potentials: disabled
+  MPI: disabled
+  Fortran: enabled
+  CuH2: enabled
+  ASE-ORCA: disabled
+  ASE-NWChem: disabled
+  Metatomic: disabled
+  Serve Mode: enabled
+  RGPOT direct in-process (NWChemPot/CPMDPot dlopen): enabled
+  Embedded Python: disabled
+  rgmin minimizers: disabled
+  rgsaddle band and min-mode: disabled
+  rgsaddle band exp metric and ODE12r: disabled
+  rginstanton fixed-energy LI-NEB: enabled
+  LI-NEB phase-resolved counts: enabled
+  LI-NEB rate orbit output: enabled
+  LI-NEB measured turning point: enabled
+  LI-NEB image Hessians and rate counts: enabled
+  LI-NEB GP-assisted search: disabled
+```
+
+Metatomic is disabled and the LI-NEB solver is enabled, as the core variant's recipe asks. `eonclient` colours this list even when it is not writing to a terminal, so the `expected_output` in `examples/eon/core.yaml` carries the colour escapes too.
 
 A job that runs eOn on a node of another CPU type needs the stack for that CPU. `eessi-arch-guard` reloads EESSI for the node the job landed on when the inherited environment was loaded for a different one. The workflow's jobs call it before they check the target. In your own job scripts, keep the exit status:
 
