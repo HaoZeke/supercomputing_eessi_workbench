@@ -24,15 +24,16 @@ Everything below was run on a production cluster on 10 December 2026. Paths, use
 ## Step 1: is it already there?
 
 ```bash
-module load EESSI/2026.06
-module avail GROMACS PLUMED
+module load YOUR_SITE_STACK    # EESSI 2026.06 plus the site's own layer on top of it
+module -t avail GROMACS PLUMED
 ```
 
 ```output
-GROMACS/2026.4-foss-2026.1    PLUMED/2.10.0-foss-2026.1
+GROMACS/2026.4-foss-2026.1
+PLUMED/2.10.0-foss-2026.1
 ```
 
-Both exist, and they share a toolchain. Does this GROMACS already talk to PLUMED? PLUMED's own patch list answers for the patch route:
+Both exist, and they share a toolchain. On this cluster PLUMED comes from EESSI itself and GROMACS from the site's layer, built with EESSI-extend; `module load EESSI/2026.06` alone shows only the first. That split does not change anything below, because a project build can depend on both. Does this GROMACS already talk to PLUMED? PLUMED's own patch list answers for the patch route:
 
 ```bash
 module load PLUMED/2.10.0-foss-2026.1
@@ -83,9 +84,9 @@ Then make the edit. The whole difference:
  ]
 ```
 
-The HDF5 line goes because this variant does not write H5MD trajectories; keep it if yours should.
+The variant swaps the HDF5 line for PLUMED to keep the diff to one dependency. GROMACS uses HDF5 for H5MD trajectories; add the PLUMED line beside it instead if you need those.
 
-The version suffix gives the module its own name, so it sits beside the stock GROMACS and never shadows it. The recipe and its three patches are now in one directory, which is all the robot needs.
+The version suffix gives the module its own name, so it sits beside the stock GROMACS and never shadows it. The recipe and its four patch files are now in one directory, which is all the robot needs.
 
 This step is the same with or without stackhands. Writing the recipe is the judgement; no tool does it for you.
 
