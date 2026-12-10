@@ -565,6 +565,34 @@ source = "patches/eOn-3.7.1_expand-subprojects.patch"
 
 A first attempt put the same steps into `preconfigopts` as one long shell line. `eb-stack package plan` refused it: a staged shell pipeline in a recipe is the kind of thing EasyBuild maintainers send back, and the check says to use a patch or an easyblock instead. Current `eb-stack` also names the steps of a conda build script that the generated recipe leaves out, so the gap shows up in the plan rather than in a failed job.
 
+The third run got further, into `rgpot`, which builds a small Rust library with Cargo during configure:
+
+```output
+rgpot| error: failed to get `linkcell` as a dependency of package `rgpot_fastnlist v0.1.0`
+rgpot| Caused by:
+rgpot| failed to download from `https://index.crates.io/config.json`
+rgpot| Caused by:
+rgpot| [77] Problem with the SSL CA cert (path? access rights?)
+       (error adding trust anchors from file: /etc/ssl/certs/ca-certificates.crt)
+```
+
+The node can reach the network, so the failure is the certificate path. EESSI's own `cargo` and `curl` look for the certificate bundle where the EESSI compatibility layer keeps it, `/etc/ssl/certs/ca-certificates.crt`. Red Hat-family systems keep it at `/etc/pki/tls/certs/ca-bundle.crt`, so any build that downloads crates fails on them. `eb-local dev` already pointed `SSL_CERT_FILE` and `CARGO_HTTP_CAINFO` at the host's bundle; builds now do the same. With an older `eb-local`, export them in the job script:
+
+```bash
+export SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt
+export CARGO_HTTP_CAINFO=$SSL_CERT_FILE
+```
+
+The prefix did not change, so this run rebuilt only eOn: the four dependencies were already installed in it.
+
+::: callout
+
+### Downloads during a build
+
+conda-forge's eOn build fetches Rust crates while it builds, and so does this recipe. A site that builds without network access lists the crates as sources instead, which is how EasyBuild's Cargo easyblocks work, at the cost of a recipe several hundred lines longer.
+
+:::
+
 ::: spoiler
 
 ### By hand
