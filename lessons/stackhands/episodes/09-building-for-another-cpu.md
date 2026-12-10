@@ -14,6 +14,7 @@ exercises: 15
 - Say which CPU targets a given machine can build for, and why some are out of reach whatever the tool.
 - Read `eb-local doctor --cpu-target` and `--explain --cpu-target` before spending a job.
 - Check an installed tree for instructions its target does not have, with `eb-local audit-isa` and by hand.
+- Run a command as a CPU of another architecture under full emulation, and say when that is worth its cost.
 - Do the same build by hand, and list what the hand version leaves unchecked.
 :::
 
@@ -164,7 +165,7 @@ The same `doctor` on the same node for three more targets, last line only:
 | `x86_64/amd/zen3` | `kvm` route | possible, given QEMU |
 | `x86_64/intel/icelake` | `kvm` route | possible, given QEMU; the guest needs an Intel vendor string |
 | `x86_64/intel/sapphirerapids` | `kvm` route | not possible: Zen 4 has no AVX512-FP16 and no AMX |
-| `aarch64/neoverse_n1` | `tcg` route | possible, slowly, given the QEMU user-mode emulator |
+| `aarch64/neoverse_n1` | `tcg` route | possible, slowly, given the QEMU user-mode emulator ([below](#full-emulation-another-architecture)) |
 
 ## See what a build would do
 
@@ -305,6 +306,72 @@ All four have to name the target. What this leaves to you:
 
 :::
 
+## Full emulation: another architecture
+
+The two routes above present a CPU the hardware could be. The third presents one it is not: an Arm CPU on an x86-64 machine. Every instruction of the target is translated in software, so it needs no `/dev/kvm`, no kernel feature and no matching vendor. It needs two things: the QEMU user-mode emulator for the target (`qemu-aarch64`), and the EESSI compatibility layer for that architecture, which CernVM-FS already serves.
+
+When is this worth 16 to 28 times the compile time? When there is no Arm machine to log in to and the question is small: does this easyconfig configure on Arm, does the patch apply, does the test suite of a small package pass. It is the wrong tool for GROMACS.
+
+The helper runs one command as the target. On an Intel laptop, as an Arm Neoverse N1:
+
+```bash
+eb-local __vm-run --mode tcg --cpu-target aarch64/neoverse_n1 --allow-archspec-mismatch -- \
+    bash -c 'uname -m; grep -m1 "CPU part" /proc/cpuinfo;
+             gcc -mcpu=native -Q --help=target | grep -m1 -- "-mcpu=";
+             gcc -O2 -mcpu=native hello.c -o hello && ./hello && file hello'
+```
+
+```output
+eb-local: vm-run: warning: archspec reads 'aarch64', aarch64/neoverse_n1 needs 'neoverse_n1'; accepted by --allow-archspec-mismatch
+eb-local: vm-run: aarch64/neoverse_n1 presented: vendor=0x41 archdetect=aarch64/neoverse_n1 archspec=aarch64 gcc=neoverse-n1
+aarch64
+CPU part	: 0xd0c
+  -mcpu=                      		neoverse-n1+crc+crypto
+hello from 14.3.1 20260604
+hello: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
+```
+
+The laptop compiled an Arm binary with the Arm GCC from the EESSI compatibility layer and ran it. The whole command took 23 seconds, most of it the checks in the second line; the compile alone took 4.9 seconds against 0.19 seconds natively, a factor of 26.
+
+Read the first line too. Without `--allow-archspec-mismatch` the helper refuses:
+
+```output
+eb-local: vm-run: refused: archspec reads 'aarch64', aarch64/neoverse_n1 needs 'neoverse_n1'
+```
+
+QEMU's user mode writes a `/proc/cpuinfo` that EESSI and GCC read as Neoverse N1 and archspec does not, because one feature flag archspec requires is missing from it. The option accepts that for a command which does not use archspec's answer. An easyblock that asks archspec would see a generic Arm CPU, so read the easyblock before trusting a whole build made this way.
+
+A full build is the same route through the front door:
+
+```bash
+eb-local --project /project/mygroup/eb-overlay --cpu-target aarch64/neoverse_n1 --mask tcg \
+    --mask-allow-archspec-mismatch bzip2-1.0.8-GCCcore-15.2.0.eb
+```
+
+The eb-local documentation measures whole bzip2 builds this way at 191 to 283 seconds, against 66 to 71 seconds in a KVM guest.
+
+Two more findings from writing this section went into the same pull request. The helper looked for `qemu-aarch64` only, and Arch Linux, Debian and Fedora package the static build as `qemu-aarch64-static`; until a release carries the fix, a symlink under the plain name in a directory named by `EB_LOCAL_QEMU_DIR` does it. And `doctor` judged this route by `qemu-system-aarch64`, a program the route never starts.
+
+Limits specific to emulation:
+
+- QEMU's emulator has no AVX-512, so x86-64 targets from Skylake-AVX512 and Zen 4 onward cannot be emulated at all. Emulation is for crossing architectures, not for reaching a newer x86-64 CPU.
+- Timing-sensitive tests and anything that measures performance mean nothing here.
+- MPI tests start several emulated processes at once and take long enough to hit test timeouts.
+
+::: spoiler
+
+### By hand
+
+```bash
+export QEMU_CPU=neoverse-n1
+compat=/cvmfs/software.eessi.io/versions/2026.06/compat/linux/aarch64
+PATH=$compat/bin:$compat/usr/bin:$PATH qemu-aarch64 $compat/bin/bash
+```
+
+This works where the kernel has a `binfmt_misc` entry for Arm binaries, which the distribution's `qemu-user-static` package registers; otherwise every program the shell starts needs `qemu-aarch64` in front of it, and no build survives that. Inside that shell, `uname -m` and the detector checks from the previous By hand block apply unchanged. What `eb-local` adds is the `binfmt_misc` registration in a private namespace where the system has none, the detector checks before the command, and the build record after it.
+
+:::
+
 ## Where this does not work
 
 Say these out loud before anybody plans around the feature:
@@ -327,6 +394,7 @@ Measured for this lesson on a production cluster, unless a row says otherwise:
 | A compile under the `cpuid` route | none measurable (eb-local documentation) |
 | A compile under the `kvm` route | 1.45 to 2.3 times native (eb-local documentation, Zen 5 workstation) |
 | A compile under the `tcg` route | 16 to 28 times native (eb-local documentation) |
+| One compile of a C file as an Arm Neoverse N1 on an Intel laptop | 4.9 s against 0.19 s native, a factor of 26; 23 s for the whole command with its checks |
 | Finding out that neither route runs on these compute nodes | two commands; the compute-node job ran 53 seconds |
 
 The last row is the one this episode was worth writing for. The alternative way to learn it is a queued build that fails at its first step.
