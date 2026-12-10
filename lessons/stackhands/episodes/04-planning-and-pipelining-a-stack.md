@@ -92,8 +92,10 @@ In a pipeline `--quota-cmd` replaces `--quota-json` with the site's own quota co
 The decision is one subtraction, and you can make it in a job prolog:
 
 ```bash
-used=$(lfs quota -q -u "$USER" /scratch | awk '{print $6}')      # or mmlsquota, per file system
-soft=$(lfs quota -q -u "$USER" /scratch | awk '{print $7}')
+# inodes in use and the soft limit, parsed from your file system's quota
+# command (lfs quota, mmlsquota, quota -s); the columns differ per system
+used=600000
+soft=1000000
 [ $(( soft - used - 100000 )) -ge 351000 ] || exit 78
 ```
 
