@@ -19,6 +19,7 @@ episodes:
 - 06-sharing-and-relocating-closures.md
 - 07-from-scratch-eon.md
 - 08-user-request-gromacs-plumed.md
+- 09-building-for-another-cpu.md
 learners:
 - setup.md
 - reference.md
