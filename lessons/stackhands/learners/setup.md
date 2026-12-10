@@ -26,7 +26,7 @@ eb-local --version
 
 ```output
 eb-local-3.8.1-x86_64-linux-musl: OK
-eb-local 3.8.1 (x86_64-linux-musl, safe, zig 0.17.1)
+eb-local 3.8.1 (x86_64-linux-musl, safe, zig 0.17.1, 6991085)
 ```
 
 The [easybuild-workflow-template](https://github.com/stackhands/easybuild-workflow-template) repository has `scripts/batteries.sh`, which does this for all six command-line tools at pinned versions with the checksums committed in the script. [From scratch](../episodes/07-from-scratch-eon.md) uses it.
