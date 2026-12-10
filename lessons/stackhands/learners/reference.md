@@ -9,12 +9,131 @@ title: "Reference"
 | `eb-local` | Deterministic user/project overlays and signed relocatable closures over EESSI | `eb-local --project DIR recipe.eb --robot` / `eb-local closure promote\|export\|import` | <https://stackhands.github.io/eb-local/> |
 | `eessi-arch-guard` | Heterogeneous Slurm CPU/GPU EESSI target reload (3.5 ms / 0.17 ms; exit 78 with `--strict`) | `eessi-arch-guard --shell --strict` (see [status-checked reload](../episodes/03-guarding-heterogeneous-jobs.md)) / `eessi-arch-guard --check-submit --partition NAME` | <https://stackhands.github.io/eessi-arch-guard/> |
 | `eb-stack` | Dependency solving, wave sharding, scratch inode admission, RFC 9162 ledger proofs | `eb-stack stack shard --build-list FILE --easyconfigs DIR --inode-quota N --out-dir shards` / `eb-stack stack admit` / `eb-stack ledger prove` | <https://eb-stack.rgoswami.me/> |
-| `eb-pipeline` | Declarative site runner, JUnit summaries, closure publication, attestations | `eb-pipeline run --site site.toml --list FILE --target T --build-type B` / `eb-pipeline closure publish` | <https://stackhands.github.io/eb-pipeline/> |
+| `eb-pipeline` | Declarative site runner, run results that the bundled `eb-junit` turns into JUnit, closure publication, attestations | `eb-pipeline run --site site.toml --list FILE --target T --build-type B` / `eb-pipeline closure publish` | <https://stackhands.github.io/eb-pipeline/> |
 | `easybuild-workflow-template` | Content-addressed single-recipe build, smoke test and optional closure export | `pixi run snakemake --profile profiles/slurm --configfile config.local.yaml --dry-run` | <https://stackhands.github.io/easybuild-workflow-template/> |
 | `eb-staged-rebuild` | Parallel staging + atomic `renameat2(RENAME_EXCHANGE)` live swap | `eb-staged-rebuild run --software DIR --modules DIR -- RECIPE.eb` | <https://stackhands.github.io/eb-staged-rebuild/> |
 | `eb-keep-logs` | Capture failed `/tmp/eb-*` logs + bounded log-tree rotation | `eb-keep-logs failed STATUS NAME LOGDIR` / `eb-keep-logs rotate ROOT --compress-after DAYS` | <https://stackhands.github.io/eb-keep-logs/> |
 | `rfc9162` | Append-only RFC 9162 Merkle trees, C2SP `tlog-tiles`, Ed25519 checkpoints | `rfc9162-sidecar prove` / `verify-proof` | <https://stackhands.github.io/rfc9162/> |
 | `zig-common` | Shared Zig syscalls, checked atomic I/O, and subprocess primitives | Library dependency for Zig tools | <https://stackhands.github.io/zig-common/> |
+
+## Every command, and the episode it belongs to
+
+Each tool does more than one lesson can run. This table lists every command of every tool, read from the tools' source, with the episode that runs it. Where the lesson does not run a command, the episode named is the one whose problem it extends, and the tool's own reference has the details. "Runs" means the episode shows the command with its output.
+
+### `eb-local` ([reference](https://stackhands.github.io/eb-local/))
+
+| Command | What it does | Episode |
+| --- | --- | --- |
+| `eb-local RECIPE.eb` | Build and install with EasyBuild on top of EESSI, in a Slurm job or in local storage on a machine without Slurm | runs: [2](../episodes/02-user-builds-with-eb-local.md), [7](../episodes/07-from-scratch-eon.md), [8](../episodes/08-user-request-gromacs-plumed.md) |
+| `eb-local --explain RECIPE.eb` | Print the build as shell lines and run nothing | runs: [2](../episodes/02-user-builds-with-eb-local.md), [8](../episodes/08-user-request-gromacs-plumed.md), [9](../episodes/09-building-for-another-cpu.md) |
+| `eb-local --cpu-target T --mask R RECIPE.eb` | Build for another CPU by a CPUID mask, a KVM guest or emulation, then audit the result | runs: [9](../episodes/09-building-for-another-cpu.md) |
+| `eb-local audit-isa DIR --target T` | Report instructions in an installed tree that the target CPU lacks | runs: [9](../episodes/09-building-for-another-cpu.md) |
+| `eb-local --variant perf|debug RECIPE.eb` | Build the same easyconfig with frame pointers and symbols, or unoptimised, as a `-perf` or `-debug` module | extends [2](../episodes/02-user-builds-with-eb-local.md) |
+| `--project DIR`, `--profile NAME`, `--config FILE`, `--workstation` | Choose the install tree, a named profile, a site file, or local storage | runs (`--project`): [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [8](../episodes/08-user-request-gromacs-plumed.md) |
+| `eb-local eb [eb options]` | Load EESSI-extend and run `eb` itself, with the configured prefix and no Slurm job | extends [2](../episodes/02-user-builds-with-eb-local.md) |
+| `eb-local env` | Print the shell lines that load EESSI and your modules, for a job script | runs: [8](../episodes/08-user-request-gromacs-plumed.md) |
+| `eb-local dev [MODULE...]` | Print environment lines plus a build environment for compiling by hand against the stack | runs: [7](../episodes/07-from-scratch-eon.md) |
+| `eb-local leave` | Print the lines that undo `dev --replace` | extends [7](../episodes/07-from-scratch-eon.md) |
+| `eb-local rpath-wrappers` | Write compiler wrappers that add run paths, and print the `PATH` lines | extends [7](../episodes/07-from-scratch-eon.md) |
+| `eb-local check` | Audit a binary or module for its loader, run paths and libraries | extends [6](../episodes/06-sharing-and-relocating-closures.md) |
+| `eb-local doctor [--cpu-target T]` | Report what would stop a build here | runs: [2](../episodes/02-user-builds-with-eb-local.md), [9](../episodes/09-building-for-another-cpu.md) |
+| `eb-local config --check / --env / --get KEY` | Print each setting and where it came from | runs: [2](../episodes/02-user-builds-with-eb-local.md) |
+| `eb-local profiles` | List the profiles the site file defines | extends [2](../episodes/02-user-builds-with-eb-local.md) |
+| `eb-local list [--missing]` | Show your modules per CPU target, and which targets lack one | extends [3](../episodes/03-guarding-heterogeneous-jobs.md) |
+| `eb-local submit` | One batch job per configured node type (deprecated; the lesson writes the job script instead) | extends [2](../episodes/02-user-builds-with-eb-local.md) |
+| `eb-local clean` | Remove old logs, sources and workspaces | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-local uninstall / restore` | Move an install to a trash directory and back | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-local lmod-cache` | Write or refresh the Lmod spider cache of an install tree | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-local modulerc` | Write a `.modulerc.lua` with defaults, aliases and hidden modules | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-local overlay materialize|bump|plan` | Apply a recipe overlay; `bump` and `plan` call `eb-stack` | extends [7](../episodes/07-from-scratch-eon.md) |
+| `eb-local site list|show|install|check` | Print or install a site file from a template | runs: [7](../episodes/07-from-scratch-eon.md) |
+| `eb-local mirror plan|sync|missing|exec` | Copy the part of EESSI a build needs, and run with that copy where CernVM-FS is absent | extends [6](../episodes/06-sharing-and-relocating-closures.md) |
+| `eb-local closure plan|have|export|verify|import|promote|list|exec` | Pack modules and their software into a signed archive and bring it up elsewhere | runs: [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [7](../episodes/07-from-scratch-eon.md) |
+| `eb-local closure sign / view` | Sign an existing archive; show what one contains | extends [6](../episodes/06-sharing-and-relocating-closures.md) |
+
+### `eessi-arch-guard` ([reference](https://stackhands.github.io/eessi-arch-guard/))
+
+| Command | What it does | Episode |
+| --- | --- | --- |
+| `eessi-arch-guard`, as the Slurm `TaskProlog` | Compare the loaded EESSI target with the node's and print the lines that correct it | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
+| `eessi-arch-guard --shell --strict` | The same as `export` and `unset` lines for a batch script; `--strict` exits 78 on a failed decision | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md), [7](../episodes/07-from-scratch-eon.md) |
+| `eessi-arch-guard --dry-run --json` | Show the decision without changing anything | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
+| `eessi-arch-guard --check-submit --target T` | Before `sbatch`: check the loaded modules against the target the job will get | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
+| `--chain PATH`, `--timeout SEC`, `--syslog TARGET` | Run an existing prolog first; bound the decision; send decisions to syslog | extends [3](../episodes/03-guarding-heterogeneous-jobs.md) |
+| `eessi-arch-guard --check-mount` | Check the CernVM-FS mount and the order of `MODULEPATH` | extends [3](../episodes/03-guarding-heterogeneous-jobs.md) |
+| `eessi-arch-guard --check-revision --stat FILE` | Read the CernVM-FS client revision and compare it with a minimum | extends [3](../episodes/03-guarding-heterogeneous-jobs.md) |
+
+### `eb-stack` ([reference](https://eb-stack.rgoswami.me/))
+
+| Command | What it does | Episode |
+| --- | --- | --- |
+| `eb-stack package plan / bump` | Solve a package from an upstream recipe into easyconfigs; retarget an easyconfig to a toolchain or version | runs: [7](../episodes/07-from-scratch-eon.md) |
+| `eb-stack package inspect / latest` | Parse an upstream recipe into a manifest; report the newest upstream release | extends [7](../episodes/07-from-scratch-eon.md) |
+| `eb-stack recipe check` | Validate metadata, checksums, easyblock and dependencies of an easyconfig | runs: [7](../episodes/07-from-scratch-eon.md) |
+| `eb-stack recipe lint / format` | Style and review findings; wrap long lines | extends [7](../episodes/07-from-scratch-eon.md) |
+| `eb-stack recipe easyblock / templates / hierarchy` | Print the easyblock, template constants or toolchain hierarchy a recipe resolves to | extends [7](../episodes/07-from-scratch-eon.md) |
+| `eb-stack stack order` | Order the builds for a set of roots, less what is installed | runs: [6](../episodes/06-sharing-and-relocating-closures.md), [7](../episodes/07-from-scratch-eon.md) |
+| `eb-stack stack shard` | Split a build list into shards under an inode cap | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack stack admit` | Admit or refuse one job under the scratch inode quota (exit 78 on refusal) | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack stack solve / sbom / easystack` | Solve a stack into a lock; write CycloneDX or an easystack from it | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack stack gap / buildenv / provided / shadow` | What a site layer lacks, duplicates or shadows relative to its base | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack stack capacity / footprints / oom` | Read scheduler capacity; record inode footprints; plan around memory limits | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack stack batch / sections / from-commit / generation / arch / files / cuda-cc / known-failures / bot-classify` | Checks and plans for pull requests to a software layer | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack ledger prove` | Export a standalone inclusion proof for one record | runs: [2](../episodes/02-user-builds-with-eb-local.md), [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack ledger append / head / find / show / verify / tiles` | Write to and read the signed ledger | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-stack ledger backfill / anchor / verify-anchors / project / ingest-bot / move` | Ledger maintenance and imports | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-stack target list / doctor` | Resolve build targets from layered files and probe one | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack campaign run / status / finding claim / finding resolve` | Run a persisted build campaign and track its findings | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack rebuild-set / component-reach / easyblock-reach / pr-overlap` | What must rebuild after a change, and what a component or advisory reaches | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-stack repro summary` | Scoreboard over reproduction cases | extends [7](../episodes/07-from-scratch-eon.md) |
+| `eb-stack mcp` | Serve the same operations to an agent over the Model Context Protocol | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+
+### `eb-pipeline` ([reference](https://stackhands.github.io/eb-pipeline/))
+
+| Command | What it does | Episode |
+| --- | --- | --- |
+| `eb-pipeline check / plan / run / verify` | Validate the site file, compute the phases, execute them, and check the recorded inputs against the ledger | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-pipeline closure publish / verify` | Export, sign and record a closure; check one | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md), [6](../episodes/06-sharing-and-relocating-closures.md) |
+| `eb-junit` | Companion program: JUnit XML from result files | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-pipeline init / schema / explain / targets` | Start a site file from a template and inspect how it resolves | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-pipeline status / metrics` | The last runs from `summary.json`; Prometheus text from a result | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-pipeline watch` | Rebuild installs that a new EESSI version affects | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-pipeline audit` | Rebuild lists from findings or from an advisory | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+
+### `eb-staged-rebuild` ([reference](https://stackhands.github.io/eb-staged-rebuild/))
+
+| Command | What it does | Episode |
+| --- | --- | --- |
+| `eb-staged-rebuild probe` | Report the sandbox, directory exchange and EasyBuild support of this machine and file system | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-staged-rebuild run` | Build into a new generation and swap it in for the live directory | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-staged-rebuild rollback` | Swap the previous generation back | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md), [7](../episodes/07-from-scratch-eon.md) |
+| `eb-staged-rebuild resume / gc` | Continue a crashed run; remove expired generations | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-staged-rebuild status / list / verify` | Print run journals; list installs and generations; check a built stage | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-staged-rebuild retire` | Move a module file out of the tree, with a reason and a ledger record | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-staged-rebuild resolve` | Name the install root a module file points at | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+
+### `eb-keep-logs` ([reference](https://stackhands.github.io/eb-keep-logs/))
+
+| Command | What it does | Episode |
+| --- | --- | --- |
+| `eb-keep-logs failed` | After a failed `eb`: keep the session log and the failing command's output | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md), [7](../episodes/07-from-scratch-eon.md) |
+| `eb-keep-logs rotate` | Compress old run directories and remove older ones | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-keep-logs why` | Say why the builds of a run failed, with the log line that shows it | runs: [7](../episodes/07-from-scratch-eon.md) |
+| `eb-keep-logs history / failures` | Outcomes of one package run by run; failed builds across runs | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-keep-logs pending` | What an `eb` dry run still has to build | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-keep-logs loads / runs / used / usage` | Who loaded a module or ran a program, from Lmod and XALT records; installed software against use | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-keep-logs lifecycle` | Plan keep, warn, forbid and remove from a usage report and a policy | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-keep-logs test-bundle / test-compare` | Evidence bundles for a flaky test, and their differences | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+
+### `rfc9162-sidecar` ([reference](https://stackhands.github.io/rfc9162/))
+
+| Command | What it does | Episode |
+| --- | --- | --- |
+| `rfc9162-sidecar init / sync / snapshot` | Create the log beside a directory, record its changes, sign a checkpoint | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `rfc9162-sidecar prove / verify-proof` | Export an inclusion proof for one path and check it offline | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `rfc9162-sidecar verify` | Check the stored checkpoint, and one path's inclusion | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `rfc9162-sidecar history / tree / diff / blob` | Changes to one path; the tree at a size; changes between two sizes; a stored file's bytes | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `rfc9162-sidecar include` | Record another log's checkpoint in this one | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 
 ## Glossary
 

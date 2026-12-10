@@ -1,0 +1,343 @@
+---
+title: "A user request: GROMACS with PLUMED"
+teaching: 30
+exercises: 20
+---
+
+::: questions
+- A user asks for a variant of a package the stack already has. What do you run, in what order?
+- How do you know the result is what was asked for, and hand it over?
+:::
+
+::: objectives
+- Derive a variant easyconfig from the recipe of an installed module.
+- Build it into a project prefix with `eb-local` in one job, and read the four lines that say what happened.
+- Check the result the way it will be used, and without any stackhands tool on `PATH`.
+- Pack the build, verify it, and import it somewhere else.
+- Do each step by hand, and count what the hand version leaves to you.
+:::
+
+The eOn episode followed a package nobody had packaged. This one is the common case at a service desk. The stack has GROMACS 2026.4 and PLUMED 2.10.0 as separate modules. Somebody wants GROMACS that can run PLUMED. Under a "two versions per package" policy a variant with a plugin counts as its own package, so it is not going into the central stack this week. They have a project directory.
+
+Everything below was run on a production cluster on 10 December 2026. Paths, user names and job numbers are replaced; outputs are otherwise as printed.
+
+## Step 1: is it already there?
+
+```bash
+module load YOUR_SITE_STACK    # EESSI 2026.06 plus the site's own layer on top of it
+module -t avail GROMACS PLUMED
+```
+
+```output
+GROMACS/2026.4-foss-2026.1
+PLUMED/2.10.0-foss-2026.1
+```
+
+Both exist, and they share a toolchain. On this cluster PLUMED comes from EESSI itself and GROMACS from the site's layer, built with EESSI-extend; `module load EESSI/2026.06` alone shows only the first. That split does not change anything below, because a project build can depend on both. Does this GROMACS already talk to PLUMED? PLUMED's own patch list answers for the patch route:
+
+```bash
+module load PLUMED/2.10.0-foss-2026.1
+plumed-patch -l
+```
+
+```output
+PLUMED patching tool
+
+Available MD engines:
+  gromacs-2022.5
+  gromacs-2023.5
+  gromacs-2024.3
+  gromacs-2025.0
+  namd-2.12
+  ...
+```
+
+PLUMED 2.10 has no patch for GROMACS 2026. It does not need one: since 2025 GROMACS carries its own PLUMED interface and loads the PLUMED kernel at run time. EasyBuild's GROMACS easyblock switches it on with `plumed = 'native'`, and upstream has a recipe that does so for 2025.2 (`GROMACS-2025.2-foss-2025a-PLUMED-2.9.4-native.eb`). So the job is a four-line variant of a recipe the site already trusts.
+
+## Step 2: write the variant
+
+Every installed module keeps the recipe it was built from, under `easybuild/` in its install directory. Start from that, not from a search result:
+
+```bash
+src=$EBROOTGROMACS/easybuild
+mkdir gmx-plumed && cd gmx-plumed
+cp "$src"/*.patch .
+cp "$src"/GROMACS-2026.4-foss-2026.1.eb GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb
+```
+
+Then make the edit. The whole difference:
+
+```diff
+ name = 'GROMACS'
+ version = '2026.4'
++local_plumedver = '2.10.0'
++plumed = 'native'
++versionsuffix = f'-PLUMED-{local_plumedver}-{plumed}'
+
+ dependencies = [
+     ('Python', '3.14.2'),
+     ('SciPy-bundle', '2026.05'),
+     ('networkx', '3.6.1'),
+     ('mpi4py', '4.1.2'),
+-    ('HDF5', '2.1.1'),
++    ('PLUMED', local_plumedver),
+ ]
+```
+
+The variant swaps the HDF5 line for PLUMED to keep the diff to one dependency. GROMACS uses HDF5 for H5MD trajectories; add the PLUMED line beside it instead if you need those.
+
+The version suffix gives the module its own name, so it sits beside the stock GROMACS and never shadows it. The recipe and its four patch files are now in one directory, which is all the robot needs.
+
+This step is the same with or without stackhands. Writing the recipe is the judgement; no tool does it for you.
+
+## Step 3: ask what a build would do
+
+```bash
+eb-local --project /project/mygroup/eb-overlay \
+    --explain GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb --robot="$PWD"
+```
+
+```output
+# eb-local --explain: the script a build runs, with its environment and arguments. Nothing was created or run.
+# Installs as a project install into /project/mygroup/eb-overlay (prefix from option --project).
+# Checks first: a Slurm job (there is none here, so a build would stop now),
+#   for example: salloc -p cpu -n 16 -t 02:00:00
+#   then its own node-local xfs mount under /scratch-node,
+#   and a prefix, sources and logs that are not on shared or node-local scratch.
+...
+```
+
+Nothing ran. [The eb-local episode](02-user-builds-with-eb-local.md) walks through the 200 lines that follow. Here the point is the habit: `--explain` took 7 ms here and tells you where the software will go before a node-hour is spent.
+
+## Step 4: build in a job
+
+GROMACS builds four times (MPI and thread-MPI, single and double precision) and runs its tests each time, so give it a whole node. Ask for tasks, not CPUs per task; the next section shows what happens otherwise:
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=gmx-plumed-build
+#SBATCH --partition=YOUR_PARTITION
+#SBATCH --constraint=YOUR_LOCAL_DISK_FEATURE
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=128
+#SBATCH --cpus-per-task=1
+#SBATCH --time=02:30:00
+#SBATCH --output=build-%j.out
+set -euo pipefail
+module purge
+
+eb-local --project /project/mygroup/eb-overlay \
+    GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb --robot="$PWD"
+```
+
+The job script has one command in it. The start of the log:
+
+```output
+eb-local: what this runs: eb-local --project /project/mygroup/eb-overlay --explain GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb --robot=/home/you/gmx-plumed
+eb-local: installing into /project/mygroup/eb-overlay (project)
+eb-local: target x86_64/amd/zen2, build space /scratch-node/you.1234567/eb-local.ytVzBwcf
+== Temporary log file in case of crash /project/mygroup/eb-overlay/.eb-local/logs/easybuild-6rg8m0al.log
+== resolving dependencies ...
+== building and installing GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native...
+  >> installation prefix: /project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+== fetching files and verifying checksums...
+  >> download succeeded: https://ftp.gromacs.org/pub/gromacs/gromacs-2026.4.tar.gz
+```
+
+The robot found PLUMED, Python and the toolchain in the stack and built only GROMACS. The build tree is on the node's own disk; the crash log is under the project prefix, so a failed build leaves it where you can read it after the job is gone.
+
+## Step 4b: the first attempt failed, and why that is in this lesson
+
+The job script above is the second one. The first asked for `--ntasks-per-node=1 --cpus-per-task=128`, which reads like the right shape for a compile. It ran for 30 minutes and failed:
+
+```output
+== testing...
+ERROR: Shell command failed!
+    full command              ->  make check -j 16
+    exit code                 ->  2
+    output (stdout + stderr)  ->  /scratch-node/you.1234567/eb-local.ytVzBwcf/tmp/eb-yo4wipkh/run-shell-cmd-output/make-2bd3o4v2/out.txt
+== FAILED: Installation ended unsuccessfully: shell command 'make ...' failed in test step for GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb (took 30 mins 21 secs)
+== Results of the build can be found in the log file(s)
+/project/mygroup/eb-overlay/.eb-local/logs/easybuild-GROMACS-2026.4-20261210.135817.wIifr.log
+```
+
+Two paths are named. The command's output is under `/scratch-node`, the job's own disk, and was gone when the job ended. The EasyBuild log is under the project prefix and was still there after the job had ended. One `grep` in it:
+
+```bash
+grep -a -nE 'Error [0-9]|tests failed' \
+    /project/mygroup/eb-overlay/.eb-local/logs/easybuild-GROMACS-2026.4-20261210.135817.wIifr.log
+```
+
+```output
+8137:100% tests passed, 0 tests failed out of 106
+14403:make[3]: *** [python_packaging/gmxapi/test/CMakeFiles/gmxapi_pytest_mpi.dir/build.make:73: python_packaging/gmxapi/test/CMakeFiles/gmxapi_pytest_mpi] Error 1
+```
+
+The first of the four builds passed all 106 tests. The second, the MPI build, failed in the `gmxapi` Python tests, and the lines above line 14403 say why:
+
+```output
+There are not enough slots available in the system to satisfy the 4
+slots that were requested by the application:
+
+  /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/software/Python/3.14.2-GCCcore-15.2.0/bin/python
+```
+
+That test runs `mpiexec -n 4 python`. The job had one Slurm task with 128 CPUs, so Open MPI was given one slot and refused to start four processes. Nothing is wrong with GROMACS, PLUMED or the recipe. The job had the wrong shape: 128 tasks of one CPU give `make` the same 128 cores and give `mpiexec` its slots.
+
+Name the cause before submitting again. A second `sbatch` of the same script would have cost another 30 minutes of a whole node for the same error. And note which tool did what here: `eb-local` did not prevent this failure and could not have. What it did was put the log where it could still be read. By hand, `eb --tmp-logdir` on project storage does the same; with EasyBuild's default, the log would have been under `/tmp` on a node you can no longer log in to.
+
+The second job asked for `--ntasks-per-node=128 --cpus-per-task=1` and nothing else changed:
+
+```output
+== COMPLETED: Installation ended successfully (took 1 hour 15 mins 11 secs)
+== Results of the build can be found in the log file(s)
+/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native/easybuild/easybuild-GROMACS-2026.4-20261210.155417.log.bz2
+== Build succeeded for 1 out of 1 (total: 1 hour 15 mins 11 secs)
+== Summary:
+   * [SUCCESS] GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+
+eb-local: done. To use the modules in a new shell or job:
+  eval "$(eb-local --project /project/mygroup/eb-overlay env)"
+```
+
+One hour and fifteen minutes covers four builds of GROMACS (serial and MPI, each in mixed and double precision) and the test suite of each.
+
+::: spoiler
+
+### By hand
+
+The job script from [the eb-local episode](02-user-builds-with-eb-local.md), with this recipe on its last line. It is the same forty lines: clear the inherited variables, make a workspace on the node disk, export ten paths, set `EESSI_PROJECT_INSTALL`, load EESSI and EESSI-extend on the build node, check `EASYBUILD_INSTALLPATH`, run `eb`.
+
+For a build of this size two of those lines carry real weight. `EASYBUILD_BUILDPATH` on the node disk keeps GROMACS's object files, four builds' worth, off the parallel file system. And loading EESSI inside the job, on the node, is what makes the `zen2` in the install path true: load it on a login node of another CPU type and submit, and the binaries are compiled for one CPU and filed under another.
+
+:::
+
+## Step 5: check it the way it will be used
+
+The build job goes on to use the module the way a production job will: a fresh environment from `eb-local env`, a `module load`, and the two facts the request was about.
+
+```bash
+eb-local --project /project/mygroup/eb-overlay list
+eval "$(eb-local --project /project/mygroup/eb-overlay env)"
+module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+command -v gmx_mpi
+gmx_mpi --version 2>&1 | grep -E 'GROMACS version|Precision|MPI library|SIMD|Plumed'
+gmx_mpi mdrun -h 2>&1 | grep -A1 -- '-plumed'
+eb-local --project /project/mygroup/eb-overlay check "$(command -v gmx_mpi)"
+```
+
+```output
+/project/mygroup/eb-overlay: 1 module(s) for 1 CPU target(s)
+MODULE                                           zen2
+GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native  x
+/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native/bin/gmx_mpi
+GROMACS version:     2026.4-EasyBuild_5.4.2
+Precision:           mixed
+MPI library:         MPI
+SIMD instructions:   AVX2_256
+Plumed support:      enabled
+ -plumed [<.dat>]           (plumed.dat)     (Opt.)
+           Generic data file
+/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native/bin/gmx_mpi: x86_64
+  loader   /cvmfs/software.eessi.io/versions/2026.06/compat/linux/x86_64/lib64/ld-linux-x86-64.so.2
+eb-local check: no problems
+```
+
+`Plumed support: enabled` and the `-plumed` option answer the ticket. `AVX2_256` is the right instruction set for this node type. `check` read the binary's loader and each library it needs, seven of them, and found every one under EESSI or the project tree, with `LD_LIBRARY_PATH` unset.
+
+## Step 6: load it with nothing from this lesson on `PATH`
+
+A fair worry about any wrapper is what happens when it is gone. This job has no stackhands tool available and loads the build with EESSI-extend alone:
+
+```bash
+module purge
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
+export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
+module load EESSI-extend
+module avail 2>&1 | grep -oE '(GROMACS|PLUMED)/[^ ]+'
+module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+command -v gmx_mpi
+gmx_mpi --version 2>&1 | grep -E 'GROMACS version|MPI library|SIMD'
+echo "LD_LIBRARY_PATH has GROMACS: $(echo "${LD_LIBRARY_PATH-}" | grep -c GROMACS || true)"
+```
+
+```output
+PLUMED/2.10.0-foss-2026.1
+GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native/bin/gmx_mpi
+GROMACS version:     2026.4-EasyBuild_5.4.2
+MPI library:         MPI
+SIMD instructions:   AVX2_256
+LD_LIBRARY_PATH has GROMACS: 0
+```
+
+The job took 12 seconds. The tree is 849 files and 199 MB.
+
+The install is an ordinary EESSI-extend project tree. `eb-local` chose the variables and checked the result; it left nothing behind that needs it.
+
+## Step 7: hand it over
+
+The reply to the group is three lines for their job script and one fact:
+
+```bash
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
+export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
+module load EESSI-extend GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+```
+
+The fact: this build is for the `zen2` nodes. A job on another node type loads EESSI for that CPU and will not see this module, which is the safe outcome; [the guard episode](03-guarding-heterogeneous-jobs.md) covers the case where a job inherits the wrong environment and does see it.
+
+To give the same build to a group on another cluster, pack it. [The closure episode](06-sharing-and-relocating-closures.md) runs `closure plan` and `closure export` on this module: one module to bundle, six dependencies left to EESSI, a 52 MB signed archive in 5.5 seconds.
+
+## What the request cost
+
+| Job | Shape | Wall time | Core-hours |
+|---|---|---|---|
+| First build, failed in the test step | 1 task, 128 CPUs | 30 min 36 s | 65 |
+| Second build, four variants with tests | 128 tasks, 1 CPU each | 1 h 15 min 33 s | 161 |
+| Closure plan, export and verify; log and rebuild checks | 16 CPUs | 2 min 40 s | 0.7 |
+| Load with EESSI-extend alone | 16 CPUs | 12 s | 0.05 |
+
+The failed attempt is 29% of the total. It cost what it cost because the job shape was wrong, and it would have cost the same by hand. What the tool changed is the time from failure to cause: the EasyBuild log was in the project prefix after the job's disk had gone, and one `grep` named the failing test.
+
+:::: challenge
+## The same request for another CPU type
+
+The group also runs on a partition with a newer CPU, where `EESSI_SOFTWARE_SUBDIR` is `x86_64/amd/zen4`. What do you change in the build job, where does the second build go, and what does a job on either partition put in its script to load the right one?
+
+::: solution
+## Solution
+
+Change the partition line of the job script and nothing else. `eb-local` builds for the node it runs on, so the second install goes to `.../versions/2026.06/software/linux/x86_64/amd/zen4/software/GROMACS/...`, beside the first.
+
+A job on either partition uses the same three lines:
+
+```bash
+module purge
+eval "$(eb-local --project /project/mygroup/eb-overlay env)"
+module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+```
+
+`eb-local env` loads EESSI on the node the job runs on, so `MODULEPATH` gets the tree for that node's CPU. Without `eb-local`: `export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay` and `module load EESSI/2026.06 EESSI-extend/2026.06-easybuild`, also inside the job and after `module purge`.
+:::
+::::
+
+:::: challenge
+## The build fails in its tests
+
+Suppose one of GROMACS's test binaries fails on your cluster and the build stops. Which file do you open first, where is it, and what would you have had to do beforehand to have it without `eb-local`?
+
+::: solution
+## Solution
+
+The log named on the "Temporary log file in case of crash" line, under `<prefix>/.eb-local/logs/`. It is on project storage because `eb-local` sets `EASYBUILD_TMP_LOGDIR` there, so it outlives the job. By hand you would pass `--tmp-logdir` on project storage to `eb`. The failing test's own output is under `EASYBUILD_TMPDIR`, on the node disk; [the log episode](05-safe-rebuilds-logs-and-provenance.md) shows how to keep that too.
+:::
+::::
+
+::: keypoints
+- For a variant of an installed package, start from the recipe in the installed module's `easybuild/` directory; the edit is the judgement and no tool makes it for you.
+- `eb-local --explain`, then one command in a job script, builds into a project prefix under the EESSI version and CPU target of the build node.
+- The result is a plain EESSI-extend tree: it loads without any stackhands tool.
+- Each step has a manual equivalent. The tools are worth it when the same request comes in every week.
+:::
+

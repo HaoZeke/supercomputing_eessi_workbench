@@ -11,11 +11,13 @@ exercises: 15
 
 ::: objectives
 - Generate a sharded, inode-gated build plan with `eb-stack stack shard` and `eb-stack stack admit`.
-- Connect a declarative site file to `eb-pipeline` to produce machine-readable JUnit reports and provenance attestations.
+- Connect a declarative site file to `eb-pipeline` to produce machine-readable run results, JUnit reports through its companion `eb-junit`, and provenance attestations.
 - Run a reproducible Snakemake + Pixi single-recipe dry run with `easybuild-workflow-template`.
 :::
 
 ## Why monolithic `eb --easystack` runs hit operational walls
+
+This episode is for people who build a whole stack. If you install a handful of packages for users, `eb --robot` in one job is the right tool and [the eb-local episode](02-user-builds-with-eb-local.md) is all you need. If your stack is built and published by the EESSI bot onto CernVM-FS, the bot already shards by pull request and publishes by transaction; what follows is for a site tree on a shared POSIX file system with a quota.
 
 Compiling three packages interactively with `eb --robot` works smoothly. Building 150 packages for an annual cluster software stack exposes three structural limits in stock EasyBuild:
 
@@ -40,13 +42,13 @@ Compiling three packages interactively with `eb --robot` works smoothly. Buildin
 eb-stack stack shard \
   --build-list zen4.list \
   --easyconfigs /path/to/easyconfigs \
-  --installed-modules-dir /cvmfs/software.eessi.io/versions/2025.06/software/linux/x86_64/amd/zen4/modules/all \
+  --installed-modules-dir /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/modules/all \
   --shards 8 \
   --inode-quota 500000 \
   --inode-margin 100000 \
   --out-dir shards
 
-# Gate an individual build job against live scratch quota and active reservations (exits 0 or 78)
+# Gate an individual build job against live scratch quota and active reservations (0 admits, 78 refuses, 1 or 2 is an input or usage error)
 eb-stack stack admit \
   --quota-json quota.json \
   --footprint 351000 \
@@ -55,7 +57,53 @@ eb-stack stack admit \
   --live-jobs 4401,4402
 ```
 
-When shards' combined unpack footprints would exceed `--inode-quota` minus `--inode-margin`, `eb-stack stack shard` caps `max_concurrent_shards` in `plan.json` and `eb-stack stack admit` holds back new jobs (exiting `78`) until running builds finish and free scratch inodes, preventing quota blowouts without lowering parallelism on lightweight packages.
+`stack admit` is small enough to try with no build at all. Give it a quota and a footprint. Here the account has 1,000,000 inodes of which 600,000 are used, and a heavy build asks for 351,000:
+
+```bash
+echo '{"inodes_soft":1000000,"inodes_used":600000}' > quota.json
+eb-stack stack admit --quota-json quota.json --footprint 351000 --job 4411 --reservations res
+echo "rc=$?"
+```
+
+```output
+{"admitted":false,"available":400000,"footprint":351000,"headroom":-51000,"job":"4411","margin":100000,"refusal":"51000 inodes short: 400000 available, 0 reserved, footprint 351000, margin 100000","reservation":null,"reserved":0,"soft":1000000,"used":600000, ...}
+rc=78
+```
+
+400,000 are free, the job needs 351,000, and the default margin keeps 100,000 back, so it is 51,000 short and is refused with exit 78. Nothing was reserved. A light build under the same quota goes through, and leaves a reservation file that the next call counts:
+
+```bash
+eb-stack stack admit --quota-json quota.json --footprint 20000 --job 4413 --reservations res
+echo "rc=$?"; ls res
+```
+
+```output
+{"admitted":true,"available":400000,"footprint":20000,"headroom":280000,"job":"4413","margin":100000,"refusal":null,"reservation":"res/4413.json", ...}
+rc=0
+4413.json
+```
+
+In a pipeline `--quota-cmd` replaces `--quota-json` with the site's own quota command, and `--lock` makes the observation and the reservation one step, so two jobs starting together cannot both take the last headroom. When shards' combined footprints would exceed `--inode-quota` minus `--inode-margin`, `eb-stack stack shard` caps `max_concurrent_shards` in `plan.json`; `admit` is the check each job makes when it actually starts.
+
+::: spoiler
+
+### By hand
+
+The decision is one subtraction, and you can make it in a job prolog:
+
+```bash
+# inodes in use and the soft limit, parsed from your file system's quota
+# command (lfs quota, mmlsquota, quota -s); the columns differ per system
+used=600000
+soft=1000000
+[ $(( soft - used - 100000 )) -ge 351000 ] || exit 78
+```
+
+What that leaves open is everything concurrent. Twelve jobs that start in the same minute all read the same `used`, all pass, and together overrun the quota: the number each one needs to subtract is what the *others* are about to write, which no quota command reports. That is what the reservation files and the lock are for. The footprint itself (351,000 for which package?) has to come from somewhere too; `stack shard` writes it per shard from recorded builds.
+
+A global cap on array concurrency (`--array=0-11%2`) avoids the overrun without any of this. It also makes the ten light builds wait for the two heavy ones.
+
+:::
 
 ## Step 2: Drive site builds declaratively with `eb-pipeline`
 
@@ -85,12 +133,13 @@ eb-pipeline verify \
   --build-type production \
   --from result.json
 
-# Publish a signed relocatable closure recorded in the site's eb-stack RFC 9162 ledger
-eb-pipeline closure publish --site site.toml --out /srv/closures/my-tool.tar.zst my-tool/1.2.3-foss-2024a
+# Publish a signed relocatable closure recorded in the site's eb-stack RFC 9162 ledger.
+# Needs a [closure] table with enabled = true in the site file; without it this exits 78.
+eb-pipeline closure publish --site site.toml --out /srv/closures/my-tool.tar.zst my-tool/1.2.3-foss-2026.1
 eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 ```
 
-`verify` recomputes the input record from the same build list (`--list`, or `--recorded-list` to reuse the path stored in `result.json`) and checks its RFC 9162 inclusion proof. It is refused unless the site file enables input attestation with an `[attest]` table (`enabled = true`, `log_dir`, `key`, `origin`, and at least one `trusted` verifier line); see the [attestation how-to](https://stackhands.github.io/eb-pipeline/howto/attest-build-inputs.html).
+`verify` recomputes the input record from the same build list (`--list`, or `--recorded-list` to reuse the path stored in `result.json`) and checks its RFC 9162 inclusion proof. It exits 2, as a usage error, unless the site file enables input attestation with an `[attest]` table (`enabled = true`, `log_dir`, `key`, `origin`, and at least one `trusted` verifier line); see the [attestation how-to](https://stackhands.github.io/eb-pipeline/howto/attest-build-inputs.html).
 
 `eb-pipeline` records structured run results (`plan.json`, `result.json`, and `summary.json`/`summary.html` per run), and the bundled `eb-junit --result result.json --out junit.xml` converts them to JUnit XML, so CI dashboards and site operators see exact pass/fail counts, elapsed timings, and failing easyconfig names immediately. When `[closure] enabled = true` and the section sets `ledger_log`, `ledger_key` and `ledger_head`, `closure publish` wraps `eb-local closure export`, appends an `action = "closure"` record to that `eb-stack` ledger, and writes a detached `<out>.ledger-proof.json` packet via `eb-stack ledger prove` (see [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html)).
 
@@ -125,6 +174,6 @@ Your site has a 1,000,000-inode scratch quota per build account. Submitting 12 p
 
 ::: keypoints
 - Separate dependency solving and inode budgeting (`eb-stack stack shard` + `stack admit`) from cluster execution (`eb-pipeline` or Snakemake).
-- Declarative site files (`eb-pipeline check`, `plan`, `run`, `verify`) replace brittle cluster-specific shell and Jenkins glue with repeatable plans and JUnit summaries.
+- Declarative site files (`eb-pipeline check`, `plan`, `run`, `verify`) replace brittle cluster-specific shell and Jenkins glue with repeatable plans and run results that `eb-junit` turns into JUnit.
 - Locked Pixi + Snakemake workflows (`easybuild-workflow-template`) make a single-recipe install and smoke test resumable, with optional closure export.
 :::

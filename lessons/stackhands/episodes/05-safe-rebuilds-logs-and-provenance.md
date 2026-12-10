@@ -15,55 +15,194 @@ exercises: 15
 - Generate and offline-verify a standalone RFC 9162 inclusion proof with `rfc9162-sidecar`.
 :::
 
+## Do you need this at all?
+
+Two of the three tools here have a stock answer for part of their job, and you should know it before reading on.
+
+- **Rebuilds.** On CernVM-FS a rebuild happens inside a transaction, and publishing the transaction is the atomic swap. EESSI's build scripts already remove and rebuild an install directory safely there. `eb-staged-rebuild` is for a stack on NFS, Lustre or GPFS, where running jobs read the directory you are about to rewrite.
+- **Logs.** `eb --tmp-logdir DIR` puts EasyBuild's own log on storage you choose, and `eb --last-log` prints its path. If that log is all you read after a failure, you are done. What it does not hold is in the section below.
+- **Provenance.** There is no stock equivalent short of running a transparency-log server. If nobody asks you what was installed from what, skip it.
+
 ## Atomic live rebuilds with `eb-staged-rebuild`
 
 When a security patch or compiler bug requires rebuilding a deployed module (`OpenMPI`, `Python`, `GROMACS`), running `eb --rebuild` or `eb --force` directly against the production prefix removes files while compute nodes still have those binaries and `.so` libraries mapped into memory. Running jobs fail with `SIGBUS`, `FileNotFoundError`, or inconsistent ABI mixes between old and new files.
 
 [`eb-staged-rebuild`](https://stackhands.github.io/eb-staged-rebuild/) eliminates that window:
 
-1. **Stage:** Compile the replacement module into a sibling staging prefix on the same filesystem so all files finish writing and pass verification off the live path.
+1. **Stage:** Compile the replacement module into a staging directory on the same filesystem (`<state-root>/generations/<run-id>`, where the state root defaults to a hidden directory beside the software tree) so all files finish writing and pass verification off the live path.
 2. **Swap:** Exchange the staged directory and the live directory with one atomic Linux `renameat2(RENAME_EXCHANGE)` syscall. New processes see the complete replacement immediately; existing processes keep valid open file descriptors on the retired tree.
 3. **Rollback or retire:** Because the previous directory stays intact as the retired sibling until `eb-staged-rebuild gc` prunes it after the grace period, rolling back a broken update is another single atomic exchange (`eb-staged-rebuild rollback`).
 
 | Operation | Stock `eb --rebuild` / `--force` | `eb-staged-rebuild` |
 | --- | --- | --- |
-| Live prefix state during compile | Partially deleted / half-written | Untouched; compile runs in a sibling staging directory |
-| Cutover mechanism | Non-atomic file overwrite | Single atomic `renameat2(RENAME_EXCHANGE)` |
+| Live prefix state during compile | Partially deleted / half-written | Untouched; compile runs in a staging directory under the state root |
+| Cutover mechanism | Non-atomic file overwrite | One `renameat2(RENAME_EXCHANGE)` call where the file system has it; three journalled renames where it does not (`probe` says which) |
 | Rollback after regression | Recompile old recipe from scratch | One atomic swap back to retired sibling (`eb-staged-rebuild rollback`) |
 | Provenance record | None | Optional `--ledger-config` appends every swap, retirement, and rollback to the site's `eb-stack` ledger |
 
 ``` bash
 # Stage, verify, and atomically swap a rebuilt installation
 eb-staged-rebuild run \
-  --software /software/2025/software \
-  --modules /software/2025/modules \
-  --state-root /software/2025/.eb-staged-rebuild \
-  --ledger-config /software/2025/.ledger/config.json \
+  --software /software/2026/software \
+  --modules /software/2026/modules \
+  --state-root /software/2026/.eb-staged-rebuild \
+  --ledger-config /software/2026/.ledger/config.json \
   --verify \
   --require-exchange \
-  -- GROMACS-2024.3-foss-2024a.eb --rebuild
+  -- GROMACS-2026.4-foss-2026.1.eb --rebuild
 ```
+
+`eb-staged-rebuild probe` says what the machine supports before you plan around it:
+
+```bash
+eb-staged-rebuild probe
+```
+
+```output
+bwrap: usable
+  version: bubblewrap 0.6.3
+user.max_user_namespaces: 1030667
+user-namespace sandbox: usable
+RENAME_EXCHANGE: no on gpfs
+  Invalid argument
+EasyBuild: eb was not found on PATH. Install EasyBuild and put eb on PATH, as https://docs.easybuild.io/installation/ describes, or pass --eb with its path
+filesystem: gpfs /gpfs/scratch1
+lock: local flock lock plus POSIX record lock; cross-node coherence unmeasured
+```
+
+Read the fifth line before anything else in this section. This is a production GPFS file system, and it refused the directory exchange. The one-call atomic swap described above exists on ext4 and XFS; here it does not. On such a file system `run` publishes with three renames instead, and for the moment between two of them the install path is missing. A run killed in that moment leaves it missing until `eb-staged-rebuild resume` puts the names back from the journal. With `--require-exchange`, as in the command above, the run refuses before it builds anything.
+
+So on GPFS the tool does not give you an atomic swap. It gives you the rest: the build happens off the live path, the stage is verified before it is published, the window is three renames wide and not a whole build wide, a crash is recoverable from a journal, and the old tree is kept for rollback. Whether that is enough is a site decision, and `probe` is how you find out which case you are in before you promise anybody anything.
+
+::: spoiler
+
+### By hand
+
+The safe rebuild is three steps, and the first two are ordinary EasyBuild:
+
+```bash
+live=/software/2026/software/GROMACS/2026.4-foss-2026.1
+stage=/software/2026/.stage/$$
+
+# 1. Build somewhere else on the same file system.
+eb GROMACS-2026.4-foss-2026.1.eb --rebuild \
+    --installpath-software="$stage/software" --installpath-modules="$stage/modules"
+
+# 2. The new tree has its staging path baked into scripts, .pc files, RPATHs
+#    and the module file. Rewrite every occurrence to the live path.
+grep -rIl "$stage" "$stage" | xargs sed -i "s#$stage/software/GROMACS/2026.4-foss-2026.1#$live#g"
+#    (ELF run paths need patchelf, not sed, and the new string must fit.)
+
+# 3. Swap. `mv` cannot exchange two directories; this needs renameat2(2).
+#    On a file system without RENAME_EXCHANGE (GPFS here) this raises
+#    "Invalid argument", and you are back to two mv calls and a gap.
+python3 - "$stage/software/GROMACS/2026.4-foss-2026.1" "$live" <<'PY'
+import ctypes, os, sys
+libc = ctypes.CDLL(None, use_errno=True)
+AT_FDCWD, RENAME_EXCHANGE = -100, 2
+if libc.renameat2(AT_FDCWD, sys.argv[1].encode(), AT_FDCWD, sys.argv[2].encode(), RENAME_EXCHANGE):
+    raise OSError(ctypes.get_errno(), os.strerror(ctypes.get_errno()))
+PY
+```
+
+Each step has a trap. Step 1 without a separate install path is the in-place rebuild you were trying to avoid. Step 2 is where hand rebuilds go wrong: a `sed` over binaries corrupts them, and a missed file leaves a path into a directory you are about to delete. Step 3 fails on file systems without `RENAME_EXCHANGE`, and the fallback of two `mv` calls has a moment with no directory at all. After a crash between steps you need to know which step you were in, which is what the tool's journal and `resume` are for. And the old tree must stay until the last job that opened it has ended, which is `gc` with a grace period.
+
+None of this is beyond a careful administrator. It is a procedure that has to be executed perfectly on the one day something is on fire.
+
+:::
 
 ## Never lose a failure trace with `eb-keep-logs`
 
 EasyBuild writes temporary build logs into `/tmp/eb-*` by default. Inside a Slurm job, node-local `/tmp` or `$TMPDIR` vanishes seconds after a failed build exits, leaving an operator with only a truncated Slurm stdout line and no CMake/Meson/configure trace.
 
-[`eb-keep-logs`](https://stackhands.github.io/eb-keep-logs/) inspects a failed EasyBuild invocation right after `eb` exits, copies the EasyBuild session log, failing command stdout/stderr, and Meson `testlog.txt` next to persistent storage (with `0600` permissions listed in `.licensed-logs`), and rotates pipeline log trees safely under a file lock:
+Start with what stock EasyBuild keeps. A recipe whose `configure` fails, built in a job with the log directory on the node's own disk:
 
-``` bash
-# Capture full logs out of ephemeral TMPDIR immediately after a non-zero eb exit
-# eb-keep-logs expects run directories named YYYYMMDD_HHMMSS
+```bash
 logdir=/project/stack-logs/$(date +%Y%m%d_%H%M%S)
 mkdir -p "$logdir"
+export EASYBUILD_TMPDIR=$TMPDIR/eb-tmp
 rc=0
-eb GROMACS-2024.3-foss-2024a.eb --tmp-logdir "$TMPDIR/eb-logs" \
-  > "$logdir/GROMACS-2024.3-foss-2024a.stdout.log" 2>&1 || rc=$?
-eb-keep-logs failed "$rc" GROMACS-2024.3-foss-2024a \
-  "$logdir" "$TMPDIR/eb-logs"
-
-# Compress logs older than 7 days and delete whole runs older than 30 days
-eb-keep-logs rotate /project/stack-logs --compress-after 7 --delete-after 30
+eb hello-fail-1.0.eb --tmp-logdir "$TMPDIR/eb-logs" \
+  > "$logdir/hello-fail-1.0.stdout.log" 2>&1 || rc=$?
+tail -5 "$logdir/hello-fail-1.0.stdout.log"
 ```
+
+```output
+== Results of the build can be found in the log file(s)
+/scratch-node/you.1234567/eb-logs/easybuild-hello-fail-1.0-20261210.141318.XSmBR.log
+== Summary:
+   * [FAILED]  hello-fail/1.0
+ERROR: Installation of hello-fail-1.0.eb failed: shell command 'configure ...' failed with exit code 1 in configure step for hello-fail-1.0.eb
+```
+
+The saved standard output says `configure` failed. It does not say why. The reason, `configure: error: libfrobnicate 2.0 or newer is required; found 1.4 in /usr/lib64`, is in the log file that line two names, and that path is on the job's disk, which is wiped when the job ends. `grep -c libfrobnicate` on the saved file gives 0.
+
+[`eb-keep-logs`](https://stackhands.github.io/eb-keep-logs/) runs right after `eb` returns and copies what would be lost:
+
+```bash
+eb-keep-logs failed "$rc" hello-fail-1.0 "$logdir" "$TMPDIR/eb-logs"
+ls -la "$logdir"
+```
+
+```output
+Failed build log: /project/stack-logs/20261210_141743/hello-fail-1.0.failed.ebout.log
+Failed command output: /project/stack-logs/20261210_141743/hello-fail-1.0.failed.command-out.txt
+-rw-r----- 1 you you     210 Dec 10 14:18 .licensed-logs
+-rw------- 1 you you     122 Dec 10 14:18 hello-fail-1.0.failed.command-out.txt
+-rw------- 1 you you 4091951 Dec 10 14:18 hello-fail-1.0.failed.ebout.log
+-rw-r----- 1 you you    5644 Dec 10 14:18 hello-fail-1.0.stdout.log
+```
+
+```bash
+cat "$logdir/hello-fail-1.0.failed.command-out.txt"
+```
+
+```output
+checking for libfrobnicate >= 2.0... no
+configure: error: libfrobnicate 2.0 or newer is required; found 1.4 in /usr/lib64
+```
+
+Two files were added. The 4 MB one is EasyBuild's full session log. The 122-byte one is the answer: the failing command's own output, which is what you read first. Both are mode 0600 and named in `.licensed-logs`.
+
+The `export EASYBUILD_TMPDIR` line above matters. EasyBuild writes a command's output below that directory, and `eb-keep-logs` copies it only from there. Without the variable the same run keeps the session log and says so:
+
+```output
+Failed build log: /project/stack-logs/20261210_141314/hello-fail-1.0.failed.ebout.log
+Failed command output not kept: EASYBUILD_TMPDIR is not set.
+```
+
+`rotate` keeps the log tree bounded. With `--dry-run` it only reports:
+
+```bash
+eb-keep-logs rotate /project/stack-logs --compress-after 7 --delete-after 30 --dry-run
+```
+
+```output
+eb-keep-logs rotate dry-run: 0 files would be compressed, 0 runs would be deleted under /project/stack-logs
+```
+
+::: spoiler
+
+### By hand
+
+Put EasyBuild's log on storage that outlives the job, and you have most of it with no tool:
+
+```bash
+eb hello-fail-1.0.eb --tmp-logdir /project/stack-logs/eb-tmp || {
+    cp "$(eb --last-log)" /project/stack-logs/
+}
+```
+
+`eb --last-log` prints the path of the most recent session log. What this leaves open:
+
+- With several builds running as one account, "most recent" is whichever finished last, not necessarily yours. `eb-keep-logs` takes the log directory of this build as an argument and refuses a log that belongs to another one.
+- The failing command's own output files live under `EASYBUILD_TMPDIR`, not under `--tmp-logdir`, so they are still on the node's disk. So is Meson's `testlog.txt`, which is the only place a failing test's output goes.
+- Build logs can hold licence keys and tokens. The copies above are world-readable under a default umask. `eb-keep-logs` removes access for others from each copy (mode 0600 in the listing above) and lists them in `.licensed-logs` so a later cleanup knows which files need care.
+- A log tree grows without bound, and a `find -mtime +30 -delete` in cron will delete a run that a slow build is still writing into.
+
+If your builds run one at a time, with `--tmp-logdir` on project storage, the first bullet does not apply and the one-line `cp` may be all you need.
+
+:::
 
 ## Tamper-evident offline provenance with `rfc9162`
 
@@ -75,23 +214,23 @@ Flat JSONL logs can be truncated silently; Git repositories multiply inodes and 
 
 ``` bash
 # Initialize and sync a software-stack metadata directory into DIR/.sidecar/pack
-rfc9162-sidecar init --dir /software/2025/provenance
-rfc9162-sidecar sync --dir /software/2025/provenance --meta release=2026a
+rfc9162-sidecar init --dir /software/2026/provenance
+rfc9162-sidecar sync --dir /software/2026/provenance --meta release=2026a
 rfc9162-sidecar snapshot \
-  --dir /software/2025/provenance \
+  --dir /software/2026/provenance \
   --key /secure/keys/site-log.pem \
   --origin hpc.example.org/stack-2026a
 
 # Export a standalone JSON inclusion proof for one deployed module spec
 rfc9162-sidecar prove \
-  --dir /software/2025/provenance \
-  --path modules/GROMACS-2024.3.lua > gromacs-proof.json
+  --dir /software/2026/provenance \
+  --path modules/GROMACS-2026.4.lua > gromacs-proof.json
 
 # Verify offline on any compute node or auditor laptop without opening the log
 rfc9162-sidecar verify-proof \
   --proof gromacs-proof.json \
   --trusted "$SITE_VERIFIER_LINE" \
-  --blob-file /software/2025/provenance/modules/GROMACS-2024.3.lua
+  --blob-file /software/2026/provenance/modules/GROMACS-2026.4.lua
 ```
 
 `$SITE_VERIFIER_LINE` is the site's published trust line for its Ed25519 checkpoint key, in `name+keyid+base64` form (the same value an `eb-pipeline` site file lists under `[attest] trusted`). Distribute it out of band, never alongside the proof it verifies.
@@ -101,19 +240,20 @@ Because `prove` embeds the signed checkpoint note, exact entry bytes, hex inclus
 :::: challenge
 ## Trace an end-to-end production incident
 
-A site operator needs to patch an OpenSSL vulnerability inside an active 2025 stack during business hours, preserve full diagnostic logs if any downstream build fails on compute nodes, and hand an auditor an offline-verifiable cryptographic proof of the replaced build afterward. Which three `stackhands` tools combine for this workflow, and in what order do they act?
+A site operator needs to patch an OpenSSL vulnerability inside an active 2026 stack during business hours, preserve full diagnostic logs if any downstream build fails on compute nodes, and hand an auditor an offline-verifiable cryptographic proof of the replaced build afterward. Which three `stackhands` tools combine for this workflow, and in what order do they act?
 
 ::: solution
 ## Solution
 
-1. `eb-staged-rebuild run` compiles the replacement into a sibling directory and cuts over atomically via `renameat2(RENAME_EXCHANGE)` so active jobs do not crash, recording the swap in the ledger.
+1. `eb-staged-rebuild run` compiles the replacement into a staging directory on the same file system and cuts over with one `renameat2(RENAME_EXCHANGE)` call, or three journalled renames on a file system without it, so jobs never read a half-written tree; the swap is recorded in the ledger.
 2. `eb-keep-logs failed` runs immediately after any non-zero build exit so ephemeral `/tmp/eb-*` traces, Meson testlogs, and command stderr are copied to persistent storage before Slurm cleans `$TMPDIR`.
 3. `rfc9162` (`rfc9162-sidecar snapshot` + `prove`) signs the append-only Merkle checkpoint and produces a standalone JSON proof the auditor checks offline with `verify-proof`.
 :::
 ::::
 
 ::: keypoints
-- `eb-staged-rebuild run` turns risky in-place rebuilds into staged compiles plus atomic `renameat2(RENAME_EXCHANGE)` swaps with instant `rollback`.
+- `eb-staged-rebuild run` turns an in-place rebuild into a staged build, a verified stage and a short swap with `rollback`. Run `probe` first: the swap is one atomic call on ext4 and XFS, and three renames on the GPFS measured here.
+- On CernVM-FS you need none of this; with `--tmp-logdir` on project storage and one build at a time you may not need `eb-keep-logs` either.
 - `eb-keep-logs failed` captures ephemeral EasyBuild failure traces before Slurm wipes node-local scratch, and `eb-keep-logs rotate` keeps log trees bounded.
 - `rfc9162` brings RFC 9162 Merkle proofs, C2SP `tlog-tiles`, and Ed25519 checkpoints to shared HPC storage with zero server daemon.
 :::

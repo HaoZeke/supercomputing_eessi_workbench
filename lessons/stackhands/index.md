@@ -8,7 +8,7 @@ This lesson walks through the nine composable tools in [stackhands](https://gith
 
 ::: prereq
 
-- [ ] A terminal with EESSI 2025.06 mounted or accessible via the EESSI client container
+- [ ] A terminal with EESSI 2026.06 mounted, on a machine with Slurm
 - [ ] Familiarity with loading modules (`module avail`, `module load`, `module purge`) from [Software from EESSI](https://supersurf.rgoswami.me/eessi/)
 - [ ] Basic Slurm submission (`sbatch`, `srun`, `sacct`) from [HPC Fundamentals](https://supersurf.rgoswami.me/fundamentals/)
 

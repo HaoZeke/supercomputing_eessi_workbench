@@ -17,6 +17,9 @@ episodes:
 - 04-planning-and-pipelining-a-stack.md
 - 05-safe-rebuilds-logs-and-provenance.md
 - 06-sharing-and-relocating-closures.md
+- 07-from-scratch-eon.md
+- 08-user-request-gromacs-plumed.md
+- 09-building-for-another-cpu.md
 learners:
 - setup.md
 - reference.md
