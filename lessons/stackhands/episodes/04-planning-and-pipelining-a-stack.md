@@ -48,7 +48,7 @@ eb-stack stack shard \
   --inode-margin 100000 \
   --out-dir shards
 
-# Gate an individual build job against live scratch quota and active reservations (exits 0 or 78)
+# Gate an individual build job against live scratch quota and active reservations (0 admits, 78 refuses, 1 or 2 is an input or usage error)
 eb-stack stack admit \
   --quota-json quota.json \
   --footprint 351000 \

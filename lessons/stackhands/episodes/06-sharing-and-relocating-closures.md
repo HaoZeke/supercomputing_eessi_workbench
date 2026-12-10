@@ -233,7 +233,7 @@ You exported `my-tool-1.2.3.tar.zst` from `/home/u1/eessi` (14 bytes). Your coll
 ::: solution
 ## Solution
 
-`eb-local` refused because the destination prefix (`/shared/projects/department/team42/software/eessi`) is longer than `source_prefix` (`/home/u1/eessi`), so embedded ELF `DT_RUNPATH` / `PT_INTERP` byte slots cannot be rewritten in place without corrupting the binaries.
+The archive holds ELF files that embed the source prefix, and `eb-local` refused because the destination prefix (`/shared/projects/department/team42/software/eessi`) is longer than `source_prefix` (`/home/u1/eessi`), so embedded ELF `DT_RUNPATH` / `PT_INTERP` byte slots cannot be rewritten in place without corrupting the binaries.
 
 Two supported options:
 1. Run unmodified from the archive at `/home/u1/eessi` inside an unprivileged user and mount namespace: `eb-local closure exec --expect sha256:... my-tool-1.2.3.tar.zst -- my-tool --version`.

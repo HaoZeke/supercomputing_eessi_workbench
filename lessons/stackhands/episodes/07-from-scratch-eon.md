@@ -52,10 +52,10 @@ tools: /home/you/eon-stack/.tools/bin
 Download each release binary from its GitHub release page, compare it with the published `SHA256SUMS`, and place it on `PATH`:
 
 ```bash
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.8.0/eb-local-3.8.0-x86_64-linux-musl
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.8.0/SHA256SUMS
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.8.2/eb-local-3.8.2-x86_64-linux-musl
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.8.2/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-install -m 755 eb-local-3.8.0-x86_64-linux-musl ~/.local/bin/eb-local
+install -m 755 eb-local-3.8.2-x86_64-linux-musl ~/.local/bin/eb-local
 ```
 
 Repeat for the other five tools. The cost is not the typing. It is that the versions now live in your shell history, and the next person who repeats the build has to guess them.
@@ -772,7 +772,7 @@ WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=01:00:00 coordinator.sbatch ledger
 ```
 
-LEDGER_OUTPUT
+The step appends one entry for the archive to the log at `ledger.log` and writes the proof `eon.tar.zst.ledger-proof.json` beside the archive; its own output goes to `ledger.log` in the run directory. Send the proof and `ledger.pub` with the archive.
 
 The receiver checks the archive against the proof and the public key before importing it:
 
