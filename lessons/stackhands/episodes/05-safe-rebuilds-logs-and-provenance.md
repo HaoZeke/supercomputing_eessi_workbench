@@ -143,7 +143,32 @@ eb-keep-logs failed "$rc" hello-fail-1.0 "$logdir" "$TMPDIR/eb-logs"
 ls -la "$logdir"
 ```
 
-@@KEEPLOGS@@
+```output
+Failed build log: /project/stack-logs/20261210_141743/hello-fail-1.0.failed.ebout.log
+Failed command output: /project/stack-logs/20261210_141743/hello-fail-1.0.failed.command-out.txt
+-rw-r----- 1 you you     210 Dec 10 14:18 .licensed-logs
+-rw------- 1 you you     122 Dec 10 14:18 hello-fail-1.0.failed.command-out.txt
+-rw------- 1 you you 4091951 Dec 10 14:18 hello-fail-1.0.failed.ebout.log
+-rw-r----- 1 you you    5644 Dec 10 14:18 hello-fail-1.0.stdout.log
+```
+
+```bash
+cat "$logdir/hello-fail-1.0.failed.command-out.txt"
+```
+
+```output
+checking for libfrobnicate >= 2.0... no
+configure: error: libfrobnicate 2.0 or newer is required; found 1.4 in /usr/lib64
+```
+
+Two files were added. The 4 MB one is EasyBuild's full session log. The 122-byte one is the answer: the failing command's own output, which is what you read first. Both are mode 0600 and named in `.licensed-logs`.
+
+The `export EASYBUILD_TMPDIR` line above matters. EasyBuild writes a command's output below that directory, and `eb-keep-logs` copies it only from there. Without the variable the same run keeps the session log and says so:
+
+```output
+Failed build log: /project/stack-logs/20261210_141314/hello-fail-1.0.failed.ebout.log
+Failed command output not kept: EASYBUILD_TMPDIR is not set.
+```
 
 `rotate` keeps the log tree bounded. With `--dry-run` it only reports:
 
