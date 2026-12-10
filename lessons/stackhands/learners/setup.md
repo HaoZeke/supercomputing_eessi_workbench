@@ -29,6 +29,16 @@ eb-local-3.8.1-x86_64-linux-musl: OK
 eb-local 3.8.1 (x86_64-linux-musl, safe, zig 0.17.1, 6991085)
 ```
 
+The four Zig tools (`eb-local`, `eessi-arch-guard`, `eb-keep-logs`, `eb-staged-rebuild`) publish a bare binary and `SHA256SUMS`. The two Rust tools publish an archive and `sha256.sum`:
+
+```bash
+base=https://github.com/stackhands/eb-stack/releases/download/v0.11.1
+curl -sSfLO "$base/eb_stack-x86_64-unknown-linux-musl.tar.xz"
+curl -sSfLO "$base/sha256.sum"
+sha256sum --check --ignore-missing sha256.sum
+tar -xJf eb_stack-x86_64-unknown-linux-musl.tar.xz
+```
+
 The [easybuild-workflow-template](https://github.com/stackhands/easybuild-workflow-template) repository has `scripts/batteries.sh`, which does this for all six command-line tools at pinned versions with the checksums committed in the script. [From scratch](../episodes/07-from-scratch-eon.md) uses it.
 
 | Component | Version used here | Language | Documentation |
