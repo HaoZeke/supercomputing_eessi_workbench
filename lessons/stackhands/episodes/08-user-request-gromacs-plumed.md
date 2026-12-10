@@ -160,7 +160,7 @@ ERROR: Shell command failed!
 /project/mygroup/eb-overlay/.eb-local/logs/easybuild-GROMACS-2026.4-20261210.135817.wIifr.log
 ```
 
-Two paths are named. The command's output is under `/scratch-node`, the job's own disk, and was gone when the job ended. The EasyBuild log is under the project prefix and was still there the next morning. One `grep` in it:
+Two paths are named. The command's output is under `/scratch-node`, the job's own disk, and was gone when the job ended. The EasyBuild log is under the project prefix and was still there after the job had ended. One `grep` in it:
 
 ```bash
 grep -a -nE 'Error [0-9]|tests failed' \
