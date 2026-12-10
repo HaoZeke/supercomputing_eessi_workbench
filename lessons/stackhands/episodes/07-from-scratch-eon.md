@@ -529,6 +529,42 @@ dirs = ["include/quill"]
 
 Run `plan.sh` again and the regenerated recipe carries the check. Every recipe under `robot_paths` is part of the prefix identity, so the rerun builds into a new prefix, all five packages again. The failed prefix stays as it was, with its logs, until you remove it; nothing a user loads ever pointed at it.
 
+The second run got past quill and stopped in eOn's own configure step:
+
+```output
+Run-time dependency rginstanton found: NO (tried pkgconfig)
+ERROR: Subproject rginstanton is buildable: NO
+../eOn-3.7.1/client/meson.build:436:28: ERROR: Automatic wrap-based subproject downloading is disabled
+```
+
+This one is a porting gap, and an instructive one. eOn pulls six libraries in as Meson subprojects, each described by a `.wrap` file that says where to fetch it and which patches and extra files to lay over it. A cluster build cannot download during configure, so the recipe lists the six archives as sources and unpacks each into `subprojects/<name>`. Meson then finds the directories and uses them as they are: it applies a wrap's patches only when it fetches the archive itself. The conda-forge recipe solves this in its build script, which runs a helper, `prepare_expanded_sources.py`, before Meson. The port carried the sources over and did not carry that script.
+
+The fix is a patch on the eOn sources, made by running the same steps on an unpacked tree and taking the difference:
+
+```bash
+# lay the sources out as EasyBuild does, copy the tree, then on the copy:
+cd eOn-3.7.1/subprojects
+for w in rgpot readcon-core; do
+    for p in $(sed -n 's/^diff_files *= *//p' $w.wrap | tr -d ' ' | tr ',' ' '); do
+        patch --batch -p1 -d $w -i "$PWD/packagefiles/$p"
+    done
+done
+for o in readcon-core minimage linkcell rginstanton; do cp -R packagefiles/$o/. $o/; done
+sed -i 's/^directory = rginstanton-0.1.0$/directory = rginstanton/' rginstanton.wrap
+# then: diff -ruN original copy > eOn-3.7.1_expand-subprojects.patch
+```
+
+The package config names it, with its checksum, and `plan.sh` copies it beside the generated recipe:
+
+```toml
+[[build.patches]]
+filename = "eOn-3.7.1_expand-subprojects.patch"
+sha256 = "889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa"
+source = "patches/eOn-3.7.1_expand-subprojects.patch"
+```
+
+A first attempt put the same steps into `preconfigopts` as one long shell line. `eb-stack package plan` refused it: a staged shell pipeline in a recipe is the kind of thing EasyBuild maintainers send back, and the check says to use a patch or an easyblock instead. Current `eb-stack` also names the steps of a conda build script that the generated recipe leaves out, so the gap shows up in the plan rather than in a failed job.
+
 ::: spoiler
 
 ### By hand
