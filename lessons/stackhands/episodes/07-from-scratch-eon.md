@@ -218,6 +218,7 @@ eb-stack recipe check \
 ```
 
 ```output
+...
     "runtime:quill-11.1.0 (foss-2026.1)",
     "build:CMake-4.2.1 (GCCcore-15.2.0)",
     "build:Rust-1.94.1 (GCCcore-15.2.0)",
