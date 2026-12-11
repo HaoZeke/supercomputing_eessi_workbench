@@ -15,9 +15,15 @@ exercises: 15
 - Decide whether a workflow needs stock tooling alone or one or more `stackhands` components.
 :::
 
+## What you need
+
+- Nothing on disk and no tool installed. This episode is reading, and it depends on no other episode.
+- To try a command from a later episode, a shell on a machine with EESSI 2026.06 mounted and the tools from [Setup](../learners/setup.md). The releases there are `eb-local` 3.11.0, `eb-stack` 0.14.0, `eb-staged-rebuild` 3.2.1, `eb-keep-logs` 0.5.0, `eb-pipeline` 0.7.1 and `eessi-arch-guard` 0.5.0.
+- The words this lesson uses for EasyBuild and for its own tools are in the [glossary](../learners/reference.md#glossary). Each episode links a term at its first use.
+
 ## Stock tooling solves the base layer
 
-EESSI distributes curated scientific software builds over CVMFS (`/cvmfs/software.eessi.io`) so every machine with the mount sees the same directory tree. EasyBuild compiles individual `.eb` recipes into environment modules. Slurm schedules jobs across partitions.
+EESSI distributes curated scientific software builds over CVMFS (`/cvmfs/software.eessi.io`) so every machine with the mount sees the same directory tree. EasyBuild compiles individual `.eb` recipes ([easyconfigs](../learners/reference.md#glossary)) into environment modules. Slurm schedules jobs across partitions.
 
 Each tool does its own job well. Problems arise where those three tools meet under real multi-tenant production conditions: heterogeneous CPU and GPU partitions, shared POSIX filesystems with strict inode quotas, running jobs holding open shared libraries, and audits asking which exact recipe and inputs produced a deployed binary.
 
@@ -56,7 +62,7 @@ A tool that sits between you and software you already know has to earn its place
 
 1. **Does upstream already do this?** Each episode starts from the stock commands. Where EESSI, EasyBuild or Slurm already solves the problem, the episode says so and says who needs nothing more.
 2. **Can I see what it does?** Every step has a "By hand" block with the full manual equivalent, down to the environment variables. `eb-local --explain` prints the exact script a build runs; the guard prints plain `export` lines. Nothing is done that you could not type.
-3. **Can I stop using it?** An `eb-local` install is an ordinary EESSI-extend tree. Unset the tool, export `EESSI_PROJECT_INSTALL`, load EESSI-extend, and the modules load as before. The tools add no file format that other tools cannot read, except the signed archives and the ledger, which are documented open formats.
+3. **Can I stop using it?** An `eb-local` install is an ordinary EESSI-extend tree. Unset the tool, export `EESSI_PROJECT_INSTALL`, load EESSI-extend, and the modules load as before. The tools add no file format that other tools cannot read, except the signed archives and the [ledger](../learners/reference.md#glossary), which are documented open formats.
 4. **What does it cost?** One static binary per tool, no interpreter, no daemon, no root. The numbers in the episodes were measured on a production cluster and are given with how they were measured.
 
 The summary is narrow. These tools do not make EasyBuild or EESSI better at what they do. They remove the steps around them that go wrong without a message and are tedious to get right: forty lines of job script for a working project install, a diff of two environments for a task prolog, a staged copy and an atomic rename for a rebuild on a shared file system. If you already have those steps written, tested and maintained, you have your own version of these tools. The question left is whether to keep maintaining it.
@@ -69,7 +75,7 @@ A research group runs a 500-task Slurm array. The login node is AMD `zen2`, and 
 ::: solution
 ## Solution
 
-The Slurm-to-EESSI boundary failed: `sbatch` exported the login node's `EESSI_*` variables into tasks executing on a different CPU target. The cheapest fix is in the job script: `module purge` and a fresh `module load` at the top, so each task loads for the node it is on. Where that cannot be enforced, for 500 users or for interactive `srun`, `eessi-arch-guard` as the task prolog makes the same check before every task for about 2 ms.
+The Slurm-to-EESSI boundary failed: `sbatch` exported the login node's `EESSI_*` variables into tasks executing on a different [CPU target](../learners/reference.md#glossary). The cheapest fix is in the job script: `module purge` and a fresh `module load` at the top, so each task loads for the node it is on. Where that cannot be enforced, for 500 users or for interactive `srun`, `eessi-arch-guard` as the task prolog makes the same check before every task for about 2 ms.
 :::
 ::::
 
