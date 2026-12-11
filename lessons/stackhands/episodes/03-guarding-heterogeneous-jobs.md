@@ -246,6 +246,12 @@ An assignment returns the status of its command substitution, so the `if` sees t
 :::
 ::::
 
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eessi-arch-guard` command reference](https://stackhands.github.io/eessi-arch-guard/reference/cli.html)
+- [`eessi-arch-guard --check-submit` inputs and statuses](https://stackhands.github.io/eessi-arch-guard/reference/check-submit.html)
+
 ::: keypoints
 - Slurm's default `--export=ALL` copies login-node `EESSI_*` variables onto compute nodes of different architectures.
 - A script that starts with `module purge` and loads EESSI itself needs no guard; test `module reload` on your own site before relying on it.

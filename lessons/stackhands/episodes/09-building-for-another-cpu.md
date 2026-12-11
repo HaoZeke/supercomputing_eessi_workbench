@@ -459,6 +459,11 @@ It names the file, the instruction and the CPU feature. If the tree has `easybui
 :::
 ::::
 
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
+
 ::: keypoints
 - `EESSI_SOFTWARE_SUBDIR_OVERRIDE` changes where a build is filed, not what the compiler targets.
 - A machine can build for CPUs with fewer instructions than its own. No tool builds for more at a usable speed.

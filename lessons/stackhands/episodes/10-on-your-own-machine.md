@@ -266,6 +266,11 @@ The lock does not load. It records `"cpu_target":"x86_64/intel/haswell"`, and `-
 :::
 ::::
 
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
+
 ::: keypoints
 - `eb-local` needs no cluster: with no Slurm it works in workstation mode, with nothing configured.
 - `eval "$(eb-local env)"` and `module load` replace creating and activating an environment; the software is already there, built for this CPU family.

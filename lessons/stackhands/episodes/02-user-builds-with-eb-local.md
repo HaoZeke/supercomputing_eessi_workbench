@@ -394,6 +394,13 @@ After EESSI-extend has loaded, the script refuses to build unless `EASYBUILD_INS
 :::
 ::::
 
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
+- [`eb-local` configuration files](https://stackhands.github.io/eb-local/reference/configuration.html) and [environment variables](https://stackhands.github.io/eb-local/reference/environment.html)
+- [`eb-local closure` archive and command reference](https://stackhands.github.io/eb-local/reference/closure.html)
+
 ::: keypoints
 - `eb-local` replaces ad-hoc `eb --prefix` directories with deterministic per-architecture overlays layered over EESSI.
 - Reusing EESSI dependencies with `--robot` avoids recompiling compilers and MPI stacks into personal quotas.

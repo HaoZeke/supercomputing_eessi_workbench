@@ -359,6 +359,12 @@ The log named on the "Temporary log file in case of crash" line, under `<prefix>
 :::
 ::::
 
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
+- [`eb-local` configuration files](https://stackhands.github.io/eb-local/reference/configuration.html) and [environment variables](https://stackhands.github.io/eb-local/reference/environment.html)
+
 ::: keypoints
 - For a variant of an installed package, start from the recipe in the installed module's `easybuild/` directory; the edit is the judgement and no tool makes it for you.
 - `eb-local --explain`, then one command in a job script, builds into a project prefix under the EESSI version and CPU target of the build node.

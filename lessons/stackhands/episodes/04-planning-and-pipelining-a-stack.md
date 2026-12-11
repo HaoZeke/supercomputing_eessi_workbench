@@ -220,6 +220,14 @@ After the second call the reservation counts against the next job, so the larges
 :::
 ::::
 
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-stack` command reference](https://eb-stack.rgoswami.me/reference/cli.html)
+- [`eb-pipeline` command reference](https://stackhands.github.io/eb-pipeline/reference/cli.html)
+- [`eb-junit` reference](https://stackhands.github.io/eb-pipeline/reference/junit.html)
+- [`easybuild-workflow-template` reference](https://stackhands.github.io/easybuild-workflow-template/reference/index.html)
+
 ::: keypoints
 - Separate dependency solving and inode budgeting (`eb-stack stack shard` + `stack admit`) from cluster execution (`eb-pipeline` or Snakemake).
 - Declarative site files (`eb-pipeline check`, `plan`, `run`, `verify`) replace brittle cluster-specific shell and Jenkins glue with repeatable plans and run results that `eb-junit` turns into JUnit.

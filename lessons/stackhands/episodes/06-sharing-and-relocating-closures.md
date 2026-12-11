@@ -388,6 +388,14 @@ Two supported options:
 :::
 ::::
 
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-local closure` archive and command reference](https://stackhands.github.io/eb-local/reference/closure.html)
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
+- [`eb-pipeline` command reference](https://stackhands.github.io/eb-pipeline/reference/cli.html)
+- [`eb-stack` command reference](https://eb-stack.rgoswami.me/reference/cli.html)
+
 ::: keypoints
 - Plain `tar` or `rsync` breaks ELF `DT_RUNPATH` entries, risks `.dynstr` corruption and stale `.pyc` bytecode, and exposes half-copied modules.
 - `eb-local closure promote --project DIR` moves a verified personal build into a setgid project tree with `GroupLock`, ELF-aware relocation, atomic staging, and a receipt.

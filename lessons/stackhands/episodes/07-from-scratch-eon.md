@@ -956,6 +956,17 @@ Then run `plan.sh` again. The regenerated recipe carries the check, and the next
 :::
 ::::
 
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-stack` command reference](https://eb-stack.rgoswami.me/reference/cli.html)
+- [`eb-stack` package bundles](https://eb-stack.rgoswami.me/reference/package-bundles.html)
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
+- [`easybuild-workflow-template` reference](https://stackhands.github.io/easybuild-workflow-template/reference/index.html)
+- [`eb-keep-logs` command reference](https://stackhands.github.io/eb-keep-logs/reference/cli.html)
+- [`eessi-arch-guard` command reference](https://stackhands.github.io/eessi-arch-guard/reference/cli.html)
+- [`eb-staged-rebuild` command reference](https://stackhands.github.io/eb-staged-rebuild/reference/cli.html)
+
 ::: keypoints
 - A foreign recipe is ported from facts it records; the decisions it cannot carry go in a package config that a person writes and keeps.
 - `eb-stack` stops and names what is missing rather than choosing a version or a provider for you.

@@ -324,6 +324,14 @@ That file was the 122-byte answer, the `configure: error: libfrobnicate 2.0 or n
 :::
 ::::
 
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-staged-rebuild` command reference](https://stackhands.github.io/eb-staged-rebuild/reference/cli.html)
+- [`eb-staged-rebuild`: the checks before publication](https://stackhands.github.io/eb-staged-rebuild/reference/verify.html)
+- [`eb-keep-logs` command reference](https://stackhands.github.io/eb-keep-logs/reference/cli.html)
+- [`rfc9162-sidecar` reference](https://stackhands.github.io/rfc9162/reference/sidecar.html)
+
 ::: keypoints
 - `eb-staged-rebuild run` turns an in-place rebuild into a staged build, a verified stage and a short swap with `rollback`. Run `probe` first: the swap is one atomic call on ext4 and XFS, and three renames on the GPFS measured here.
 - On CernVM-FS you need none of this; with `--tmp-logdir` on project storage and one build at a time you may not need `eb-keep-logs` either.
