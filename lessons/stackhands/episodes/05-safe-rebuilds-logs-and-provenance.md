@@ -66,11 +66,11 @@ user-namespace sandbox: usable
 RENAME_EXCHANGE: no on gpfs
   Invalid argument
 EasyBuild: eb was not found on PATH. Install EasyBuild and put eb on PATH, as https://docs.easybuild.io/installation/ describes, or pass --eb with its path
-filesystem: gpfs /gpfs/scratch1
+filesystem: gpfs /path/of/shared/scratch
 lock: local flock lock plus POSIX record lock; cross-node coherence unmeasured
 ```
 
-Read the fifth line before anything else in this section. This is a production GPFS file system, and it refused the directory exchange. The one-call atomic swap described above exists on ext4 and XFS; here it does not. On such a file system `run` publishes with three renames instead, and for the moment between two of them the install path is missing. A run killed in that moment leaves it missing until `eb-staged-rebuild resume` puts the names back from the journal. With `--require-exchange`, as in the command above, the run refuses before it builds anything.
+The path on the `filesystem` line is a placeholder; the rest is as printed. Read the fifth line before anything else in this section. This is a production GPFS file system, and it refused the directory exchange. The one-call atomic swap described above exists on ext4 and XFS; here it does not. On such a file system `run` publishes with three renames instead, and for the moment between two of them the install path is missing. A run killed in that moment leaves it missing until `eb-staged-rebuild resume` puts the names back from the journal. With `--require-exchange`, as in the command above, the run refuses before it builds anything.
 
 So on GPFS the tool does not give you an atomic swap. It gives you the rest: the build happens off the live path, the stage is verified before it is published, the window is three renames wide and not a whole build wide, a crash is recoverable from a journal, and the old tree is kept for rollback. Whether that is enough is a site decision, and `probe` is how you find out which case you are in before you promise anybody anything.
 

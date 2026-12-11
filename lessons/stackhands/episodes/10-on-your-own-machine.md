@@ -46,7 +46,7 @@ ok   installs go to /home/you/eessi: a user install, prefix from default
 ok   no other EESSI or EasyBuild install variable is set in this shell
 ok   `eb-local eb` sources /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
 ok   `eb-local eb` exports EESSI_USER_INSTALL=/home/you/eessi, the prefix selected by configuration
-info timezone target /usr/share/zoneinfo/Europe/Amsterdam
+info timezone target /usr/share/zoneinfo/Region/City
 info no runtime-injected host library directory was found
 ok   workstation build space /home/you/.cache/eb-local/work: 233617956864 free bytes; this file system does not count inodes
 info EESSI is not loaded in this shell; eval "$(eb-local env)" loads it with your modules
@@ -58,7 +58,7 @@ ok   rtrash is on PATH: clean and uninstall move files to the trash
 Nothing above stops a build.
 ```
 
-No site file, no Slurm, no module command installed on the machine: the report says where each of those comes from instead. If `/cvmfs/software.eessi.io` is not mounted, the fifth line is a `FAIL` that names the missing file, and [the EESSI installation page](https://www.eessi.io/docs/getting_access/native_installation/) has the two packages to install.
+No site file, no Slurm, no module command installed on the machine: the report says where each of those comes from instead. The home directory and the time zone are placeholders. If `/cvmfs/software.eessi.io` is not mounted, the fifth line is a `FAIL` that names the missing file, and [the EESSI installation page](https://www.eessi.io/docs/getting_access/native_installation/) has the two packages to install.
 
 ::: spoiler
 

@@ -98,7 +98,7 @@ eb-local doctor --cpu-target zen4
 ```
 
 ```output
-info host: x86_64, AMD EPYC 7F72 24-Core Processor, kernel 5.14.0-687.69.1.el9_8.x86_64
+info host: x86_64, AMD EPYC 7F72 24-Core Processor, kernel 5.14.0-...
 info EESSI detects this host as x86_64/amd/zen2
 info CPUID faulting is not available (AMD CPUs need Linux 6.17 or later); the cpuid route is out
 ok   /dev/kvm is usable: the kvm route can run a CPU model of this architecture
@@ -115,7 +115,7 @@ ok   --mask auto builds x86_64/amd/zen4 by the kvm route
 Nothing above stops a build.
 ```
 
-Read that against the rule above. The first three `info` lines are right: this is a Zen 2 machine, and its kernel is too old to fault `CPUID` on AMD. The last `ok` line is wrong. A Zen 2 CPU has no AVX-512, and a KVM guest runs on the host CPU, so no Zen 4 guest can start here. `eb-local` 3.8.0 chose the route from `/dev/kvm` alone. The build would have been refused later, by QEMU, after the job had queued and started.
+The kernel string on the first line is cut after its version number, here and in the next `doctor` output. Read the report against the rule above. The first three `info` lines are right: this is a Zen 2 machine, and its kernel is too old to fault `CPUID` on AMD. The last `ok` line is wrong. A Zen 2 CPU has no AVX-512, and a KVM guest runs on the host CPU, so no Zen 4 guest can start here. `eb-local` 3.8.0 chose the route from `/dev/kvm` alone. The build would have been refused later, by QEMU, after the job had queued and started.
 
 This lesson found that while it was being written, and `eb-local` 3.8.2 has the fix: the `kvm` route checks the target's instructions against the host, as the `cpuid` route already did. The same command with 3.8.2, last lines:
 
@@ -135,7 +135,7 @@ eb-local doctor --cpu-target zen2
 ```
 
 ```output
-info host: x86_64, AMD EPYC 9654 96-Core Processor, kernel 5.14.0-687.69.1.el9_8.x86_64
+info host: x86_64, AMD EPYC 9654 96-Core Processor, kernel 5.14.0-...
 info EESSI detects this host as x86_64/amd/zen4
 info CPUID faulting is not available (AMD CPUs need Linux 6.17 or later); the cpuid route is out
 ok   /dev/kvm is usable: the kvm route can run a CPU model of this architecture
