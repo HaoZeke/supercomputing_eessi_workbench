@@ -19,7 +19,7 @@ exercises: 20
 - Set up a forwarder so that EasyBuild records a path in your tree for a module the base provides.
 - Switch a consumer between the base copy and a local copy, and back, without rebuilding it: by hand, and with `eb-local adopt`, `takeover` and `giveback`.
 - Check a replacement with `eb-staged-rebuild abi` before the switch, and read a refusal.
-- Choose the link, the loader hook or the mount for a given program, and state what none of the three covers.
+- Choose the link, a rebind, the loader hook or the mount for a given program, and state what none of the four covers.
 - Read from the ledger what provided a module at a given time.
 
 :::
@@ -732,7 +732,7 @@ Coverage of /project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/a
 | Group | A switch of the link |
 |---|---|
 | `bound by path`, into the forwarder | reaches it: it loads the library through the link |
-| `bypasses the forwarder` | misses it: it recorded the base path, and only a rebuild follows the link |
+| `bypasses the forwarder` | misses it: it recorded the base path. `eb-local rebind`, the loader hook or a rebuild makes it follow the link |
 | `follows the name` | its module file loads whichever provider is active |
 | `built in` | nothing to switch: static linking, header use or a vendored copy; a rebuild takes a fix |
 
@@ -1158,14 +1158,16 @@ ln -s "$new" "$F.next" && mv -T "$F.next" "$F"
 
 :::
 
-## Three levels of reach
+## Four levels of reach
 
 The link reaches the consumers built above it.
-Two more levels reach what names the base path, and neither edits a file of a consumer.
+Three more levels reach what names the base path.
+A rebind edits the files of a consumer in your prefix; the loader hook and the mount edit nothing.
 
 | Level | What it changes | Reaches | Misses |
 |---|---|---|---|
 | Link | `software/NAME/VERSION` in your prefix is a link | consumers built in your prefix, whose run path names the local path | anything that names the base path |
+| Rebind | the files of a tree of your prefix name the forwarder in place of the base directory | a tree of your prefix that recorded the base path, in every shell and job, with nothing set | a tree where your path is longer than the base path; base-built libraries and programs |
 | Loader hook | an audit library in each process sends a load from the base directory to the forwarder | a tree that recorded the base path; a library that comes in through a base-built library; plugins | programs that open the base path themselves; setuid programs |
 | Mount | in a namespace, the forwarder's target sits over the base directory | every open of the base path, by programs of the base stack too | processes outside the namespace |
 
@@ -1207,7 +1209,133 @@ val 1
 The link is enough for a program built in your prefix against the forwarder.
 You need more for `tool/1.0`, for `app/1.0`, and for every program of the base stack.
 
-### Level 2, the loader hook: base libraries in between, and plugins
+### Level 2, a rebind: trees of your prefix that recorded the base path
+
+`tool/1.0` is a tree of your own prefix, so its files can be changed.
+`eb-local rebind` rewrites the base directory of the forwarded module to the forwarder's path in each file of such a tree: what a build after the forwarder existed would have recorded.
+It is in `eb-local` 3.12.0 and later.
+The outputs of this level are from a run of the same fixture with that release, where `tool/1.0` also has a pkg-config file.
+
+Before, the program runs the base copy:
+
+```bash
+/home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/tool/1.0/bin/tool
+```
+
+```output
+val 1
+7f30505fe000-7f30505ff000 r-xp 00001000 00:22 382724379                  /home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0/lib/libval.so.1
+```
+
+`--dry-run` counts the files that name the base directory and changes nothing:
+
+```bash
+eb-local rebind val/1.0 --dry-run
+```
+
+```output
+tool/1.0  /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/tool/1.0
+  would rewrite 1 ELF file(s), 0 other binary file(s), 1 text file(s), 0 link(s), 0 bytecode file(s) dropped
+eb-local: would rebind 1 of 1 tree(s) that bound to /home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0: they name /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0, and follow the next switch of the forwarder. A process that is already running keeps the files it mapped.
+```
+
+```bash
+eb-local rebind val/1.0
+```
+
+```output
+tool/1.0  /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/tool/1.0
+  rewrote 1 ELF file(s), 0 other binary file(s), 1 text file(s), 0 link(s), 0 bytecode file(s) dropped
+eb-local: rebound 1 of 1 tree(s) that bound to /home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0: they name /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0, and follow the next switch of the forwarder. A process that is already running keeps the files it mapped.
+```
+
+The program now loads the generation through the link, with nothing set in the shell:
+
+```bash
+/home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/tool/1.0/bin/tool
+```
+
+```output
+val 2
+7f16335b1000-7f16335b2000 r-xp 00001000 00:22 382724380                  /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/.1.0.g1/lib/libval.so.1
+```
+
+The run path keeps its length.
+The new path is shorter than the old one, and the rest is filled with `/`, which the kernel reads as one:
+
+```bash
+readelf -d /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/tool/1.0/bin/tool | grep -E 'RPATH|RUNPATH'
+```
+
+```output
+ 0x000000000000000f (RPATH)              Library rpath: [/home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0////////////////////lib]
+```
+
+A string inside a binary file cannot grow in place.
+When your path is longer than the base path, `rebind` refuses a tree that has the base path in a binary file and leaves it as it was; the loader hook or a rebuild reaches that tree.
+A text file takes a path of any length, and the flags of the pkg-config file follow:
+
+```bash
+cat /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/tool/1.0/lib/pkgconfig/tool.pc
+```
+
+```output
+Name: tool
+Version: 1.0
+Description: tool
+Libs: -L/home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0/lib -lval
+```
+
+`consumers` now counts the tree as loading through the forwarder:
+
+```bash
+eb-local consumers val/1.0
+```
+
+```output
+val/1.0 [user] active, 2026-12-11 21:30 /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0  forwarder -> /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/.1.0.g1 (generation)
+  bound by path (1)
+    user    tool/1.0  rpath 1, needed 1  /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/tool/1.0  via: file
+val/1.0 [base] 2026-12-11 21:30 /home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0
+  no consumers
+Consumers are counted in: /home/alice/fixture/user. The base is not scanned.
+Coverage of /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0: 1 load it through the forwarder, 0 bind to the base copy directly (a rebuild follows a switch), 0 follow the name only, 0 have it compiled in. Consumers that load the library as a plugin of another program (Python extensions, MPI components) get the copy the host process loaded first; this scan does not determine them.
+```
+
+After a give back the same program runs the base copy again, with no second rebind: it names the link, and the link moved.
+
+Each file is replaced by a rename, with its mode, owner and times kept, and a read-only install directory is opened for the rename and closed again.
+The `easybuild` directory of the tree, with the log of its build, is not touched.
+`--only NAME/VERSION` restricts the run to the trees you name.
+`app/1.0` is not a candidate: none of its files names `val/1.0`.
+
+The remaining levels are shown on the fixture as it was before this rebind, so their output still lists `tool/1.0` under `bypasses the forwarder`.
+
+::: spoiler
+
+### By hand
+
+`patchelf` rewrites the run path of one file, and can make it longer, at the cost of moving sections in the file:
+
+```bash
+old=/home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0
+new=/home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0
+f=/home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/tool/1.0/bin/tool
+chmod u+w "$f"
+patchelf --set-rpath "$(patchelf --print-rpath "$f" | sed "s#$old#$new#g")" "$f"
+```
+
+Find the files first, text files included, and edit the text files with `sed`:
+
+```bash
+grep -rl --exclude-dir=easybuild "$old" /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/tool/1.0
+```
+
+`patchelf` writes the file in place, so a process that starts during the write can map a partial file, and nothing records that the tree changed.
+
+:::
+
+### Level 3, the loader hook: base libraries in between, and plugins
 
 The [loader hook](../learners/reference.md#glossary) is an rtld-audit library, `libeb-local-forward.so`, that `eb-local` carries.
 In a process that loads it, each path the dynamic loader is about to try below a base directory of a forwarded module is tried below the forwarder.
@@ -1307,7 +1435,7 @@ The audit library itself comes from `eb-local`; there is no stock one to use in 
 
 :::
 
-### Level 3, the mount: programs of the base stack itself
+### Level 4, the mount: programs of the base stack itself
 
 A program of the base stack names the base path in its own run path, and may open files of the module by that path.
 `eb-local forward-exec` runs one command in a user and mount namespace where the directory each forwarder leads to is bound over the base directory, with no write access.
@@ -1392,6 +1520,8 @@ That is the `--no-share` case: start MPI ranks this way and they lose the shared
 
 - A program built in your prefix: the link.
   Nothing to do.
+- A program of your prefix that recorded the base path, because it was built before the forwarder: a rebind.
+  When your path is longer than the base path, the loader hook or a rebuild.
 - A program of your prefix that reaches the library through a base-built library, a Python extension or another plugin: the loader hook.
 - An MPI program: the loader hook.
 - A program of the base stack, or one that opens files of the module by the base path, such as data files or helper programs: the mount.
@@ -1399,7 +1529,7 @@ That is the `--no-share` case: start MPI ranks this way and they lose the shared
 ### What no level covers
 
 - **A running process.** It keeps the files it mapped.
-  The hook and the mount act when a process loads a library or opens a file.
+  A rebind, the hook and the mount act when a process loads a library or opens a file.
   `forward --users` lists the processes that hold the old tree, and they get the fix when they restart.
   A later `dlopen`, a new job step, or MPI ranks started after the switch get the new target, so one job can run two builds of a library.
   Switch MPI libraries and libraries loaded as plugins when nothing uses them.
@@ -1742,6 +1872,7 @@ The same 16 digits after EESSI's update mean the base lacks the fix.
 | you remember why | reason and end condition in the record, printed at give back |
 | nothing | `forward --check` against the last record; `forward --users` for the processes on the old copy |
 | nothing | the base path kept out of run paths; bypassing consumers listed |
+| `patchelf --set-rpath` on each file you find | `rebind`: every file of a bypassing tree, by rename, with the record written again |
 | nothing | the loader hook and the mount for what names the base path |
 | `eb --rebuild` empties the tree behind the link | stopped before EasyBuild starts |
 | a line in a text file | signed `forward` records, and `ledger show --provider` for any past time |
@@ -1769,7 +1900,7 @@ The first command prints the active copy.
 The second prints the directory the consumer recorded.
 If that directory is under `$T`, the consumer follows the link.
 If it is under `/cvmfs`, the consumer loads the base copy whatever the link says.
-It needs a rebuild, or the loader hook in each process that runs it.
+It needs `eb-local rebind`, a rebuild, or the loader hook in each process that runs it.
 `eb-local consumers GSL/2.8-GCC-15.2.0` gives the same answer for every tree at once, under `bypasses the forwarder`.
 
 :::
@@ -1796,8 +1927,9 @@ For each program, name the level that gives it the patched library, or say that 
 
 1. The link.
    Its run path names your path.
-2. The loader hook, with `LD_AUDIT` set in the process, or a rebuild.
-   After `[forwarders] hook = "env"`, `consumers` marks it `[covered by the loader hook]`.
+2. `eb-local rebind`, which rewrites its files once, when your path is no longer than the base path.
+   Else the loader hook, with `LD_AUDIT` set in the process, or a rebuild.
+   After a rebind `consumers` lists it under `bound by path`; after `[forwarders] hook = "env"`, it marks it `[covered by the loader hook]`.
 3. The loader hook.
    The base-built module asks for the library through its own run path, and the hook sends that load to the forwarder.
 4. The mount: `srun eb-local forward-exec -- solver`.
@@ -1872,7 +2004,7 @@ Before you pass it, run `abi` with `--consumer` once for each program that uses 
 - `eb-local adopt`, `takeover` and `giveback` run `eb-staged-rebuild forward` and `run` with a journal, a rollback and a standing check.
   List the names in `[forwarders] names`, and adopt before you build.
 - `eb-staged-rebuild abi OLD NEW` compares sonames, exported symbols, sizes of data symbols and version definitions before a switch.
-- The link reaches consumers built above it, the loader hook reaches loads through base libraries and plugins, and the mount reaches programs of the base stack.
+- The link reaches consumers built above it, a rebind reaches trees of your prefix that recorded the base path, the loader hook reaches loads through base libraries and plugins, and the mount reaches programs of the base stack.
   With the mount, keep the MPI ranks of a node in one namespace.
 - A running process keeps the files it mapped, and compiled-in code has no path.
   `forward --users` lists the first; a rebuild is the answer to the second.

@@ -61,7 +61,7 @@ Teach Episodes 7 to 11 in a second session, or assign them as reading after the 
   The second is answered on paper, from the outputs in the episode.
 - **Episode 11 (40 + 20 minutes).** The GSL rebuild took 251 s on 32 cores, so submit it before the session, or teach the by-hand half from its recorded outputs.
   `bash docs/examples/forward.sh` from the `eb-staged-rebuild` repository runs the `demo/1` cycle on a Linux machine with a C compiler, with no EESSI and no job; run it live and let the room read each line.
-  Spend the time on the three levels of reach: put the six programs of the exercise "Which level?" on the board and ask for a level before you show the table.
+  Spend the time on the four levels of reach: put the six programs of the exercise "Which level?" on the board and ask for a level before you show the table.
   Before the class, check that the machine lets an unprivileged user create a user namespace; where it does not, `eb-local forward-exec` exits 125, and you teach the mount from the recorded fixture output.
   Five commands have no recorded output yet, and the episode says so at each: `forward --users`, `forward --list`, `takeover` with `--ledger-config`, `ledger verify --links` and `giveback --expect-lib-change`.
   Describe what they print from the reference and do not promise the room a listing.

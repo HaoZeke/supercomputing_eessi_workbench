@@ -54,7 +54,7 @@ SUBCOMMANDS: dict[str, frozenset[str]] = {
         "providers", "consumers",
         # Forwarders: the three commands that run eb-staged-rebuild, the loader
         # hook's table, and the mount namespace.
-        "adopt", "takeover", "giveback", "forward-map", "forward-exec",
+        "adopt", "takeover", "giveback", "rebind", "forward-map", "forward-exec",
         # The helper the kvm and tcg routes call; the build-under-qemu how-to documents it.
         "__vm-run",
     }),
