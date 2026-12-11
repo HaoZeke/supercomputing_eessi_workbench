@@ -50,6 +50,7 @@ Each tool does more than one lesson can run. This table lists every command of e
 | `eb-local mirror plan|sync|missing|exec` | Copy the part of EESSI a build needs, and run with that copy where CernVM-FS is absent | extends [6](../episodes/06-sharing-and-relocating-closures.md) |
 | `eb-local closure plan|have|export|verify|import|promote|list|exec` | Pack modules and their software into a signed archive and bring it up elsewhere | runs: [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [7](../episodes/07-from-scratch-eon.md) |
 | `eb-local closure sign / view` | Sign an existing archive; show what one contains | extends [6](../episodes/06-sharing-and-relocating-closures.md) |
+| `eb-local closure publish` | Promote a module into a project tree, or rebuild it there beside the live tree with `eb-staged-rebuild`; the workflow template's `publish` rule runs it | [7](../episodes/07-from-scratch-eon.md) |
 
 ### `eessi-arch-guard` ([reference](https://stackhands.github.io/eessi-arch-guard/))
 
