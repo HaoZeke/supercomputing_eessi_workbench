@@ -1,0 +1,33 @@
+# proseguard profile for the lesson gate (scripts/gate.sh).
+# The house prose-human rule set with two differences: findings below
+# error level do not set the exit code, and the acronym rule is off,
+# because it flags every EESSI, MPI and RFC in the text.
+name = "lesson-gate"
+description = "Lesson gate: rgoswami + write-good + proselint + Readability + harper, errors fail."
+severity_floor = "error"
+include = ["**/*.md"]
+exclude = ["**/node_modules/**", "**/.git/**"]
+lexical_styles = ["rgoswami", "write-good", "proselint", "Readability"]
+
+lexical_disable = [
+  "rgoswami.Acronyms",
+  "write-good.Passive",
+  "write-good.So",
+  "write-good.E-Prime",
+  "write-good.ThereIs",
+  "write-good.TooWordy",
+  "write-good.Illusions",
+  "proselint.Annotations",
+  "proselint.AnimalLabels",
+  "proselint.DenizenLabels",
+  "proselint.GenderBias",
+  "proselint.GroupTerms",
+  "proselint.Spelling",
+]
+
+[engines]
+lexical = true
+leak = false
+structure = false
+harper = true
+judge = false

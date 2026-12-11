@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Prose report. With --full, include notes. Errors and voice warnings fail both ways.
+# Lesson roots listed under [lessons] in proseguard.toml also go through proseguard,
+# with the profile in scripts/proseguard-gate.toml. A missing proseguard fails the gate.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 full=0
@@ -8,6 +10,8 @@ if [[ "${1:-}" == "--full" ]]; then
 fi
 exec python - "$full" << 'PY'
 import re
+import shutil
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -15,18 +19,27 @@ from pathlib import Path
 full = sys.argv[1] == "1"
 root = Path(".").resolve()
 cfg = tomllib.loads((root / "proseguard.toml").read_text(encoding="utf-8"))
+lesson_roots = [root / item for item in cfg.get("lessons", {}).get("roots", [])]
 pages = []
-for item in cfg["scope"]["pages"]:
-    path = root / item
-    if path.is_dir():
-        pages.extend(sorted(path.glob("*.md")))
-    elif path.exists():
-        pages.append(path)
-
 voice_roots = []
-for item in cfg["voice"]["pages"]:
-    path = root / item
-    voice_roots.append(path if path.is_dir() else path)
+lesson_pages = []
+for base in [root] + lesson_roots:
+    found = []
+    for item in cfg["scope"]["pages"]:
+        path = base / item
+        if path.is_dir():
+            found.extend(sorted(path.glob("*.md")))
+        elif path.exists():
+            found.append(path)
+    pages.extend(found)
+    if base != root:
+        if not base.is_dir():
+            print(f"error: lesson root {base.relative_to(root)} is missing")
+            sys.exit(1)
+        lesson_pages.extend(found)
+        lesson_pages.extend(p for p in sorted(base.glob("*.md")) if p not in found)
+    for item in cfg["voice"]["pages"]:
+        voice_roots.append(base / item)
 
 def voice_applies(path: Path) -> bool:
     for item in voice_roots:
@@ -85,6 +98,27 @@ if full:
     for line in notes:
         print(f"note: {line}")
 print(f"{len(errors)} errors, {len(voices)} voice warnings, {len(notes)} notes")
-if errors or voices:
+
+linted = 0
+lint_failed = []
+if lesson_pages:
+    if shutil.which("proseguard") is None:
+        print("error: proseguard is not on PATH; the lesson pages were not linted")
+        sys.exit(1)
+    profile = root / "scripts" / "proseguard-gate.toml"
+    for path in lesson_pages:
+        rel = path.relative_to(root)
+        run = subprocess.run(
+            ["proseguard", "check", "--no-llm", "--profile", str(profile), str(path)],
+            capture_output=True, text=True, cwd=path.parent,
+        )
+        linted += 1
+        if run.returncode != 0:
+            lint_failed.append(rel)
+            shown = [l for l in (run.stdout + run.stderr).splitlines() if "[error]" in l or l.startswith("proseguard:")]
+            for line in shown or [f"proseguard exited {run.returncode} with no message"]:
+                print(f"proseguard: {rel}: {line}")
+    print(f"proseguard: {linted} lesson pages checked, {len(lint_failed)} failed")
+if errors or voices or lint_failed:
     sys.exit(1)
 PY
