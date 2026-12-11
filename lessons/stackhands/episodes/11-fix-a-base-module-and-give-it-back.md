@@ -224,7 +224,7 @@ int main(void)
 
 Its [easyconfig](../learners/reference.md#glossary), `fwdhello-1.0-GCC-15.2.0.eb`, names GSL as a dependency.
 Save both files in one directory.
-For another stack, change the [toolchain](../learners/reference.md#glossary) version on line 6, the GSL version on line 9, and the file name to match:
+For another stack, change the version in the [toolchain](../learners/reference.md#glossary) line, the GSL version in the `dependencies` line, and the file name to match:
 
 ```python
 easyblock = 'CmdCp'
@@ -416,7 +416,7 @@ eb-staged-rebuild: published module /home/alice/fixture/prefix/versions/2026.06/
 eb-staged-rebuild: forwarded /home/alice/fixture/prefix/versions/2026.06/software/linux/x86_64/amd/zen4/software/demo/1 -> /home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/demo/1
 ```
 
-`software/demo/1` in the user prefix is now a link to the base tree.
+`software/demo/1` in the prefix of the fixture is now a link to the base tree.
 `adopt` runs `eb-staged-rebuild forward --software TREE/software --modules TREE/modules --module NAME/VERSION --to BASE/software/NAME/VERSION --module-file BASE/modules/all/NAME/VERSION.lua --base-root REPOSITORY --reason TEXT`, and adds `--end-condition`, `--dry-run` and `--json` when you give them.
 It refuses, with status 2 and nothing changed, in three cases: the base lacks the module, the layer holds a real directory at that path, or the path is a forwarder already.
 `eb-local adopt --all-listed` adopts each base module that matches an entry of `forwarders.names` and that an installed tree of the prefix binds to, or that the entry names exactly as `NAME/VERSION`.
@@ -721,7 +721,7 @@ eb-local: done. To use the modules in a new shell or job:
 ```
 
 `demo-1.eb` stands for the easyconfig of the module you take over, with your fix in it.
-The fixture has no such file: its stand-in for EasyBuild takes the name and writes a complete install.
+The fixture has no such file: its stand-in for EasyBuild takes the name and writes every file of an install.
 For GSL the file is `GSL-2.8-GCC-15.2.0.eb` with a patch added to its `patches` list; the base keeps the unpatched file under `easybuild/` in its install directory.
 
 The fixed tree is a hidden directory beside the link, `software/demo/.1.fix`, on the same file system and under the same CPU target.
@@ -793,7 +793,6 @@ LIVE (MODULE) leads to TARGET
 `WHAT` is `executable`, `working directory`, `root directory`, `open file` or `mapped file`.
 A stale process holds a file under an earlier target and none under the current one: it runs the old copy until it exits.
 The last line is `F forwarder(s) checked on this node, S stale process(es)`, and the exit status is 1 while a stale process exists, so a script can wait for the old copy to drain.
-Three limits apply.
 The command reads one node, so run it on every node.
 It reads the processes your account may read, and counts the rest as `unreadable`.
 And a process of the base stack that never went through the link is listed under the base tree.
@@ -819,7 +818,7 @@ ls -l /proc/[0-9]*/exe /proc/[0-9]*/cwd 2>/dev/null | grep "$old"
 ```
 
 Each file named by `grep -l` belongs to a process that mapped a file of the old tree.
-The same three limits apply, and nothing tells you which trees the link led to before: you have to remember `$old`.
+The limits of the command apply here too, and nothing tells you which trees the link led to before: you have to remember `$old`.
 
 The table by hand is one `readlink` for each link of the tree:
 
@@ -891,7 +890,7 @@ Two more levels reach what names the base path, and neither edits a file of a co
 
 The outputs of this part are the documented fixture run of the `eb-local` how-to [Reach every consumer of a forwarded module](https://stackhands.github.io/eb-local/howto/reach-every-consumer-of-a-forwarded-module.html).
 In that fixture the base has `val/1.0` and `mid/1.0`, and `libmid.so.1` of the base has a run path into the base `val/1.0`.
-The user prefix forwards `val/1.0` to a generation, `.1.0.g1`.
+The prefix of the fixture forwards `val/1.0` to a generation, `.1.0.g1`.
 Its `app/1.0` loads `libmid.so.1` and prints the value its `libval.so.1` returns: `1` from the base copy, `2` from the generation.
 `tool/1.0` was built before the forwarder existed.
 
@@ -962,7 +961,7 @@ The inode before the path, `38560940`, is the generation's file, where the first
 The path goes through the link, so a later `takeover` or `giveback` needs no new table.
 A new forwarder does: `adopt` rewrites a table that exists.
 
-To have every shell of the prefix set the variables, put this in the user, project or site file:
+To have every shell of the prefix set the variables, put this in your user file, or in the project or site file:
 
 ```toml
 [forwarders]
@@ -994,7 +993,6 @@ eb-local doctor | grep 'loader hook'
 ok   the loader hook /home/alice/fixture/user/.eb-local/forward/x86_64/libeb-local-forward.so has a current table of 1 row(s) (forwarders.hook = env [environment EB_LOCAL_FORWARDERS_HOOK])
 ```
 
-The hook has four limits.
 It is for dynamically linked programs on glibc.
 A setuid program ignores it, and so does a process started with a cleared environment.
 It rewrites loads of shared objects by the dynamic loader; a program that opens a data file under the base path gets the base file.
@@ -1031,7 +1029,7 @@ The audit library itself comes from `eb-local`; there is no stock one to use in 
 ### Level 3, the mount: programs of the base stack itself
 
 A program of the base stack names the base path in its own run path, and may open files of the module by that path.
-`eb-local forward-exec` runs one command in a user and mount namespace where the directory each forwarder leads to is bound read-only over the base directory.
+`eb-local forward-exec` runs one command in a user and mount namespace where the directory each forwarder leads to is bound over the base directory, with no write access.
 `--dry-run` prints the mounts and runs nothing:
 
 ```bash
@@ -1087,7 +1085,7 @@ For an MPI program of your own prefix, prefer the loader hook: it needs no names
 ### By hand
 
 `forward-exec --dry-run` printed both hand forms above.
-With util-linux, `unshare` makes the user and mount namespace and `mount --bind` puts the target over the base directory; the fixture run:
+With util-linux, `unshare` makes a user namespace and a mount namespace, and `mount --bind` puts the target over the base directory; the fixture run:
 
 ```bash
 unshare --user --map-root-user --mount sh -c 'mount --bind "$1" "$2" && shift 2 && exec "$@"' sh /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/.1.0.g1 /home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0 /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/app/1.0/bin/app
@@ -1098,7 +1096,7 @@ val 2
 7f398a5fb000-7f398a5fc000 r-xp 00001000 00:22 38560940                   /home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0/lib/libval.so.1
 ```
 
-With bubblewrap, where the mount is read-only:
+With bubblewrap, where the mount cannot be written:
 
 ```bash
 bwrap --dev-bind / / --ro-bind /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/.1.0.g1 /home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0 -- /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/app/1.0/bin/app
@@ -1316,7 +1314,7 @@ This command has no recorded output yet.
 By the reference, the refusal comes before any change, exits with status 2, and names the base tree and the take over record.
 Pass the flag on every give back that is meant to keep a fix.
 
-Three more checks before a give back:
+Before a give back:
 
 - CernVM-FS clients pick up a new revision after their catalog time-to-live.
   Check on each kind of node that the base file has the checksum of the fixed library.
