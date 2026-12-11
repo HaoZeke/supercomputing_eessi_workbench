@@ -228,7 +228,7 @@ eb-pipeline check --site site.toml
 eb-pipeline plan \
   --site site.toml \
   --list stack-2026a.yaml \
-  --target cpu \
+  --target zen4 \
   --build-type production \
   --out plan.json
 
@@ -236,13 +236,13 @@ eb-pipeline plan \
 eb-pipeline run \
   --site site.toml \
   --list stack-2026a.yaml \
-  --target cpu \
+  --target zen4 \
   --build-type production \
   --result result.json
 eb-pipeline verify \
   --site site.toml \
   --list stack-2026a.yaml \
-  --target cpu \
+  --target zen4 \
   --build-type production \
   --from result.json
 
@@ -313,7 +313,7 @@ delete_after_days = 365
 Source: [`docs/orgmode/howto/write-a-site-file/site.toml`](https://github.com/stackhands/eb-pipeline/blob/main/docs/orgmode/howto/write-a-site-file/site.toml) in `eb-pipeline`.
 
 For your site, change every value: the account and group under `[site]`, the `srun` options of each role under `[phase_defaults]`, the target name and its build lists, and the six paths under `[filesystems]`.
-The file has one target, `zen4`, so with it the commands above take `--target zen4`; `--target cpu` belongs to a site file that names a target `cpu`.
+The file has one target, `zen4`, which is the name the commands above pass as `--target`; `cpu` in this file is the partition its `srun` options name.
 `stack-2026a.yaml` stands for your build list or easystack.
 The `[closure]` and `[attest]` tables that the comments above mention are not in this file; [the site file reference](https://stackhands.github.io/eb-pipeline/reference/site-file.html) lists their keys.
 
@@ -375,23 +375,18 @@ From a checkout of the template:
 
 ``` bash
 pixi install --locked
+pixi run tools
 cp config.yaml config.local.yaml
-# Edit config.local.yaml: set target, modules, install_root and eb_local_version
-# to match the intended allocation and site environment.
-pixi run snakemake --profile profiles/slurm --configfile config.local.yaml --dry-run
-sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch export_closure
+# Edit config.local.yaml: set target and install_root, and keep eb_local_version
+# at the release that tools.yaml pins.
+pixi run build --dry-run
+sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 --wrap "pixi run build all export_closure"
 ```
 
 Replace `YOUR_PARTITION` with the matching site partition and adjust time and resource requests for the selected recipe.
-The workflow verifies the actual EESSI target and eb-local version, and retains install and verification logs and a verified marker under `.work/<identity>/`.
+The workflow refuses an `eb-local` whose `--version` is not `eb_local_version`, builds for `target`, and retains install and verification logs and a verified marker under `.work/<identity>/`.
 
-::: caution
-
-### The template at `main` runs through Pixi tasks
-
-The block above names `run.sbatch` and a `modules` setting.
-The template's `main` branch has neither.
-Its tasks are in `pixi.toml`:
+`pixi run tools` and `pixi run build` are tasks in the template's `pixi.toml`, and each stands for one `snakemake` line:
 
 ```toml
 [tasks]
@@ -408,11 +403,10 @@ maintain = "snakemake --snakefile maintain.smk --cores 1"
 
 Source: [`pixi.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/pixi.toml) in `easybuild-workflow-template`, lines 11-20.
 
-With that checkout the last line of the block is `sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 --wrap "pixi run build all export_closure"`, as the template's README gives it, and `pixi run tools` comes before it.
+`pixi run build --dry-run` is therefore `snakemake --configfile config.local.yaml --profile profiles/slurm --dry-run`, and the words `all export_closure` in the last line are the two rules Snakemake is asked for.
+`--wrap` makes that line the batch script, so the build and the check run inside the one allocation.
 `config.yaml` has no `modules` key: `eb-local` loads EESSI for `target`.
 [Setup](../learners/setup.md) shows `config.yaml`, `tools.yaml` and the Slurm profile in full.
-
-:::
 
 :::: challenge
 ## Prevent a mid-wave scratch inode crash
