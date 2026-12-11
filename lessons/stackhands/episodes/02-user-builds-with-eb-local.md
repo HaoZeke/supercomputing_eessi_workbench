@@ -7,6 +7,7 @@ exercises: 15
 ::: questions
 - When is `EESSI-extend` on its own enough for a user install?
 - Which environment variables decide where a build goes, and what does `eb-local` do with each?
+
 :::
 
 ::: objectives
@@ -14,19 +15,30 @@ exercises: 15
 - Read `eb-local config --check`, `doctor` and `--explain`, and name every variable a build sets or removes.
 - Build an easyconfig into a project prefix inside a job, and load it in a batch script.
 - Write the same build by hand from the `--explain` output.
+
 :::
 
 ## What you need
 
-- A login on a Slurm cluster with EESSI 2026.06 mounted. `ls /cvmfs/software.eessi.io/versions/2026.06` lists it.
-- `eb-local` 3.11.0 on `PATH`, installed as [Setup](../learners/setup.md) shows. The outputs here were recorded with 3.8.0, which the first line of the `doctor` output names.
-- A project directory that your group can write. `/project/mygroup/eb-overlay` stands for it in every command. Make it once with `mkdir -p /project/mygroup/eb-overlay` and `chmod g+s /project/mygroup/eb-overlay`.
-- A site file for your cluster, which says where Slurm mounts a job's own disk. The site writes it once. This episode shows one, and [the eOn episode](07-from-scratch-eon.md) writes one with `eb-local site install`.
-- An [easyconfig](../learners/reference.md#glossary) to build. `my-tool-1.2.3-foss-2026.1.eb` stands for it. `eb-local eb -- --search NAME` lists the ones EasyBuild has, and you name one of those by its file name alone.
+- A login on a Slurm cluster with EESSI 2026.06 mounted.
+  `ls /cvmfs/software.eessi.io/versions/2026.06` lists it.
+- `eb-local` 3.11.0 on `PATH`, installed as [Setup](../learners/setup.md) shows.
+  The outputs here were recorded with 3.8.0, which the first line of the `doctor` output names.
+- A project directory that your group can write.
+  `/project/mygroup/eb-overlay` stands for it in every command.
+  Make it once with `mkdir -p /project/mygroup/eb-overlay` and `chmod g+s /project/mygroup/eb-overlay`.
+- A site file for your cluster, which says where Slurm mounts a job's own disk.
+  The site writes it once.
+  This episode shows one, and [the eOn episode](07-from-scratch-eon.md) writes one with `eb-local site install`.
+- An [easyconfig](../learners/reference.md#glossary) to build.
+  `my-tool-1.2.3-foss-2026.1.eb` stands for it.
+  `eb-local eb -- --search NAME` lists the ones EasyBuild has, and you name one of those by its file name alone.
 - Two values from your site's documentation: a partition name for `YOUR_PARTITION` and the node feature that marks nodes with a local disk for `YOUR_LOCAL_DISK_FEATURE`.
-- No result of an earlier episode. One output further down comes from the build of [the GROMACS episode](08-user-request-gromacs-plumed.md); the job script in its Step 4 recreates it.
+- No result of an earlier episode.
+  One output further down comes from the build of [the GROMACS episode](08-user-request-gromacs-plumed.md); the job script in its Step 4 recreates it.
 
-Two files of this episode are in public repositories. You do not need a clone to read on, because both files are shown in full:
+Two files of this episode are in public repositories.
+You do not need a clone to read on, because both files are shown in full:
 
 ```bash
 git clone https://github.com/stackhands/eb-local.git
@@ -46,7 +58,8 @@ recipes/
 `-- workflow-hello-1.0.eb
 ```
 
-An easyconfig is a short file in Python syntax. This one is the example recipe of the workflow template: a name, a version, a [toolchain](../learners/reference.md#glossary), a source archive with its checksum, and a [sanity check](../learners/reference.md#glossary) that says which file an install has to contain:
+An easyconfig is a short file in Python syntax.
+This one is the example recipe of the workflow template: a name, a version, a [toolchain](../learners/reference.md#glossary), a source archive with its checksum, and a [sanity check](../learners/reference.md#glossary) that says which file an install has to contain:
 
 ```python
 easyblock = 'Tarball'
@@ -69,11 +82,13 @@ moduleclass = 'tools'
 
 Source: [`recipes/workflow-hello-1.0.eb`](https://github.com/stackhands/easybuild-workflow-template/blob/main/recipes/workflow-hello-1.0.eb) in `easybuild-workflow-template`.
 
-`my-tool-1.2.3-foss-2026.1.eb` has the same shape, with `toolchain = {'name': 'foss', 'version': '2026.1'}` and a list of `dependencies`. [The eOn episode](07-from-scratch-eon.md) and [the GROMACS episode](08-user-request-gromacs-plumed.md) show two such recipes.
+`my-tool-1.2.3-foss-2026.1.eb` has the same shape, with `toolchain = {'name': 'foss', 'version': '2026.1'}` and a list of `dependencies`.
+[The eOn episode](07-from-scratch-eon.md) and [the GROMACS episode](08-user-request-gromacs-plumed.md) show two such recipes.
 
 ## When EESSI-extend alone is enough
 
-EESSI already provides the way to install on top of it. This works, today, with no extra tool:
+EESSI already provides the way to install on top of it.
+This works, today, with no extra tool:
 
 ```bash
 export EESSI_USER_INSTALL=$HOME/eessi
@@ -82,13 +97,19 @@ module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
 eb my-tool-1.2.3-foss-2026.1.eb --robot
 ```
 
-If you install one package, once, for yourself, on a cluster where every node has the same CPU, use that and skip the rest of this episode. `eb-local` does not replace EESSI-extend. It calls it. What it adds is the set of things around those four lines that go wrong when the build is for somebody else, on a cluster with more than one CPU type, and has to be found again in six months.
+If you install one package, once, for yourself, on a cluster where every node has the same CPU, use that and skip the rest of this episode.
+`eb-local` does not replace EESSI-extend.
+It calls it.
+What it adds is the set of things around those four lines that go wrong when the build is for somebody else, on a cluster with more than one CPU type, and has to be found again in six months.
 
 Three of them come up in tickets:
 
-1. **One prefix, two CPU types.** EESSI-extend installs under the [CPU target](../learners/reference.md#glossary) of the node the module was loaded on. Load it on a `zen2` login node, build in a job on a `zen4` node without reloading, and `zen4` code is installed in the `zen2` tree.
+1. **One prefix, two CPU types.** EESSI-extend installs under the [CPU target](../learners/reference.md#glossary) of the node the module was loaded on.
+   Load it on a `zen2` login node, build in a job on a `zen4` node without reloading, and `zen4` code is installed in the `zen2` tree.
 2. **A shell that already has something set.** `EESSI_PROJECT_INSTALL`, `EASYBUILD_INSTALLPATH` or `EASYBUILD_PREFIX` left over from an earlier session changes where the next build goes, and nothing says so.
-3. **A build tree on the shared file system.** EESSI-extend's default work directory is `/tmp/$USER`. On a login node that is the wrong place to compile. In a job it may or may not be the node's own disk.
+3. **A build tree on the shared file system.** EESSI-extend's default work directory is `/tmp/$USER`.
+   On a login node that is the wrong place to compile.
+   In a job it may or may not be the node's own disk.
 
 ## What eb-local decides, and where it says so
 
@@ -113,9 +134,14 @@ storage.shared_scratch       /scratch-local   [site /etc/eb-local/site.toml:13]
 ...
 ```
 
-The bracket after each value names its source: a default, an option, or a line of the site file. The `storage` lines are the site saying once where Slurm mounts a job's own disk, so that no user has to know. `/scratch-node` and `/scratch-local` are the scratch paths of the example cluster; yours will differ. (The listing is shortened; the full one has 38 lines.)
+The bracket after each value names its source: a default, an option, or a line of the site file.
+The `storage` lines are the site saying once where Slurm mounts a job's own disk, so that no user has to know.
+`/scratch-node` and `/scratch-local` are the scratch paths of the example cluster; yours will differ.
+(The listing is shortened; the full one has 38 lines.)
 
-The site file is TOML. The `eb-local` repository has a worked one for a made-up cluster. Its last five lines, a comment about a secrets store, are left out here:
+The site file is TOML.
+The `eb-local` repository has a worked one for a made-up cluster.
+Its last five lines, a comment about a secrets store, are left out here:
 
 ```toml
 # Site example: an eb-local site file template for Example University, a
@@ -147,23 +173,36 @@ gpu = "-p gpu -n 16 -t 02:00:00 --gpus=1 --constraint=local-disk"
 
 Source: [`examples/sites/example.toml`](https://github.com/stackhands/eb-local/blob/main/examples/sites/example.toml) in `eb-local`, lines 1-25.
 
-Each `storage` line of the `config --check` output is one key of the `[storage]` table, and `build.allocation_hint` is the first key of `[build]`. The values on the example cluster differ (`/scratch-node` and `/scratch-local` there, `/local` and `/scratch` here); the keys are the same. For your site, change the four `[storage]` values and the partition names. The comment at the top of the file gives the command that installs it. `eb-local` looks for the site file as `config.toml` beside the program and then as `/etc/eb-local/config.toml`. A file with another name or place, such as the `/etc/eb-local/site.toml` in the output above, is named with `--config FILE` or `EB_LOCAL_CONFIG=FILE`.
+Each `storage` line of the `config --check` output is one key of the `[storage]` table, and `build.allocation_hint` is the first key of `[build]`.
+The values on the example cluster differ (`/scratch-node` and `/scratch-local` there, `/local` and `/scratch` here); the keys are the same.
+For your site, change the four `[storage]` values and the partition names.
+The comment at the top of the file gives the command that installs it.
+`eb-local` reads the first site file that exists of four: `config.toml` beside the program, `/etc/eb-local/config.toml`, `eb-local.conf` beside the program, and `/etc/eb-local.conf`.
+A file with another name or place is named with `--config FILE` or `EB_LOCAL_CONFIG=FILE`, and counts as the site file when root or the owner of the program owns it.
+The example cluster names its file that way, which is why the brackets in the output above show `/etc/eb-local/site.toml`.
 
 ::: spoiler
 
 ### By hand
 
-A setting takes the last value among the built-in default, the site file, your own file, an `EB_LOCAL_*` variable and an option. Read them in that order:
+A setting takes the last value among the built-in default, the site file, your own file, an `EB_LOCAL_*` variable and an option.
+Read them in that order:
 
 ```bash
-cat /etc/eb-local/site.toml                                              # the site file the brackets name
+cat /etc/eb-local/config.toml                                            # the site file; use the path the brackets name
 cat "${XDG_CONFIG_HOME:-$HOME/.config}/eb-local/config.toml" 2>/dev/null # your own file, if you have one
 env | grep '^EB_LOCAL_'                                                  # a variable overrides both files
 ```
 
-`--project` on the command line overrides all three. Reading leaves two things to you. The defaults are in no file. A profile, chosen with `--profile`, `EB_LOCAL_PROFILE` or a `default_profile` line, changes settings from inside either file. When a script needs one resolved value, `eb-local config --get KEY` prints it.
+`--project` on the command line overrides all three.
+Reading leaves two things to you.
+The defaults are in no file.
+A profile, chosen with `--profile`, `EB_LOCAL_PROFILE` or a `default_profile` line, changes settings from inside either file.
+When a script needs one resolved value, `eb-local config --get KEY` prints it.
 
-Your own file is optional and has the same syntax. This one, from the `eb-local` configuration reference, defines three profiles. Change the module names and the project path to yours:
+Your own file is optional and has the same syntax.
+This one, from the `eb-local` configuration reference, defines three profiles.
+Change the module names and the project path to yours:
 
 ```toml
 # ~/.config/eb-local/config.toml
@@ -205,7 +244,9 @@ warn LMOD_EXACT_MATCH=yes is set; bare `module load EESSI-extend/2026.06-easybui
 Nothing above stops a build.
 ```
 
-Read the two `warn` lines about the shell. A host `PKG_CONFIG_PATH` entry and a site-wide `LMOD_EXACT_MATCH=yes` are both things that make a hand-run `eb` behave differently from the documentation, and both are invisible until something fails. The output comes from a production login node, not from a constructed example.
+Read the two `warn` lines about the shell.
+A host `PKG_CONFIG_PATH` entry and a site-wide `LMOD_EXACT_MATCH=yes` are both things that make a hand-run `eb` behave differently from the documentation, and both are invisible until something fails.
+The output comes from a production login node, not from a constructed example.
 
 ::: spoiler
 
@@ -228,7 +269,10 @@ echo "LMOD_EXACT_MATCH=${LMOD_EXACT_MATCH-unset}"
 echo "SLURM_JOB_ID=${SLURM_JOB_ID-unset}"
 ```
 
-For the first two, a `grep` that prints nothing is the good answer. `doctor` reads more search paths than `PKG_CONFIG_PATH`: `PERL5LIB`, `PYTHONPATH`, `R_LIBS*`, `CMAKE_PREFIX_PATH` and the compiler-wrapper variables are on its list too. By hand you check what you remember to check. The report makes the same checks every time and exits 1 when a line says `FAIL`.
+For the first two, a `grep` that prints nothing is the good answer.
+`doctor` reads more search paths than `PKG_CONFIG_PATH`: `PERL5LIB`, `PYTHONPATH`, `R_LIBS*`, `CMAKE_PREFIX_PATH` and the compiler-wrapper variables are on its list too.
+By hand you check what you remember to check.
+The report makes the same checks every time and exits 1 when a line says `FAIL`.
 
 :::
 
@@ -266,7 +310,9 @@ umask 077
 ...
 ```
 
-The output goes on for about 200 lines, all of it plain bash with comments. It is the build in full: there is no second code path that a real build takes. Three groups of lines carry the content.
+The output goes on for about 200 lines, all of it plain bash with comments.
+It is the build in full: there is no second code path that a real build takes.
+Three groups of lines carry the content.
 
 **What is removed.** The script starts from your environment minus `LD_LIBRARY_PATH`, `LD_PRELOAD`, `LD_AUDIT`, `BASH_ENV`, `ENV`, `SHELLOPTS` and `BASHOPTS`, then unsets every variable that could redirect the install:
 
@@ -277,11 +323,15 @@ unset EESSI_SOFTWARE_SUBDIR_OVERRIDE EESSI_ACCELERATOR_TARGET_OVERRIDE EESSI_OVE
 unset EASYBUILD_INSTALLPATH EASYBUILD_INSTALLPATH_SOFTWARE EASYBUILD_INSTALLPATH_MODULES EASYBUILD_PREFIX
 ```
 
-These four lines are part of the script. `unset` prints nothing, there or typed in a shell.
+These four lines are part of the script.
+`unset` prints nothing, there or typed in a shell.
 
-**What is set.** Exactly one install variable (`EESSI_PROJECT_INSTALL` here, `EESSI_USER_INSTALL` without `--project`), and the ten paths above. Build tree, temporary files and caches go to `W`, a private directory on the job's own disk. Sources and logs go under the prefix, so they survive the job.
+**What is set.** Exactly one install variable (`EESSI_PROJECT_INSTALL` here, `EESSI_USER_INSTALL` without `--project`), and the ten paths above.
+Build tree, temporary files and caches go to `W`, a private directory on the job's own disk.
+Sources and logs go under the prefix, so they survive the job.
 
-**What is checked after loading.** EESSI-extend picks the install path when it loads. The script then refuses to build unless `EASYBUILD_INSTALLPATH` is inside `<prefix>/versions/`, so a site hook or a leftover variable cannot send the install somewhere else.
+**What is checked after loading.** EESSI-extend picks the install path when it loads.
+The script then refuses to build unless `EASYBUILD_INSTALLPATH` is inside `<prefix>/versions/`, so a site hook or a leftover variable cannot send the install somewhere else.
 
 ## Build in a job
 
@@ -303,7 +353,8 @@ eb-local: target x86_64/amd/zen2, build space /scratch-node/you.1234567/eb-local
   >> installation prefix: /project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/my-tool/1.2.3-foss-2026.1
 ```
 
-Four lines before EasyBuild starts tell you the command that reproduces the script, the prefix, the CPU target it is building for, and where the build tree is. The install path carries the EESSI version and the CPU target, so a later build of the same recipe on a `zen4` node is installed beside this one, not on top of it.
+Four lines before EasyBuild starts tell you the command that reproduces the script, the prefix, the CPU target it is building for, and where the build tree is.
+The install path carries the EESSI version and the CPU target, so a later build of the same recipe on a `zen4` node is installed beside this one, not on top of it.
 
 On a login node the same command stops before it does anything:
 
@@ -314,13 +365,16 @@ eb-local: not inside a Slurm job: SLURM_JOB_ID is unset or empty; nothing was bu
   salloc -p cpu -n 16 -t 02:00:00
 ```
 
-The exit status is 2. The example line comes from the site file, so it names a partition that exists.
+The exit status is 2.
+The example line comes from the site file, so it names a partition that exists.
 
 ::: spoiler
 
 ### By hand
 
-This is the job script that does what the `srun` line above does, written from the `--explain` output. Nothing in it is hidden knowledge. All of it has to be right every time.
+This is the job script that does what the `srun` line above does, written from the `--explain` output.
+Nothing in it is hidden knowledge.
+All of it has to be right every time.
 
 ```bash
 #!/bin/bash
@@ -371,20 +425,24 @@ eb my-tool-1.2.3-foss-2026.1.eb --robot
 rm -rf "$W"
 ```
 
-Forty lines against one. Each numbered block is there because leaving it out has produced a ticket:
+Forty lines against one.
+Each numbered block is there because leaving it out has produced a ticket:
 
 1. Without the `unset` lines, a variable exported in `~/.bashrc` two years ago decides where the software goes.
 2. Without the workspace lines, the build tree of a large package goes to the parallel file system, where unpacking and compiling tens of thousands of small files is slow and counts against an inode quota.
 3. With the install variable set after the module loads, EESSI-extend has already chosen a different path.
 4. Without the check, all of the above fail without a message: the build succeeds and the module is somewhere nobody looks.
 
-The script is also specific to one site (`/scratch-node/$USER.$SLURM_JOB_ID`) and one install type. `eb-local` reads the first from the site file and the second from `--project`.
+The script is also specific to one site (`/scratch-node/$USER.$SLURM_JOB_ID`) and one install type.
+`eb-local` reads the first from the site file and the second from `--project`.
 
 :::
 
 ## See and use what was built
 
-A build ends by printing the line that loads its modules. `list` shows what a prefix holds, by CPU target, and `env` prints the shell lines that put it on `MODULEPATH`. The output here is from the project prefix after [the GROMACS episode](08-user-request-gromacs-plumed.md)'s build:
+A build ends by printing the line that loads its modules.
+`list` shows what a prefix holds, by CPU target, and `env` prints the shell lines that put it on `MODULEPATH`.
+The output here is from the project prefix after [the GROMACS episode](08-user-request-gromacs-plumed.md)'s build:
 
 ```bash
 eb-local --project /project/mygroup/eb-overlay list
@@ -400,7 +458,8 @@ GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native  x
 /project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/software/GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native/bin/gmx_mpi
 ```
 
-The `zen2` column is the CPU target the module was built for. A prefix that serves several node types has one column for each, and a blank cell is a build that is still owed.
+The `zen2` column is the CPU target the module was built for.
+A prefix that serves several node types has one column for each, and a blank cell is a build that is still owed.
 
 ::: spoiler
 
@@ -413,7 +472,8 @@ module load EESSI-extend
 module avail
 ```
 
-`module avail` lists what this node's CPU target has. Which targets lack a module takes one `ls` of `/project/mygroup/eb-overlay/versions/2026.06/software/linux/*/*/*/modules/all` and a comparison by eye.
+`module avail` lists what this node's CPU target has.
+Which targets lack a module takes one `ls` of `/project/mygroup/eb-overlay/versions/2026.06/software/linux/*/*/*/modules/all` and a comparison by eye.
 
 :::
 
@@ -462,9 +522,11 @@ eb-local closure import my-tool-closure.tar.zst \
 eb-local --project /opt/team-eb closure verify --installed
 ```
 
-If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec --sig my-tool-closure.tar.zst.sig --allowed-signers ./allowed_signers my-tool-closure.tar.zst -- my-tool --version` (options go before the archive: everything after it is the command) (or export with `--include-sources` and rebuild with `--mode rebuild`). See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html) for the full hands-on workflow covering delta archives (`closure have`), trust checks, licence boundaries, and exit codes.
+If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec --sig my-tool-closure.tar.zst.sig --allowed-signers ./allowed_signers my-tool-closure.tar.zst -- my-tool --version` (options go before the archive: everything after it is the command) (or export with `--include-sources` and rebuild with `--mode rebuild`).
+See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html) for the full hands-on workflow covering delta archives (`closure have`), trust checks, licence boundaries, and exit codes.
 
-The commands above name five files besides the module. Each comes from one command, and [the closure episode](06-sharing-and-relocating-closures.md) shows or describes each:
+The commands above name five files besides the module.
+Each comes from one command, and [the closure episode](06-sharing-and-relocating-closures.md) shows or describes each:
 
 | File | Where it comes from |
 |---|---|
@@ -478,7 +540,8 @@ The commands above name five files besides the module. Each comes from one comma
 
 ### By hand
 
-Each of the five steps has a manual counterpart. [The closure episode](06-sharing-and-relocating-closures.md) gives the commands under each of its steps:
+Each of the five steps has a manual counterpart.
+[The closure episode](06-sharing-and-relocating-closures.md) gives the commands under each of its steps:
 
 | `closure` step | By hand | What that leaves to you |
 |---|---|---|
@@ -493,30 +556,43 @@ Each of the five steps has a manual counterpart. [The closure episode](06-sharin
 :::: challenge
 ## Separate a project build from personal experiments
 
-Your lab shares `/project/chem-sim` across eight researchers who run jobs on both `zen2` and `zen4` partitions. One researcher ran `eb --prefix=/project/chem-sim/eb` on a `zen2` login node and added `module use /project/chem-sim/eb/modules/all` to everyone's `~/.bashrc`. Name two bugs this introduces and how `eb-local` eliminates both.
+Your lab shares `/project/chem-sim` across eight researchers who run jobs on both `zen2` and `zen4` partitions.
+One researcher ran `eb --prefix=/project/chem-sim/eb` on a `zen2` login node and added `module use /project/chem-sim/eb/modules/all` to everyone's `~/.bashrc`.
+Name two bugs this introduces and how `eb-local` eliminates both.
 
 ::: solution
 ## Solution
 
-1. Hardcoding one `modules/all` directory serves `zen2` binaries (or missing AVX-512 optimizations, or the reverse `SIGILL` if built on `zen4` and executed on `zen2`) across both microarchitectures. `eb-local` partitions installs by `$EESSI_SOFTWARE_SUBDIR`.
-2. Modifying `~/.bashrc` leaks modules into Slurm jobs before compute-node EESSI initialization. Calling `eval "$(eb-local --project /project/chem-sim/eb-overlay env)"` inside the batch script activates the exact overlay for the node executing the job.
+1. Hardcoding one `modules/all` directory serves `zen2` binaries (or missing AVX-512 optimizations, or the reverse `SIGILL` if built on `zen4` and executed on `zen2`) across both microarchitectures.
+   `eb-local` partitions installs by `$EESSI_SOFTWARE_SUBDIR`.
+2. Modifying `~/.bashrc` leaks modules into Slurm jobs before compute-node EESSI initialization.
+   Calling `eval "$(eb-local --project /project/chem-sim/eb-overlay env)"` inside the batch script activates the exact overlay for the node executing the job.
+
 :::
+
 ::::
 
 :::: challenge
 ## One install variable
 
-You run `eb-local --explain my-tool-1.2.3-foss-2026.1.eb --robot` twice: once with `--project /project/mygroup/eb-overlay` and once without. Which install variable does the printed script set each time? What happens to the other install variables, and which check after loading catches a wrong result?
+You run `eb-local --explain my-tool-1.2.3-foss-2026.1.eb --robot` twice: once with `--project /project/mygroup/eb-overlay` and once without.
+Which install variable does the printed script set each time?
+What happens to the other install variables, and which check after loading catches a wrong result?
 
 ::: solution
 ## Solution
 
-With `--project` the script sets `EESSI_PROJECT_INSTALL`. Without it the script sets `EESSI_USER_INSTALL`. It is exactly one of the two, and it is set before EESSI-extend loads, because EESSI-extend picks the install path as it loads.
+With `--project` the script sets `EESSI_PROJECT_INSTALL`.
+Without it the script sets `EESSI_USER_INSTALL`.
+It is exactly one of the two, and it is set before EESSI-extend loads, because EESSI-extend picks the install path as it loads.
 
 Before that, the script unsets every variable that could redirect the install: the four `EESSI_*_INSTALL` variables, `EESSI_SITE_SOFTWARE_PREFIX`, the three EESSI overrides and the four `EASYBUILD_INSTALLPATH*` and `EASYBUILD_PREFIX` variables.
 
-After EESSI-extend has loaded, the script refuses to build unless `EASYBUILD_INSTALLPATH` is inside `<prefix>/versions/`. A site hook or a leftover variable that moved the install path stops the build there.
+After EESSI-extend has loaded, the script refuses to build unless `EASYBUILD_INSTALLPATH` is inside `<prefix>/versions/`.
+A site hook or a leftover variable that moved the install path stops the build there.
+
 :::
+
 ::::
 
 ## Reference
@@ -531,4 +607,5 @@ After EESSI-extend has loaded, the script refuses to build unless `EASYBUILD_INS
 - Reusing EESSI dependencies with `--robot` avoids recompiling compilers and MPI stacks into personal quotas.
 - Activate overlays dynamically inside job scripts instead of hardcoding microarchitecture paths in `~/.bashrc`.
 - Promote or export signed, relocatable module [closures](../learners/reference.md#glossary) with `eb-local closure` (`plan`, `promote`, `export`, `verify`, `import`, `exec`) instead of copying prefixes by hand.
+
 :::

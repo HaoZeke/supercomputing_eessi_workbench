@@ -126,8 +126,10 @@ cd easybuild-workflow-template
 pixi install --locked
 cp config.yaml config.local.yaml
 # Edit target and other site settings in config.local.yaml first.
-pixi run snakemake --profile profiles/slurm --configfile config.local.yaml --dry-run
+pixi run build --dry-run
 ```
+
+`pixi run build` is the task `build = "snakemake --configfile config.local.yaml --profile profiles/slurm"` in the template's `pixi.toml`, so this line is that `snakemake` command with `--dry-run` after it: Snakemake prints the jobs it would run and starts none.
 
 The clone holds these files at its top level (documentation, licence and CI files are left out of the listing):
 
@@ -247,7 +249,7 @@ Source: [`config.yaml`](https://github.com/stackhands/easybuild-workflow-templat
 
 :::
 
-`profiles/slurm/config.yaml` is the Snakemake profile that the dry run names:
+`profiles/slurm/config.yaml` is the Snakemake profile that `pixi run build` names:
 
 ```yaml
 # Snakemake profile for shared HPC filesystems and Slurm allocations.

@@ -7,6 +7,7 @@ exercises: 15
 ::: questions
 - Why does copying an EasyBuild prefix with `tar` or `rsync` break ELF binaries, scripts, and shared group trees?
 - How does `eb-local closure` package, verify, promote, and relocate an EESSI overlay cleanly without rebuilding from source?
+
 :::
 
 ::: objectives
@@ -14,31 +15,43 @@ exercises: 15
 - Promote a verified personal build into a setgid project directory with `eb-local closure promote`.
 - Export, sign, delta-pack, verify, and import a deterministic closure archive across accounts or clusters with a strict trust check.
 - Choose between `closure exec` (user namespace) and `--mode rebuild` when the destination prefix is longer than the source prefix.
+
 :::
 
 ## What you need
 
 - `eb-local` 3.11.0 on `PATH`, on the sending and on the receiving machine ([Setup](../learners/setup.md)).
-- A module you built into your own prefix or a project prefix. `my-tool/1.2.3-foss-2026.1` stands for it, and `eb-local list` prints the names you have. The recorded outputs use the GROMACS build of [the GROMACS episode](08-user-request-gromacs-plumed.md); the job script in its Step 4 recreates that build in about 75 minutes on a full node.
-- An Ed25519 SSH key to sign with, and an `allowed_signers` file for the receiver. This episode shows how to make both.
-- A receiver with the same EESSI version and the same [CPU target](../learners/reference.md#glossary). `eb-local closure plan` prints both for your module.
-- No file from a repository. Every file this episode names is written by a command, or by you in one line.
+- A module you built into your own prefix or a project prefix.
+  `my-tool/1.2.3-foss-2026.1` stands for it, and `eb-local list` prints the names you have.
+  The recorded outputs use the GROMACS build of [the GROMACS episode](08-user-request-gromacs-plumed.md); the job script in its Step 4 recreates that build in about 75 minutes on a full node.
+- An Ed25519 SSH key to sign with, and an `allowed_signers` file for the receiver.
+  This episode shows how to make both.
+- A receiver with the same EESSI version and the same [CPU target](../learners/reference.md#glossary).
+  `eb-local closure plan` prints both for your module.
+- No file from a repository.
+  Every file this episode names is written by a command, or by you in one line.
 
 ## The stock ways to share a build, and when they are right
 
 Three things work without any of this episode:
 
-- **Build it in the shared place.** If the group has a project directory, install there from the start (`eb-local --project DIR`, or `EESSI_PROJECT_INSTALL=DIR` with EESSI-extend). Nothing ever moves. This is the right answer more often than any other.
-- **Rebuild from the recipe.** Send the [easyconfig](../learners/reference.md#glossary) and its patches. The receiver runs the same build on their cluster. It costs their compute time and gives them binaries for their CPU, which a copied build cannot.
+- **Build it in the shared place.** If the group has a project directory, install there from the start (`eb-local --project DIR`, or `EESSI_PROJECT_INSTALL=DIR` with EESSI-extend).
+  Nothing ever moves.
+  This is the right answer more often than any other.
+- **Rebuild from the recipe.** Send the [easyconfig](../learners/reference.md#glossary) and its patches.
+  The receiver runs the same build on their cluster.
+  It costs their compute time and gives them binaries for their CPU, which a copied build cannot.
 - **Get it into EESSI.** If the package is redistributable and others would use it, a pull request to EESSI puts it on every site at once.
 
 A [closure](../learners/reference.md#glossary) is for what is left: a build that took hours and exists already, a receiver with the same EESSI version and CPU target, and a reason not to rebuild (no allocation, no network, an audit that wants the same bytes).
 
 ## Why plain `tar` or `rsync` breaks EasyBuild overlays
 
-An `eb-local` installation layered over EESSI splits cleanly into two parts: the immutable base stack in `/cvmfs/software.eessi.io` (compilers, MPI, compatibility layer, standard libraries) and the small top slice built into your personal or project prefix. Moving that top slice with plain `tar`, `cp`, or `rsync` fails in five predictable ways:
+An `eb-local` installation layered over EESSI splits cleanly into two parts: the immutable base stack in `/cvmfs/software.eessi.io` (compilers, MPI, compatibility layer, standard libraries) and the small top slice built into your personal or project prefix.
+Moving that top slice with plain `tar`, `cp`, or `rsync` fails in five predictable ways:
 
-1. **Hardcoded build prefixes:** ELF binaries (`DT_RUNPATH`, `PT_INTERP`), wrapper scripts, `.pc` files, and Lua modulefiles embed the original build prefix. Copying them to a new path leaves broken library lookups.
+1. **Hardcoded build prefixes:** ELF binaries (`DT_RUNPATH`, `PT_INTERP`), wrapper scripts, `.pc` files, and Lua modulefiles embed the original build prefix.
+   Copying them to a new path leaves broken library lookups.
 2. **Tail-merged `.dynstr` corruption:** Naive byte-for-byte string replacement inside ELF files can corrupt shared suffix strings in `.dynstr` when NUL padding overwrites another symbol's name.
 3. **Stale Python bytecode:** `.pyc` files serialize full paths inside marshalled `co_filename` objects; stale `__pycache__` entries keep pointing at the old directory.
 4. **Partial visibility mid-copy:** Copying modulefiles before software trees (or aborting halfway) exposes broken modules to live Slurm jobs reading the destination prefix.
@@ -56,7 +69,8 @@ An `eb-local` installation layered over EESSI splits cleanly into two parts: the
 
 ## Step 1: Plan the closure before packing anything
 
-`eb-local closure plan` resolves the local dependency subgraph across three graphs at once: Lmod Lua `depends_on`/`load` declarations, archived `easybuild/*.eb` `toolchain`/`dependencies` metadata, and ELF `DT_RUNPATH`/`DT_RPATH`/`DT_NEEDED` headers (optionally consulting `eb-stack stack order --installed` when available). Base modules from `/cvmfs/software.eessi.io` are recorded in `eessi_base_refs` and are never duplicated into the archive.
+`eb-local closure plan` resolves the local dependency subgraph across three graphs at once: Lmod Lua `depends_on`/`load` declarations, archived `easybuild/*.eb` `toolchain`/`dependencies` metadata, and ELF `DT_RUNPATH`/`DT_RPATH`/`DT_NEEDED` headers (optionally consulting `eb-stack stack order --installed` when available).
+Base modules from `/cvmfs/software.eessi.io` are recorded in `eessi_base_refs` and are never duplicated into the archive.
 
 ``` bash
 # Inspect transitive local modules, EESSI base references, and relocation warnings
@@ -84,7 +98,9 @@ closure plan for /project/mygroup/eb-overlay
   ~ PLUMED/2.10.0-foss-2026.1 [2026.06/x86_64/amd/zen2] (base EESSI)
 ```
 
-One module goes into the archive (`+`). The six it depends on stay in EESSI (`~`): the receiver has them already, at the same path, which is why the archive is 127 MB of GROMACS and not a [toolchain](../learners/reference.md#glossary). `bin_refs=yes` says 15 ELF files embed the install prefix; that decides how an import to a different path can proceed.
+One module goes into the archive (`+`).
+The six it depends on stay in EESSI (`~`): the receiver has them already, at the same path, which is why the archive is 127 MB of GROMACS and not a [toolchain](../learners/reference.md#glossary).
+`bin_refs=yes` says 15 ELF files embed the install prefix; that decides how an import to a different path can proceed.
 
 ::: spoiler
 
@@ -102,7 +118,10 @@ find "$EBROOTGROMACS" -type f -exec sh -c \
 grep -rIl /project/mygroup/eb-overlay "$EBROOTGROMACS" | wc -l    # text files that embed the prefix
 ```
 
-Then sort what they print. A dependency whose path starts with `/cvmfs/software.eessi.io` stays behind. One under your prefix goes into the archive, and its own dependencies need the same four commands. The `+` and `~` lines above are that sorting, done for every module at once.
+Then sort what they print.
+A dependency whose path starts with `/cvmfs/software.eessi.io` stays behind.
+One under your prefix goes into the archive, and its own dependencies need the same four commands.
+The `+` and `~` lines above are that sorting, done for every module at once.
 
 :::
 
@@ -151,7 +170,11 @@ sed "s#$HOME/eessi#/project/mygroup/eb-overlay#g" "$src/modules/all/my-tool/1.2.
     > "$dst/modules/all/my-tool/1.2.3-foss-2026.1.lua"
 ```
 
-That is the copy, the rewrite and the ordering from the list above, without the checks around them. No lock stops a colleague who promotes at the same moment. Nothing checks afterwards that each relocated binary finds its libraries. With `--force` on an existing module, the hand copy overwrites files under running jobs where the tool exchanges two directories. And Lmod's spider cache still describes the tree as it was, so `module spider` does not show the new module until the cache is rebuilt.
+That is the copy, the rewrite and the ordering from the list above, without the checks around them.
+No lock stops a colleague who promotes at the same moment.
+Nothing checks afterwards that each relocated binary finds its libraries.
+With `--force` on an existing module, the hand copy overwrites files under running jobs where the tool exchanges two directories.
+And Lmod's spider cache still describes the tree as it was, so `module spider` does not show the new module until the cache is rebuilt.
 
 :::
 
@@ -173,14 +196,18 @@ Key properties of the archive:
 - Build logs are omitted by default; passing `--include-logs` automatically redacts tokens, URL credentials, and PEM private keys before hashing.
 - Signing writes `my-tool-1.2.3.tar.zst.sig` in OpenSSH `SSHSIG` v1 format under namespace `eb-local-closure-v1`.
 
-The next commands name a key file, `key`, and an `allowed_signers` file. Both are yours to make. The key is an ordinary OpenSSH key pair, and `allowed_signers` is the file format that `ssh-keygen -Y verify` reads: one line per signer, with a name you choose, the key type and the public key.
+The next commands name a key file, `key`, and an `allowed_signers` file.
+Both are yours to make.
+The key is an ordinary OpenSSH key pair, and `allowed_signers` is the file format that `ssh-keygen -Y verify` reads: one line per signer, with a name you choose, the key type and the public key.
 
 ```bash
 ssh-keygen -t ed25519 -N '' -C lesson -f key
 printf 'lesson %s\n' "$(cut -d' ' -f1,2 key.pub)" > allowed_signers
 ```
 
-`ssh-keygen` writes `key` and `key.pub` and prints the key's fingerprint. `allowed_signers` then holds one line: the word `lesson`, `ssh-ed25519`, and the long base64 string from `key.pub`. For real use, sign with your own `~/.ssh/id_ed25519`, write your mail address in place of `lesson`, and send `allowed_signers` to the receiver by another channel than the archive.
+`ssh-keygen` writes `key` and `key.pub` and prints the key's fingerprint.
+`allowed_signers` then holds one line: the word `lesson`, `ssh-ed25519`, and the long base64 string from `key.pub`.
+For real use, sign with your own `~/.ssh/id_ed25519`, write your mail address in place of `lesson`, and send `allowed_signers` to the receiver by another channel than the archive.
 
 On the GROMACS build, with a signing key made for the lesson:
 
@@ -197,7 +224,8 @@ exported closure d05de7e208dac4ae -> gmx-plumed.tar.zst (1 modules, 811 entries,
 OK: gmx-plumed.tar.zst closure_id=d05de7e208dac4ae modules=1 entries=811 expect=none sig=lesson ledger=none
 ```
 
-The export took 5.5 seconds and the verification 10.3. One byte changed in a copy of the archive, and the same `verify` command:
+The export took 5.5 seconds and the verification 10.3.
+One byte changed in a copy of the archive, and the same `verify` command:
 
 ```output
 eb-local: closure: verify: FAILED for bad.tar.zst (ManifestDigestMismatch)
@@ -205,7 +233,9 @@ eb-local: closure: verify: FAILED for bad.tar.zst (ManifestDigestMismatch)
 
 with exit status 1.
 
-`closure-manifest.json` is the first entry of the archive, and `closure verify` checks every other entry against it. This lesson has no recorded copy. Its fields, from the schema in the `eb-local` reference (`docs/orgmode/reference/json/closure-manifest.schema.json`):
+`closure-manifest.json` is the first entry of the archive, and `closure verify` checks every other entry against it.
+This lesson has no recorded copy.
+Its fields, from the schema in the `eb-local` reference (`docs/orgmode/reference/json/closure-manifest.schema.json`):
 
 | Field | What it holds |
 |---|---|
@@ -234,9 +264,16 @@ ssh-keygen -Y verify -f allowed_signers -I alice@example.org -n eb-local-closure
     -s gmx-plumed.tar.zst.sig < gmx-plumed.tar.zst
 ```
 
-`-n` is the signature namespace, and it has to be the same on both sides. `eb-local-closure-v1` is the one `closure export --sign` writes and `closure verify` checks, over the bytes of the archive file. With it, the `ssh-keygen -Y verify` line above also checks a `.sig` that `eb-local` wrote. A signature made with another namespace, such as `-n file`, fails `closure verify`.
+`-n` is the signature namespace, and it has to be the same on both sides.
+`eb-local-closure-v1` is the one `closure export --sign` writes and `closure verify` checks, over the bytes of the archive file.
+With it, the `ssh-keygen -Y verify` line above also checks a `.sig` that `eb-local` wrote.
+A signature made with another namespace, such as `-n file`, fails `closure verify`.
 
-The archive is then authentic and intact. It is still an archive of paths that exist on your cluster and nowhere else. The receiver has to rewrite the prefix in every modulefile, script, `.pc` file and `.pyc` cache, run `patchelf --set-rpath` on every ELF file with a path that fits the slot, and check that every library each binary needs resolves at the new place. They also get all of your prefix, including modules they already have and any build log with a token in it. `closure export` and `closure import` are that list, with the refusal when a path does not fit.
+The archive is then authentic and intact.
+It is still an archive of paths that exist on your cluster and nowhere else.
+The receiver has to rewrite the prefix in every modulefile, script, `.pc` file and `.pyc` cache, run `patchelf --set-rpath` on every ELF file with a path that fits the slot, and check that every library each binary needs resolves at the new place.
+They also get all of your prefix, including modules they already have and any build log with a token in it.
+`closure export` and `closure import` are that list, with the refusal when a path does not fit.
 
 :::
 
@@ -257,7 +294,8 @@ eb-local closure export my-tool/1.2.3-foss-2026.1 \
 
 During import, `eb-local` checks every omitted prerequisite in `delta_required` against the destination prefix and refuses with exit code `2` before modifying anything if a prerequisite is missing or mismatched.
 
-`dest-have.json` is the inventory that `closure have -o` writes: a JSON object with `schema_version`, `kind`, `prefix` and `entries`, one entry per installed module with the digest of its tree. This lesson has no recorded copy of it.
+`dest-have.json` is the inventory that `closure have -o` writes: a JSON object with `schema_version`, `kind`, `prefix` and `entries`, one entry per installed module with the digest of its tree.
+This lesson has no recorded copy of it.
 
 ::: spoiler
 
@@ -269,7 +307,10 @@ ls -d /projects/dest/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/
 # source: read the list, and tar the software directories and module files it does not name
 ```
 
-A name in that list says a module of that name exists on the other side. It does not say the build is the same one. `closure have` records a SHA-256 digest of each module's tree, and `export --have` leaves a module out when the digest matches. To get as far by hand, both sides agree on one recipe, such as `find DIR -type f -exec sha256sum {} + | sort -k2 | sha256sum`, and compare the results for each module.
+A name in that list says a module of that name exists on the other side.
+It does not say the build is the same one.
+`closure have` records a SHA-256 digest of each module's tree, and `export --have` leaves a module out when the digest matches.
+To get as far by hand, both sides agree on one recipe, such as `find DIR -type f -exec sha256sum {} + | sort -k2 | sha256sum`, and compare the results for each module.
 
 :::
 
@@ -294,11 +335,13 @@ The verify command names four files beside the archive:
 | `my-tool-1.2.3.tar.zst.ledger-proof.json` | `eb-stack ledger prove`, or `eb-pipeline closure publish`, on the sending side |
 | `/etc/eb-local/ledger.pub.pem` | the keeper of the ledger: the public half of its signing key, in PEM form |
 
-The two `/etc/eb-local` paths are a convention, not a default. Any readable path works, and the settings `closure.allowed_signers` and `closure.ledger_pubkeys` in the configuration file name them once for every command.
+The two `/etc/eb-local` paths are a convention, not a default.
+Any readable path works, and the settings `closure.allowed_signers` and `closure.ledger_pubkeys` in the configuration file name them once for every command.
 
 <!-- vale rgoswami.ReviewRegister = NO -->
 
-`closure import` **refuses unverified imports** with exit code `2`. You must supply either a pinned content digest (`--expect sha256:<id>`), a verified signer (`--allowed-signers`), or a verified RFC 9162 [ledger](../learners/reference.md#glossary) proof (`--ledger-proof` + `--ledger-pubkey`):
+`closure import` **refuses unverified imports** with exit code `2`.
+You must supply either a pinned content digest (`--expect sha256:<id>`), a verified signer (`--allowed-signers`), or a verified RFC 9162 [ledger](../learners/reference.md#glossary) proof (`--ledger-proof` + `--ledger-pubkey`):
 
 <!-- vale rgoswami.ReviewRegister = YES -->
 
@@ -317,7 +360,8 @@ eb-local --project /projects/dest/eb-overlay closure list
 eb-local --project /projects/dest/eb-overlay closure verify --installed
 ```
 
-An import with nothing to check the archive against stops before it unpacks anything. On the GROMACS archive from Step 3:
+An import with nothing to check the archive against stops before it unpacks anything.
+On the GROMACS archive from Step 3:
 
 ```bash
 eb-local closure import gmx-plumed.tar.zst --dest /project/othergroup/eb-overlay
@@ -327,7 +371,8 @@ eb-local closure import gmx-plumed.tar.zst --dest /project/othergroup/eb-overlay
 eb-local: closure: import: refusing unverified archive; pass --expect sha256:d05de7e208dac4ae20d5d8581d5cbf12588aba3fae81168cc0476efcdc610a6b or configure --allowed-signers / --ledger-pubkey
 ```
 
-The exit status is 2. The message carries the full `closure_id`, so the sender can confirm it over another channel and the receiver can pass it to `--expect`.
+The exit status is 2.
+The message carries the full `closure_id`, so the sender can confirm it over another channel and the receiver can pass it to `--expect`.
 
 Importing the same `closure_id` a second time is idempotent and skips already-installed modules cleanly.
 
@@ -348,7 +393,9 @@ zstd -dc gmx-plumed.tar.zst | tar -x --no-same-owner -C /project/othergroup/eb-o
 
 <!-- vale rgoswami.ReviewRegister = NO -->
 
-By hand the trust check is a habit: `tar -x` unpacks an archive nobody checked as readily as a signed one. `closure import` exits 2 unless `--expect`, a trusted signer or a ledger proof vouches for the archive. A second hand import also unpacks everything again, over modules that may be in use.
+By hand the trust check is a habit: `tar -x` unpacks an archive nobody checked as readily as a signed one.
+`closure import` exits 2 unless `--expect`, a trusted signer or a ledger proof vouches for the archive.
+A second hand import also unpacks everything again, over modules that may be in use.
 
 <!-- vale rgoswami.ReviewRegister = YES -->
 
@@ -358,7 +405,9 @@ For automated CI publication, `eb-pipeline closure publish --site site.toml --ou
 
 ## Longer destination prefixes and licence boundaries
 
-ELF binaries allocate fixed-length byte slots for `DT_RUNPATH` and `PT_INTERP`. Binary relocation succeeds whenever the destination prefix is shorter than or equal to `source_prefix`, and, when the destination path is longer and the archive has ELF files that embed the prefix, refuses with exit code `2` (or rebuilds from source, if the archive carries sources and `eb` is on `PATH`). Two clean escape hatches cover longer paths:
+ELF binaries allocate fixed-length byte slots for `DT_RUNPATH` and `PT_INTERP`.
+Binary relocation succeeds whenever the destination prefix is shorter than or equal to `source_prefix`, and, when the destination path is longer and the archive has ELF files that embed the prefix, refuses with exit code `2` (or rebuilds from source, if the archive carries sources and `eb` is on `PATH`).
+Two clean escape hatches cover longer paths:
 
 1. **Run directly from the archive at its original prefix** inside an unprivileged Linux user and mount namespace:
 
@@ -375,7 +424,8 @@ Options for `closure exec` must come before `ARCHIVE`; everything after the arch
 
 ### By hand
 
-`closure exec` unpacks the archive into a temporary directory and runs the command in a user and mount namespace of its own, with that directory mounted without write access at the original prefix. With the hand-made archive from Step 3, which holds `versions/`:
+`closure exec` unpacks the archive into a temporary directory and runs the command in a user and mount namespace of its own, with that directory mounted without write access at the original prefix.
+With the hand-made archive from Step 3, which holds `versions/`:
 
 ```bash
 d=$(mktemp -d)
@@ -385,7 +435,10 @@ unshare --user --map-root-user --mount sh -c \
     'mount --bind "$1" /home/u1/eessi && shift && exec "$@"' _ "$d" "$bin/my-tool" --version
 ```
 
-This needs a kernel and a site that let an unprivileged user create a user namespace, and it needs the directory `/home/u1/eessi` to exist on the receiving machine as a mount point. Where it does not exist, the mount point has to be made inside a new root assembled from bind mounts, which is a script of its own. The command is named by its full path because no module was loaded. Inside the namespace your user id reads as 0, and files of your other groups read as owned by nobody.
+This needs a kernel and a site that let an unprivileged user create a user namespace, and it needs the directory `/home/u1/eessi` to exist on the receiving machine as a mount point.
+Where it does not exist, the mount point has to be made inside a new root assembled from bind mounts, which is a script of its own.
+The command is named by its full path because no module was loaded.
+Inside the namespace your user id reads as 0, and files of your other groups read as owned by nobody.
 
 :::
 
@@ -393,9 +446,13 @@ This needs a kernel and a site that let an unprivileged user create a user names
 
 ### Restricted and licensed software
 
-Packages listed in `closure.restricted_packages` (a site-file setting), or whose archived easyconfig sets `license_file`, `manual_download`, or `download_instructions`, are refused on `promote`. For `export` and no other subcommand, a valid, non-expired grant signed by an allowed signer under namespace `eb-local-closure-grant-v1` (`--grant grant.json`) permits an exception. Licensed site software stays in the site pipeline (e.g., Jenkins with UNIX licence groups) rather than personal or portable closure archives.
+Packages listed in `closure.restricted_packages` (a site-file setting), or whose archived easyconfig sets `license_file`, `manual_download`, or `download_instructions`, are refused on `promote`.
+For `export` and no other subcommand, a valid, non-expired grant signed by an allowed signer under namespace `eb-local-closure-grant-v1` (`--grant grant.json`) permits an exception.
+Licensed site software stays in the site pipeline (e.g., Jenkins with UNIX licence groups) rather than personal or portable closure archives.
 
-`grant.json` is a JSON file with `kind: "closure-grant"` and a signature under the namespace `eb-local-closure-grant-v1`. The site that restricts the package issues it. This lesson has no copy of one.
+`grant.json` is a JSON file with `kind: "closure-grant"` and a signature under the namespace `eb-local-closure-grant-v1`.
+The site that restricts the package issues it.
+This lesson has no copy of one.
 
 ## Exit-code contract
 
@@ -408,7 +465,9 @@ Packages listed in `closure.restricted_packages` (a site-file setting), or whose
 :::: challenge
 ## Diagnose a broken `rsync` transfer
 
-A postdoc built `MyApp/2.0-GCC-14.3.0` into `/home/alice/eessi` on a `zen4` node, ran `rsync -a /home/alice/eessi/ /project/team/eessi/`, and told the lab to `module use /project/team/eessi/...`. Colleagues see `libmyapp.so: cannot open shared object file` and intermittently missing modules while Alice updates builds. Name three failures in the `rsync` approach and write the single `eb-local` command that replaces it safely.
+A postdoc built `MyApp/2.0-GCC-14.3.0` into `/home/alice/eessi` on a `zen4` node, ran `rsync -a /home/alice/eessi/ /project/team/eessi/`, and told the lab to `module use /project/team/eessi/...`.
+Colleagues see `libmyapp.so: cannot open shared object file` and intermittently missing modules while Alice updates builds.
+Name three failures in the `rsync` approach and write the single `eb-local` command that replaces it safely.
 
 ::: solution
 ## Solution
@@ -422,13 +481,17 @@ Replace the `rsync` with:
 ``` bash
 eb-local closure promote MyApp/2.0-GCC-14.3.0 --project /project/team/eessi
 ```
+
 :::
+
 ::::
 
 :::: challenge
 ## Handle a longer destination path on a collaborator's cluster
 
-You exported `my-tool-1.2.3.tar.zst` from `/home/u1/eessi` (14 bytes). Your collaborator tries `eb-local closure import my-tool-1.2.3.tar.zst --dest /shared/projects/department/team42/software/eessi --expect sha256:...` and `eb-local` exits with code `2` before modifying disk. Why did it refuse, and what are the two supported ways to run or install `my-tool` on the collaborator's cluster?
+You exported `my-tool-1.2.3.tar.zst` from `/home/u1/eessi` (14 bytes).
+Your collaborator tries `eb-local closure import my-tool-1.2.3.tar.zst --dest /shared/projects/department/team42/software/eessi --expect sha256:...` and `eb-local` exits with code `2` before modifying disk.
+Why did it refuse, and what are the two supported ways to run or install `my-tool` on the collaborator's cluster?
 
 ::: solution
 ## Solution
@@ -438,7 +501,9 @@ The archive holds ELF files that embed the source prefix, and `eb-local` refused
 Two supported options:
 1. Run unmodified from the archive at `/home/u1/eessi` inside an unprivileged user and mount namespace: `eb-local closure exec --expect sha256:... my-tool-1.2.3.tar.zst -- my-tool --version`.
 2. Re-export with `--include-sources` on the source machine and rebuild into the longer path with `eb-local closure import --mode rebuild`.
+
 :::
+
 ::::
 
 ## Reference
@@ -456,6 +521,7 @@ Two supported options:
 - `eb-local closure promote --project DIR` moves a verified personal build into a setgid project tree with `GroupLock`, ELF-aware relocation, atomic staging, and a receipt.
 - `closure export --sign`, `closure have` / `--have`, `closure verify`, and `closure import` enforce a mandatory trust check (`--expect`, `SSHSIG`, or `eb-stack` RFC 9162 proof) and support post-import `verify --installed`.
 - Longer destination prefixes refuse safely (`exit 2`) and fall back cleanly to `closure exec` (userns) or `--include-sources` + `--mode rebuild`; restricted/licensed packages require a signed grant and otherwise stay in the site pipeline.
+
 :::
 
 <!-- vale rgoswami.ReviewRegister = YES -->
