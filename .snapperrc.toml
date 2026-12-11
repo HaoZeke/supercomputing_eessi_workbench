@@ -1,0 +1,21 @@
+# snapper: one sentence per line in the lesson prose.
+# https://snapper.turtletech.us/docs/reference/config/
+# Check with `bash scripts/gate.sh`; rewrite a page with `snapper -i FILE`.
+# Run snapper from the repository root: the ignore patterns are matched
+# against the path as given.
+
+format = "markdown"
+
+# No hard wrap: a sentence stays on one line whatever its length.
+max_width = 0
+
+# Pages snapper 0.10.0 damages. It joins a closing fenced-div marker
+# (":::" on the line after text or a list item) onto that line, and it joins
+# a definition-list term with the ": definition" line under it.
+ignore = [
+  "lessons/stackhands/episodes/*.md",
+  "lessons/stackhands/learners/reference.md",
+]
+
+# No [code.LANG] tables: with them snapper reflows comments inside fenced
+# blocks, and the lesson's listings are verbatim copies.

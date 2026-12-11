@@ -16,6 +16,61 @@ exercises: 15
 - Write the same build by hand from the `--explain` output.
 :::
 
+## What you need
+
+- A login on a Slurm cluster with EESSI 2026.06 mounted. `ls /cvmfs/software.eessi.io/versions/2026.06` lists it.
+- `eb-local` 3.11.0 on `PATH`, installed as [Setup](../learners/setup.md) shows. The outputs here were recorded with 3.8.0, which the first line of the `doctor` output names.
+- A project directory that your group can write. `/project/mygroup/eb-overlay` stands for it in every command. Make it once with `mkdir -p /project/mygroup/eb-overlay` and `chmod g+s /project/mygroup/eb-overlay`.
+- A site file for your cluster, which says where Slurm mounts a job's own disk. The site writes it once. This episode shows one, and [the eOn episode](07-from-scratch-eon.md) writes one with `eb-local site install`.
+- An [easyconfig](../learners/reference.md#glossary) to build. `my-tool-1.2.3-foss-2026.1.eb` stands for it. `eb-local eb -- --search NAME` lists the ones EasyBuild has, and you name one of those by its file name alone.
+- Two values from your site's documentation: a partition name for `YOUR_PARTITION` and the node feature that marks nodes with a local disk for `YOUR_LOCAL_DISK_FEATURE`.
+- No result of an earlier episode. One output further down comes from the build of [the GROMACS episode](08-user-request-gromacs-plumed.md); the job script in its Step 4 recreates it.
+
+Two files of this episode are in public repositories. You do not need a clone to read on, because both files are shown in full:
+
+```bash
+git clone https://github.com/stackhands/eb-local.git
+git clone https://github.com/stackhands/easybuild-workflow-template.git
+```
+
+```text
+examples/
+|-- overlays/
+|   `-- OpenMPI.site.overlay.toml
+`-- sites/
+    `-- example.toml
+```
+
+```text
+recipes/
+`-- workflow-hello-1.0.eb
+```
+
+An easyconfig is a short file in Python syntax. This one is the example recipe of the workflow template: a name, a version, a [toolchain](../learners/reference.md#glossary), a source archive with its checksum, and a [sanity check](../learners/reference.md#glossary) that says which file an install has to contain:
+
+```python
+easyblock = 'Tarball'
+
+name = 'workflow-hello'
+version = '1.0'
+
+homepage = 'https://github.com/stackhands/easybuild-workflow-template'
+description = 'Example shell command for an owned-prefix installation.'
+
+toolchain = SYSTEM
+sources = [SOURCE_TAR_GZ]
+checksums = ['77fa6c38ac57610a368f3ed41cd89a084ed5844199a774c7dd8ee45b635c2482']
+
+sanity_check_paths = {'files': ['bin/workflow-hello'], 'dirs': []}
+sanity_check_commands = ['workflow-hello']
+
+moduleclass = 'tools'
+```
+
+Source: [`recipes/workflow-hello-1.0.eb`](https://github.com/stackhands/easybuild-workflow-template/blob/main/recipes/workflow-hello-1.0.eb) in `easybuild-workflow-template`.
+
+`my-tool-1.2.3-foss-2026.1.eb` has the same shape, with `toolchain = {'name': 'foss', 'version': '2026.1'}` and a list of `dependencies`. [The eOn episode](07-from-scratch-eon.md) and [the GROMACS episode](08-user-request-gromacs-plumed.md) show two such recipes.
+
 ## When EESSI-extend alone is enough
 
 EESSI already provides the way to install on top of it. This works, today, with no extra tool:
@@ -31,7 +86,7 @@ If you install one package, once, for yourself, on a cluster where every node ha
 
 Three of them come up in tickets:
 
-1. **One prefix, two CPU types.** EESSI-extend installs under the CPU target of the node the module was loaded on. Load it on a `zen2` login node, build in a job on a `zen4` node without reloading, and `zen4` code is installed in the `zen2` tree.
+1. **One prefix, two CPU types.** EESSI-extend installs under the [CPU target](../learners/reference.md#glossary) of the node the module was loaded on. Load it on a `zen2` login node, build in a job on a `zen4` node without reloading, and `zen4` code is installed in the `zen2` tree.
 2. **A shell that already has something set.** `EESSI_PROJECT_INSTALL`, `EASYBUILD_INSTALLPATH` or `EASYBUILD_PREFIX` left over from an earlier session changes where the next build goes, and nothing says so.
 3. **A build tree on the shared file system.** EESSI-extend's default work directory is `/tmp/$USER`. On a login node that is the wrong place to compile. In a job it may or may not be the node's own disk.
 
@@ -60,6 +115,40 @@ storage.shared_scratch       /scratch-local   [site /etc/eb-local/site.toml:13]
 
 The bracket after each value names its source: a default, an option, or a line of the site file. The `storage` lines are the site saying once where Slurm mounts a job's own disk, so that no user has to know. `/scratch-node` and `/scratch-local` are the scratch paths of the example cluster; yours will differ. (The listing is shortened; the full one has 38 lines.)
 
+The site file is TOML. The `eb-local` repository has a worked one for a made-up cluster. Its last five lines, a comment about a secrets store, are left out here:
+
+```toml
+# Site example: an eb-local site file template for Example University, a
+# site that does not exist. It is a worked example of a site's own
+# template, not a default, and is not built into eb-local; a site keeps its
+# own in a repository of its own. From a checkout of eb-local:
+#   eb-local site install examples/sites/example.toml [--set partition=gpu]
+# On nodes with the Slurm feature local-disk, each allocation gets its own
+# mount of the node's disk, /local/<user>.<job id>. /scratch is the
+# parallel file system, which builds must avoid.
+
+[storage]
+node_local_root = "/local"
+node_local_mount = "%u.%j"
+node_local_fstype = "xfs"
+shared_scratch = ["/scratch"]
+
+[build]
+allocation_hint = "salloc -p {{partition:cpu}} -n 16 -t 02:00:00 --constraint=local-disk"
+# site_toolchains = ["intel/2026.1"]
+
+# Software is built for the CPU of the node that builds it, so each
+# partition whose nodes have a CPU of their own is a node type, and
+# eb-local --explain prints an sbatch line for each.
+[build.node_types]
+cpu = "-p cpu -n 16 -t 02:00:00 --constraint=local-disk"
+gpu = "-p gpu -n 16 -t 02:00:00 --gpus=1 --constraint=local-disk"
+```
+
+Source: [`examples/sites/example.toml`](https://github.com/stackhands/eb-local/blob/main/examples/sites/example.toml) in `eb-local`, lines 1-25.
+
+Each `storage` line of the `config --check` output is one key of the `[storage]` table, and `build.allocation_hint` is the first key of `[build]`. The values on the example cluster differ (`/scratch-node` and `/scratch-local` there, `/local` and `/scratch` here); the keys are the same. For your site, change the four `[storage]` values and the partition names. The comment at the top of the file gives the command that installs it. `eb-local` looks for the site file as `config.toml` beside the program and then as `/etc/eb-local/config.toml`. A file with another name or place, such as the `/etc/eb-local/site.toml` in the output above, is named with `--config FILE` or `EB_LOCAL_CONFIG=FILE`.
+
 ::: spoiler
 
 ### By hand
@@ -73,6 +162,24 @@ env | grep '^EB_LOCAL_'                                                  # a var
 ```
 
 `--project` on the command line overrides all three. Reading leaves two things to you. The defaults are in no file. A profile, chosen with `--profile`, `EB_LOCAL_PROFILE` or a `default_profile` line, changes settings from inside either file. When a script needs one resolved value, `eb-local config --get KEY` prints it.
+
+Your own file is optional and has the same syntax. This one, from the `eb-local` configuration reference, defines three profiles. Change the module names and the project path to yours:
+
+```toml
+# ~/.config/eb-local/config.toml
+default_profile = "mine"
+
+[profile.mine]
+dev.modules = ["FFTW/3.3.10-GCC-15.2.0"]
+
+[profile.group]
+project = "/path/to/project/eessi"
+
+[profile.gpu]
+dev.modules = ["CUDA/13.3.0"]
+```
+
+Source: [`docs/orgmode/reference/configuration.org`](https://github.com/stackhands/eb-local/blob/main/docs/orgmode/reference/configuration.org) in `eb-local`, lines 64-74.
 
 :::
 
@@ -312,7 +419,7 @@ module avail
 
 ## Sharing and relocating modules with `eb-local closure`
 
-When a build succeeds in your personal prefix and your research group, or a collaborator on another cluster with the same EESSI generation and CPU target, needs the exact same module tree without recompiling, `eb-local closure` resolves the local dependency subgraph and relocates it safely:
+When a build succeeds in your personal prefix and your research group, or a collaborator on another cluster with the same [EESSI generation](../learners/reference.md#glossary) and CPU target, needs the exact same module tree without recompiling, `eb-local closure` resolves the local dependency subgraph and relocates it safely:
 
 ``` bash
 # 1. Inspect the exact module closure and relocation safety before packing
@@ -332,7 +439,7 @@ eb-local closure export my-tool/1.2.3-foss-2026.1 \
 
 <!-- vale rgoswami.ReviewRegister = NO -->
 
-On the destination machine, verify the manifest, SHA-256 digests, OpenSSH `SSHSIG` signature, and optional `eb-stack` RFC 9162 ledger inclusion proof before importing:
+On the destination machine, verify the manifest, SHA-256 [digests](../learners/reference.md#glossary), OpenSSH `SSHSIG` signature, and optional `eb-stack` RFC 9162 [ledger](../learners/reference.md#glossary) [inclusion proof](../learners/reference.md#glossary) before importing:
 
 <!-- vale proselint.Uncomparables = YES -->
 
@@ -356,6 +463,16 @@ eb-local --project /opt/team-eb closure verify --installed
 ```
 
 If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec --sig my-tool-closure.tar.zst.sig --allowed-signers ./allowed_signers my-tool-closure.tar.zst -- my-tool --version` (options go before the archive: everything after it is the command) (or export with `--include-sources` and rebuild with `--mode rebuild`). See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html) for the full hands-on workflow covering delta archives (`closure have`), trust checks, licence boundaries, and exit codes.
+
+The commands above name five files besides the module. Each comes from one command, and [the closure episode](06-sharing-and-relocating-closures.md) shows or describes each:
+
+| File | Where it comes from |
+|---|---|
+| `my-tool-closure.tar.zst` | `closure export -o` writes it |
+| `my-tool-closure.tar.zst.sig` | `closure export --sign KEY` writes it beside the archive |
+| `allowed_signers` | you write it: one line per trusted signer, in the format of `ssh-keygen` |
+| `my-tool.ledger-proof.json` | `eb-stack ledger prove --out` writes it; optional |
+| `ledger.pub.pem` | the public half of the key that signs the ledger; its keeper sends it to you |
 
 ::: spoiler
 
@@ -413,5 +530,5 @@ After EESSI-extend has loaded, the script refuses to build unless `EASYBUILD_INS
 - `eb-local` replaces ad-hoc `eb --prefix` directories with deterministic per-architecture overlays layered over EESSI.
 - Reusing EESSI dependencies with `--robot` avoids recompiling compilers and MPI stacks into personal quotas.
 - Activate overlays dynamically inside job scripts instead of hardcoding microarchitecture paths in `~/.bashrc`.
-- Promote or export signed, relocatable module closures with `eb-local closure` (`plan`, `promote`, `export`, `verify`, `import`, `exec`) instead of copying prefixes by hand.
+- Promote or export signed, relocatable module [closures](../learners/reference.md#glossary) with `eb-local closure` (`plan`, `promote`, `export`, `verify`, `import`, `exec`) instead of copying prefixes by hand.
 :::

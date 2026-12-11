@@ -19,6 +19,14 @@ exercises: 10
 
 The earlier episodes work on a cluster. `eb-local` does not need one: on a machine with no `sbatch` it works in workstation mode by itself, with builds in a private directory on the local disk. The software comes from the same place as on a cluster, EESSI, which a Linux machine mounts over the network with CernVM-FS. A file is fetched the first time something opens it and cached after that.
 
+## What you need
+
+- A Linux machine, or Linux under WSL, with CernVM-FS installed and the EESSI repository mounted: `ls /cvmfs/software.eessi.io/versions/2026.06` lists directories. [The EESSI documentation](https://www.eessi.io/docs/getting_access/native_installation/) has the install steps.
+- `eb-local` 3.11.0 on `PATH` ([Setup](../learners/setup.md)).
+- A project directory. `~/projects/analysis` stands for it.
+- One C file, `hello.c`, which you write. This episode shows it.
+- No cluster, no file from a repository and no result of an earlier episode.
+
 ## Stock first: what conda already gives you
 
 If conda works for you, here is what it does well, and it is a lot:
@@ -107,7 +115,7 @@ source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
 module load SciPy-bundle/2026.05-gfbf-2026.1
 ```
 
-That is all `eb-local env` does for software that EESSI already has. It earns its place once you install something of your own: it adds your prefix to `MODULEPATH` for the CPU target of this machine, which by hand is `export EESSI_USER_INSTALL=$HOME/eessi` and `module load EESSI-extend`, in that order.
+That is all `eb-local env` does for software that EESSI already has. It earns its place once you install something of your own: it adds your prefix to `MODULEPATH` for the [CPU target](../learners/reference.md#glossary) of this machine, which by hand is `export EESSI_USER_INSTALL=$HOME/eessi` and `module load EESSI-extend`, in that order.
 
 :::
 
@@ -144,7 +152,7 @@ python -c 'import numpy, scipy, matplotlib; print(numpy.__version__, scipy.__ver
 2.4.6 1.17.1 3.10.9
 ```
 
-`eb-local dev --envrc` writes the same line into `.envrc`, so with [direnv](https://direnv.net/) the project environment loads when you `cd` into the directory and unloads when you leave it.
+`eb-local.lock` is written into the directory you run the command in, and `--locked` reads it from there. `eb-local dev --envrc` writes the same line into `.envrc`, so with [direnv](https://direnv.net/) the project environment loads when you `cd` into the directory and unloads when you leave it.
 
 The difference from a conda lock file is what the lock points at. A conda lock lists packages to download and unpack again. This one lists modules that already exist, not writable and identical for everyone, at a path that is the same on every machine that mounts EESSI. Loading it downloads nothing new and creates no files in the project.
 
@@ -166,6 +174,18 @@ The hand version works until the file is used on a machine with another CPU fami
 ## Your own code, compiled against the stack
 
 Inside the `dev` environment, a compile is a compile:
+
+`hello.c` is any C program. The recorded one is not in a repository; this file prints the same line:
+
+```c
+#include <stdio.h>
+
+int main(void)
+{
+    puts("built against the stack");
+    return 0;
+}
+```
 
 ```bash
 gcc -O2 hello.c -o hello
@@ -193,7 +213,7 @@ readelf -d ./hello | grep -E 'RPATH|RUNPATH|NEEDED'
 env -u LD_LIBRARY_PATH ldd ./hello
 ```
 
-The interpreter, the run path and every library `ldd` resolves have to start with `/cvmfs/software.eessi.io`; the `linux-vdso` line comes from the kernel and has no path. A loader under `/lib64` is the laptop's own, and a binary with it depends on this distribution's C library. `check` makes the same three reads, ignores `LD_LIBRARY_PATH` as the `env -u` does, and names each problem on a line of its own.
+The interpreter, the [run path](../learners/reference.md#glossary) and every library `ldd` resolves have to start with `/cvmfs/software.eessi.io`; the `linux-vdso` line comes from the kernel and has no path. A loader under `/lib64` is the laptop's own, and a binary with it depends on this distribution's C library. `check` makes the same three reads, ignores `LD_LIBRARY_PATH` as the `env -u` does, and names each problem on a line of its own.
 
 :::
 
@@ -214,6 +234,8 @@ eb-local --explain zlib-1.3.2-GCCcore-15.2.0.eb
 ```
 
 The build itself is the one from [the eb-local episode](02-user-builds-with-eb-local.md) without the job script: `eb-local RECIPE.eb --robot`. [The from-scratch episode](07-from-scratch-eon.md) writes a recipe for a package that has none, and `eb-stack` can draft one from a conda-forge recipe. Pure-Python packages need none of that: `python -m venv` on top of the loaded Python, and `pip install` into it, as with any Python.
+
+`zlib-1.3.2-GCCcore-15.2.0.eb` is not a file in your directory. It is one of the [easyconfigs](../learners/reference.md#glossary) that come with the EasyBuild in EESSI, and `eb-local` finds it by name. `eb-local eb -- --search zlib-1.3` lists the ones whose name matches. A recipe of your own is named by its path.
 
 ## Where conda remains the better tool
 

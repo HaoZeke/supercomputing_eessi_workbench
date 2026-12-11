@@ -16,6 +16,45 @@ exercises: 15
 - Configure `eessi-arch-guard` in batch scripts (`--shell --strict`), pre-submit checks (`--check-submit`), or the Slurm `TaskProlog` (fail-open: a failed reload is reported and the task still starts), and know that `--strict` alone fails fast with exit code 78.
 :::
 
+## What you need
+
+- A Slurm cluster whose login nodes and compute nodes have different CPU types, with EESSI 2026.06 mounted. On a cluster with one CPU type the commands run and the guard finds nothing to reload.
+- `eessi-arch-guard` 0.5.0 at a path that the compute nodes see, such as `~/.local/bin` on a shared home. [Setup](../learners/setup.md) has the download steps.
+- `eb-stack` 0.14.0 on `PATH` for the `--check-submit` command. The other modes do not need it.
+- A private directory for strict mode, made once: `mkdir -p -m 700 ~/.local/state/eessi-arch-guard`.
+- The name of a partition whose CPU differs from the login node's, for `YOUR_ZEN4_PARTITION`.
+- The script `step.sh`, which this episode shows. You write it yourself; it is eleven lines.
+- No result of an earlier episode.
+
+The guard's source, its tests and the timing script that this episode quotes are in one repository:
+
+```bash
+git clone https://github.com/stackhands/eessi-arch-guard.git
+```
+
+```text
+.
+|-- CHANGELOG.md
+|-- COMPAT.md
+|-- DESIGN.md
+|-- README.md
+|-- RELEASING.md
+|-- build.zig
+|-- build.zig.zon
+|-- docs/
+|-- pixi.lock
+|-- pixi.toml
+|-- pyproject.toml
+|-- setup.py
+|-- share/
+|-- src/
+|-- tests/
+|-- tools/
+`-- zig/
+```
+
+The listing leaves out licence, changelog and CI files. A directory name ends in `/`.
+
 ## The silent heterogeneous cluster trap
 
 Many national and university clusters operate heterogeneous hardware: older AMD `zen2` or Intel login nodes paired with newer `zen4`, `zen5`, or NVIDIA H100/RTX compute partitions. By default, Slurm's `--export=ALL` copies the login shell's environment variables into every compute task.
@@ -58,6 +97,25 @@ eessi-arch-guard: reloaded modules for x86_64/amd/zen4 (loaded for x86_64/amd/ze
 == after guard: EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen4
 ```
 
+`step.sh` is a file you write. The script behind the recorded output is not in a repository; this one makes the same five checks in the same order and prints lines of the same form:
+
+```bash
+#!/bin/bash
+# step.sh: what one srun step inherits, what module reload does, what the guard does.
+echo "== cpu: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //')"
+echo "== inherited EESSI_SOFTWARE_SUBDIR=${EESSI_SOFTWARE_SUBDIR-}"
+module reload > /dev/null 2>&1
+echo "after module reload: ${EESSI_SOFTWARE_SUBDIR-}"
+if delta="$(eessi-arch-guard --shell --strict)"; then
+  eval "$delta"
+else
+  echo "eessi-arch-guard failed with status $?" >&2
+fi
+echo "== after guard: EESSI_SOFTWARE_SUBDIR=${EESSI_SOFTWARE_SUBDIR-}"
+```
+
+Nothing in it names a site. Change one thing if `eessi-arch-guard` is not on the `PATH` that the step inherits: write its full path on the `if` line. Load your stack module in the login shell before the `srun`, so the step has something to inherit.
+
 The step inherited the login node's `zen2` tree on a `zen4` CPU. On this site `module reload` left it there, because the site module pins what it loaded; with a plain EESSI init a reload does re-detect. `eessi-arch-guard` compared the loaded target with the CPU it runs on and reloaded for `zen4`. The lesson is not that one always works and the other never does. It is that you find out with a five-minute job, not from a ticket.
 
 ## What the check costs per task
@@ -74,6 +132,102 @@ A check that runs before every task has to be cheap. The same step timed both, o
 At 192 tasks on a node, a per-task `module reload` costs about 216 s of CPU per step. The guard costs 0.4 s. For a single batch job the difference does not matter, and `module reload` at the top of the script is the right answer. For a 10,000-task array or a `TaskProlog` that runs for every task of every user, it decides whether the check can be switched on at all.
 
 [`eessi-arch-guard`](https://stackhands.github.io/eessi-arch-guard/) is one static binary built on [`zig-common`](https://stackhands.github.io/zig-common/). It needs no interpreter and no module to be loaded first.
+
+The two rows of the table that name a 50-run script cite `tests/measure_noop.py` in the guard's repository. That script starts the guard 50 times with the CPU already matching, first without a job id and then with a warm cache, against a test stub of EESSI's detection script. It also times a bare `python3 -I -c pass` as a baseline. It does not time a prolog that imports `archspec`, so the third row of the table cannot be reproduced from this file. To run it, set `TOOL_BIN` to a guard binary you downloaded, or build one in a clone with `zig build -Drelease=true`, then run `python3 tests/measure_noop.py`:
+
+::: spoiler
+
+### tests/measure_noop.py
+
+```python
+#!/usr/bin/python3
+"""Time a same-target eessi-arch-guard run. Prints the method and the numbers.
+
+This is the cost of one TaskProlog process on this machine, with the test
+stub for eessi_archdetect.sh and a nvidia-smi stub that fails (no GPU).
+It is not a measurement from a production node.
+"""
+
+from __future__ import annotations
+
+import statistics
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import harness  # noqa: E402
+
+ZEN4 = "x86_64/amd/zen4"
+WARMUP = 3
+N = 50
+
+
+def percentile_report(samples):
+    ordered = sorted(samples)
+    return {
+        "n": len(ordered),
+        "min_ms": ordered[0] * 1e3,
+        "median_ms": statistics.median(ordered) * 1e3,
+        "max_ms": ordered[-1] * 1e3,
+    }
+
+
+def time_command(argv, env, repeats):
+    samples = []
+    for _ in range(repeats):
+        start = time.perf_counter()
+        proc = subprocess.run(argv, env=env, capture_output=True, check=False)
+        samples.append(time.perf_counter() - start)
+        if proc.returncode != 0:
+            raise SystemExit(proc.stderr.decode())
+    return samples
+
+
+def main():
+    site = harness.Site()
+    try:
+        site.add_cpu(ZEN4)
+        site.add_module(ZEN4, "R/4.4.2")
+        site.write_cpuinfo("zen4")
+        env = harness.base_env(site, ZEN4, ["R/4.4.2"], gpu="none")
+        argv = list(harness.GUARD_ARGV)
+        time_command(argv, env, WARMUP)
+        cold = time_command(argv, env, N)
+
+        env["TMPDIR"] = site.root
+        env["SLURM_JOB_ID"] = "1"
+        env["SLURM_STEP_ID"] = "batch"
+        time_command(argv, env, 1)
+        warm = time_command(argv, env, N)
+
+        baseline_argv = [sys.executable, "-I", "-c", "pass"]
+        time_command(baseline_argv, {"PATH": "/usr/bin:/bin"}, WARMUP)
+        baseline = time_command(baseline_argv, {"PATH": "/usr/bin:/bin"}, N)
+    finally:
+        site.close()
+
+    uname = subprocess.run(["uname", "-srvm"], capture_output=True, encoding="utf-8", check=False)
+    print("host:", uname.stdout.strip())
+    print("python:", sys.version.split()[0], sys.executable)
+    print("method: time.perf_counter around subprocess.run of the command below")
+    print("command:", " ".join(argv))
+    print("case: CPU already matches; accel unset; nvidia-smi stub exits non-zero")
+    print("includes: Python startup, one cpupath, one accelpath, no module reload")
+    print("cold (no SLURM_JOB_ID, archdetect every time):", percentile_report(cold))
+    print("warm (cache hit after one prime, same job id):", percentile_report(warm))
+    print("baseline python3 -I -c pass:", percentile_report(baseline))
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Source: [`tests/measure_noop.py`](https://github.com/stackhands/eessi-arch-guard/blob/main/tests/measure_noop.py) in `eessi-arch-guard`.
+
+:::
 
 | | Stock Slurm + EESSI | `module reload` in the script | `eessi-arch-guard` |
 |---|---|---|---|
@@ -195,6 +349,8 @@ srun bash -lc '
 
 When the inherited `EESSI_SOFTWARE_SUBDIR` already matches the compute node, the guard prints nothing to evaluate and the step goes on. When they differ, what it prints is ordinary shell: `export` and `unset` lines for the reloaded environment. This is the start of the 35 lines from the measured step above (site paths shortened):
 
+`run_simulation.py` in the job script stands for your own program. Change the partition, the module and that line; keep the `if` block as it is.
+
 ```output
 eessi-arch-guard: reloaded modules for x86_64/amd/zen4 (loaded for x86_64/amd/zen2)
 export EESSI_ARCHDETECT_OPTIONS=x86_64/amd/zen4:x86_64/amd/zen3:x86_64/amd/zen2:x86_64/generic
@@ -217,7 +373,7 @@ You log into a `zen2` head node, run `module load EESSI/2026.06`, and submit a j
 ::: solution
 ## Solution
 
-- On the `zen4` compute node, `eessi-arch-guard` detects that the live CPU target (`x86_64/amd/zen4`) disagrees with inherited `EESSI_SOFTWARE_SUBDIR` (`x86_64/amd/zen2`), reloads EESSI for `zen4`, and emits updated `export`/`unset` lines so the workload runs with AVX-512 builds.
+- On the `zen4` compute node, `eessi-arch-guard` detects that the live [CPU target](../learners/reference.md#glossary) (`x86_64/amd/zen4`) disagrees with inherited `EESSI_SOFTWARE_SUBDIR` (`x86_64/amd/zen2`), reloads EESSI for `zen4`, and emits updated `export`/`unset` lines so the workload runs with AVX-512 builds.
 - On a `zen2` compute node, the inherited target matches the hardware; the guard confirms it in about 2 ms including process start, prints nothing to evaluate, and Lmod is never started.
 :::
 ::::

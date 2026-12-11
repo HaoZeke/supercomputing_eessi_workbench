@@ -15,6 +15,45 @@ exercises: 15
 - Run a reproducible Snakemake + Pixi single-recipe dry run with `easybuild-workflow-template`.
 :::
 
+## What you need
+
+- `eb-stack` 0.14.0 and `eb-pipeline` 0.7.1 on `PATH`, installed as [Setup](../learners/setup.md) shows. The two `stack admit` runs need nothing else: no cluster, no EESSI, no build.
+- For `stack shard`: a build list and a directory of [easyconfigs](../learners/reference.md#glossary). This episode shows a build list. The easyconfigs are a clone of EasyBuild's own, `git clone --depth 1 --branch easybuild-easyconfigs-v5.4.2 https://github.com/easybuilders/easybuild-easyconfigs`, whose `easybuild/easyconfigs` directory goes to `--easyconfigs`.
+- For `eb-pipeline`: a site file. This episode shows one and the command that writes its starting point. `eb-pipeline check` and `plan` run on a login node; `run` needs Slurm.
+- For Step 3: [Pixi](https://pixi.sh/) and a clone of the workflow template.
+- No result of an earlier episode.
+
+The files this episode shows come from three repositories:
+
+```bash
+git clone https://github.com/stackhands/eb-stack.git
+git clone https://github.com/stackhands/eb-pipeline.git
+git clone https://github.com/stackhands/easybuild-workflow-template.git
+```
+
+```text
+tests/stack_shard_fixtures/
+|-- accel-easyconfigs/
+|-- accel-installed.txt
+|-- accel-with-cpu-roots.list
+|-- accel.list
+|-- easyconfigs/
+|-- fetched.list
+|-- footprints.json
+|-- force.list
+|-- installed.txt
+|-- modules/
+|-- opaque.list
+|-- unresolved.list
+|-- wave1.list
+`-- weights.tsv
+```
+
+```text
+docs/orgmode/howto/write-a-site-file/
+`-- site.toml
+```
+
 ## Why monolithic `eb --easystack` runs hit operational walls
 
 This episode is for people who build a full stack. If you install a handful of packages for users, `eb --robot` in one job is the right tool and [the eb-local episode](02-user-builds-with-eb-local.md) is all you need. If your stack is built and published by the EESSI bot onto CernVM-FS, the bot already shards by pull request and publishes by transaction; what follows is for a site tree on a shared POSIX file system with a quota.
@@ -56,6 +95,41 @@ eb-stack stack admit \
   --reservations reservations \
   --live-jobs 4401,4402
 ```
+
+`zen4.list` is a build list, a file you write: one easyconfig file name on a line, followed by the `eb` options for that line if it has any. Blank lines and `#` comments are allowed. The list `eb-stack` tests its sharding with has four lines:
+
+```text
+# Wave 1, zen2
+OpenFOAM-13-GCCcore-15.2.0.eb --hooks=/sw/hooks/openfoam.py
+ParaView-6.0.0-GCCcore-15.2.0.eb
+
+PETSc-3.23.0-GCCcore-15.2.0.eb --include-easyblocks=/sw/easyblocks/petsc.py
+Hypre-2.33.0-GCCcore-15.2.0.eb
+```
+
+Source: [`tests/stack_shard_fixtures/wave1.list`](https://github.com/stackhands/eb-stack/blob/main/tests/stack_shard_fixtures/wave1.list) in `eb-stack`.
+
+For your site, replace the four names with your own and drop the two options, which name files of that fixture.
+
+`stack shard` writes its results into `--out-dir`. This lesson has no recorded run of the command above, so the files are described here from the `eb-stack` sharding how-to, which runs the fixture list:
+
+| File | What it holds |
+|---|---|
+| `prelude.list` | the modules that two or more shards need and that are no line of their own, in dependency order; build it first |
+| `shard-NN.list` | the input lines of one shard, kept as written; a line that another line of the shard needs comes first |
+| `plan.json` | each line's dependencies, the shard weights, the inode footprints with `max_concurrent_shards`, and a SHA-256 of the inputs |
+
+On the fixture list the command prints `shards=3 prelude=3 lines=4`, and its `prelude.list` is:
+
+```text
+Szip-2.1.1-GCCcore-15.2.0.eb
+HDF5-1.14.6-GCCcore-15.2.0.eb
+MathLib-1.0-GCCcore-15.2.0.eb
+```
+
+Source: [`docs/orgmode/howto/stack-shard.org`](https://github.com/stackhands/eb-stack/blob/main/docs/orgmode/howto/stack-shard.org) in `eb-stack`, lines 63-65.
+
+`quota.json` in the second command is the file the next block writes with `echo`. `reservations` is a directory that `stack admit` creates and fills, one file for each admitted job.
 
 `stack admit` is small enough to try with no build at all. Give it a quota and a footprint. Here the account has 1,000,000 inodes of which 600,000 are used, and a heavy build asks for 351,000:
 
@@ -115,7 +189,7 @@ The third pass is where the hand version runs out. No stock tool records how man
 
 ## Step 2: Drive site builds declaratively with `eb-pipeline`
 
-Instead of writing a fresh orchestrator per cluster, define your site's partitions, module trees, test map, and ledger provenance settings once in a declarative site file, then let `eb-pipeline` coordinate `eb-stack`, `eb-staged-rebuild`, and `eb-keep-logs`:
+Instead of writing a fresh orchestrator per cluster, define your site's partitions, module trees, test map, and [ledger](../learners/reference.md#glossary) provenance settings once in a declarative site file, then let `eb-pipeline` coordinate `eb-stack`, `eb-staged-rebuild`, and `eb-keep-logs`:
 
 ``` bash
 # Validate the site configuration and preview the execution plan
@@ -149,9 +223,72 @@ eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 
 <!-- vale rgoswami.ReviewRegister = NO -->
 
-`verify` recomputes the input record from the same build list (`--list`, or `--recorded-list` to reuse the path stored in `result.json`) and checks its RFC 9162 inclusion proof. It exits 2, as a usage error, unless the site file enables input attestation with an `[attest]` table (`enabled = true`, `log_dir`, `key`, `origin`, and at least one `trusted` verifier line); see the [attestation how-to](https://stackhands.github.io/eb-pipeline/howto/attest-build-inputs.html).
+`verify` recomputes the input record from the same build list (`--list`, or `--recorded-list` to reuse the path stored in `result.json`) and checks its RFC 9162 [inclusion proof](../learners/reference.md#glossary). It exits 2, as a usage error, unless the site file enables input attestation with an `[attest]` table (`enabled = true`, `log_dir`, `key`, `origin`, and at least one `trusted` verifier line); see the [attestation how-to](https://stackhands.github.io/eb-pipeline/howto/attest-build-inputs.html).
 
 <!-- vale rgoswami.ReviewRegister = YES -->
+
+`site.toml` is the site file, which you write once for a cluster. `eb-pipeline init --template small-cluster --out site.toml` writes a starting point, and the `eb-pipeline` site-file how-to fills it in for a made-up cluster with one partition, `cpu`, of Zen 4 nodes:
+
+```toml
+# Example University: the zen4 nodes of the cpu partition, with EasyBuild
+# from a module and software under /opt/site.
+schema_version = 1
+kind = "site"
+
+[site]
+name = "example"
+build_account = "alice"
+default_group = "alice"
+stack_generation = "2026.1"
+
+[scheduler]
+kind = "slurm"
+launch = "srun"
+job_name_template = "{project}-{build}-{phase}"
+
+[phase_defaults]
+plan = "-p cpu -N 1 --ntasks-per-node=1 -c 1 -t 15:00"
+short = "-p cpu -N 1 --ntasks-per-node=1 -c 1 -t 15:00"
+build = "-p cpu -N 1 --ntasks-per-node=1 -c 16 -t 1-00:00:00"
+cpu = "-p cpu -N 1 --ntasks-per-node=1 -c 16 -t 1-00:00:00"
+cache = "-p cpu -N 1 --ntasks-per-node=1 -c 1 -t 15:00"
+
+[[targets]]
+name = "zen4"
+build_lists = ["zen4.list"]
+default = true
+
+[filesystems]
+scratch = "/scratch/alice"
+tmp = "/scratch/alice/tmp"
+build_path = "/scratch/alice/build"
+source_paths = ["/opt/site/sources"]
+install_root = "/opt/site"
+log_root = "/opt/site/logs"
+
+[modules]
+init = ["EasyBuild"]
+
+[logs]
+keep_failed = true
+
+[logs.rotate]
+compress_after_days = 30
+delete_after_days = 365
+```
+
+Source: [`docs/orgmode/howto/write-a-site-file/site.toml`](https://github.com/stackhands/eb-pipeline/blob/main/docs/orgmode/howto/write-a-site-file/site.toml) in `eb-pipeline`.
+
+For your site, change every value: the account and group under `[site]`, the `srun` options of each role under `[phase_defaults]`, the target name and its build lists, and the six paths under `[filesystems]`. The file has one target, `zen4`, so with it the commands above take `--target zen4`; `--target cpu` belongs to a site file that names a target `cpu`. `stack-2026a.yaml` stands for your build list or easystack. The `[closure]` and `[attest]` tables that the comments above mention are not in this file; [the site file reference](https://stackhands.github.io/eb-pipeline/reference/site-file.html) lists their keys.
+
+`plan.json` and `result.json` are written by `plan --out` and `run --result`. This lesson has no recorded copy of either. From the `eb-pipeline` reference page on the two files:
+
+| File | Keys |
+|---|---|
+| `plan.json` | `kind` (`plan`), `site`, `target`, `build_type`, `list`, `lines` (a count), `log_dir`, `run_id`, and `phases`: every phase in order, each with `name`, `status` and the `commands` a run would start, each command with its full `argv` |
+| `result.json` | `kind` (`result`), `exit_code`, `started_at`, `ended_at`, `duration_seconds`, `counts` (lines by status), `phases`, and `lines`: every line the run reached, each with `easyconfig`, `phase`, `exit_code`, `log` and `duration_seconds` |
+
+Both are JSON with sorted keys and `schema_version` 1.
 
 `eb-pipeline` records structured run results (`plan.json`, `result.json`, and `summary.json`/`summary.html` per run), and the bundled `eb-junit --result result.json --out junit.xml` converts them to JUnit XML, so CI dashboards and site operators see exact pass/fail counts, elapsed timings, and failing easyconfig names immediately. When `[closure] enabled = true` and the section sets `ledger_log`, `ledger_key` and `ledger_head`, `closure publish` wraps `eb-local closure export`, appends an `action = "closure"` record to that `eb-stack` ledger, and writes a detached `<out>.ledger-proof.json` packet via `eb-stack ledger prove` (see [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html)).
 
@@ -183,7 +320,7 @@ What the hand version loses first is the single answer at the end. `run` exits 1
 
 ## Step 3: Reproducible single-recipe workflows with `easybuild-workflow-template`
 
-The template wraps one EasyBuild recipe with a content-addressed installation, a fresh-shell smoke test, and optional closure export. Its Snakemake DAG is the workflow, not EasyBuild's dependency graph. The locked Pixi environment supplies the coordinator; the Slurm profile itself does not submit jobs.
+The template wraps one EasyBuild recipe with a content-addressed installation, a fresh-shell smoke test, and optional [closure](../learners/reference.md#glossary) export. Its Snakemake DAG is the workflow, not EasyBuild's dependency graph. The locked Pixi environment supplies the coordinator; the Slurm profile itself does not submit jobs.
 
 From a checkout of the template:
 
@@ -197,6 +334,31 @@ sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 run.sbatch e
 ```
 
 Replace `YOUR_PARTITION` with the matching site partition and adjust time and resource requests for the selected recipe. The workflow verifies the actual EESSI target and eb-local version, and retains install and verification logs and a verified marker under `.work/<identity>/`.
+
+::: caution
+
+### The template at `main` runs through Pixi tasks
+
+The block above names `run.sbatch` and a `modules` setting. The template's `main` branch has neither. Its tasks are in `pixi.toml`:
+
+```toml
+[tasks]
+# The pinned stackhands tools of tools.yaml; run where the network is.
+tools = "snakemake --snakefile tools.smk --cores 1"
+# Inside a Slurm allocation (sbatch --wrap "pixi run build ..."), or on a
+# workstation: every rule runs here, on the cores this process may use.
+build = "snakemake --configfile config.local.yaml --profile profiles/slurm"
+# The coordinator: Snakemake submits each build and check as its own job.
+submit = "snakemake --configfile config.local.yaml --profile profiles/submit"
+# The example tarball and the eOn recipes, which this repository keeps.
+maintain = "snakemake --snakefile maintain.smk --cores 1"
+```
+
+Source: [`pixi.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/pixi.toml) in `easybuild-workflow-template`, lines 11-20.
+
+With that checkout the last line of the block is `sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 --wrap "pixi run build all export_closure"`, as the template's README gives it, and `pixi run tools` comes before it. `config.yaml` has no `modules` key: `eb-local` loads EESSI for `target`. [Setup](../learners/setup.md) shows `config.yaml`, `tools.yaml` and the Slurm profile in full.
+
+:::
 
 :::: challenge
 ## Prevent a mid-wave scratch inode crash

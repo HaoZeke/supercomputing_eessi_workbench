@@ -56,6 +56,9 @@ SUBCOMMANDS: dict[str, frozenset[str]] = {
     }),
     "eb-local:closure": frozenset({
         "plan", "have", "export", "verify", "import", "promote", "list", "sign", "exec", "view",
+        # Copy a verified build into a project tree, or replace the live one through
+        # eb-staged-rebuild; the template's publish rule and config.yaml name it.
+        "publish",
     }),
     "eb-staged-rebuild": frozenset({
         "probe", "run", "resume", "verify", "rollback", "gc", "retire", "status", "list", "resolve",

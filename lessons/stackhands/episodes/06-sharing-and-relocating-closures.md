@@ -16,15 +16,23 @@ exercises: 15
 - Choose between `closure exec` (user namespace) and `--mode rebuild` when the destination prefix is longer than the source prefix.
 :::
 
+## What you need
+
+- `eb-local` 3.11.0 on `PATH`, on the sending and on the receiving machine ([Setup](../learners/setup.md)).
+- A module you built into your own prefix or a project prefix. `my-tool/1.2.3-foss-2026.1` stands for it, and `eb-local list` prints the names you have. The recorded outputs use the GROMACS build of [the GROMACS episode](08-user-request-gromacs-plumed.md); the job script in its Step 4 recreates that build in about 75 minutes on a full node.
+- An Ed25519 SSH key to sign with, and an `allowed_signers` file for the receiver. This episode shows how to make both.
+- A receiver with the same EESSI version and the same [CPU target](../learners/reference.md#glossary). `eb-local closure plan` prints both for your module.
+- No file from a repository. Every file this episode names is written by a command, or by you in one line.
+
 ## The stock ways to share a build, and when they are right
 
 Three things work without any of this episode:
 
 - **Build it in the shared place.** If the group has a project directory, install there from the start (`eb-local --project DIR`, or `EESSI_PROJECT_INSTALL=DIR` with EESSI-extend). Nothing ever moves. This is the right answer more often than any other.
-- **Rebuild from the recipe.** Send the easyconfig and its patches. The receiver runs the same build on their cluster. It costs their compute time and gives them binaries for their CPU, which a copied build cannot.
+- **Rebuild from the recipe.** Send the [easyconfig](../learners/reference.md#glossary) and its patches. The receiver runs the same build on their cluster. It costs their compute time and gives them binaries for their CPU, which a copied build cannot.
 - **Get it into EESSI.** If the package is redistributable and others would use it, a pull request to EESSI puts it on every site at once.
 
-A closure is for what is left: a build that took hours and exists already, a receiver with the same EESSI version and CPU target, and a reason not to rebuild (no allocation, no network, an audit that wants the same bytes).
+A [closure](../learners/reference.md#glossary) is for what is left: a build that took hours and exists already, a receiver with the same EESSI version and CPU target, and a reason not to rebuild (no allocation, no network, an audit that wants the same bytes).
 
 ## Why plain `tar` or `rsync` breaks EasyBuild overlays
 
@@ -76,7 +84,7 @@ closure plan for /project/mygroup/eb-overlay
   ~ PLUMED/2.10.0-foss-2026.1 [2026.06/x86_64/amd/zen2] (base EESSI)
 ```
 
-One module goes into the archive (`+`). The six it depends on stay in EESSI (`~`): the receiver has them already, at the same path, which is why the archive is 127 MB of GROMACS and not a toolchain. `bin_refs=yes` says 15 ELF files embed the install prefix; that decides how an import to a different path can proceed.
+One module goes into the archive (`+`). The six it depends on stay in EESSI (`~`): the receiver has them already, at the same path, which is why the archive is 127 MB of GROMACS and not a [toolchain](../learners/reference.md#glossary). `bin_refs=yes` says 15 ELF files embed the install prefix; that decides how an import to a different path can proceed.
 
 ::: spoiler
 
@@ -149,7 +157,7 @@ That is the copy, the rewrite and the ordering from the list above, without the 
 
 ## Step 3: Export, sign, and transfer across clusters
 
-To hand the same build to another account, another cluster with matching EESSI generation and CPU microarchitecture, or an air-gapped node, export a deterministic archive and sign it with an Ed25519 SSH key:
+To hand the same build to another account, another cluster with matching [EESSI generation](../learners/reference.md#glossary) and CPU microarchitecture, or an air-gapped node, export a deterministic archive and sign it with an Ed25519 SSH key:
 
 ``` bash
 # Export deterministic PAX tar + zstd and write detached SSHSIG signature
@@ -160,10 +168,19 @@ eb-local closure export my-tool/1.2.3-foss-2026.1 \
 
 Key properties of the archive:
 
-- Entry 0 is `closure-manifest.json`, carrying the content-addressed `closure_id` (`sha256:...`), target CPU/EESSI metadata, per-module `tree_sha256` digests, and prefix-offset checks.
+- Entry 0 is `closure-manifest.json`, carrying the content-addressed `closure_id` (`sha256:...`), target CPU/EESSI metadata, per-module `tree_sha256` [digests](../learners/reference.md#glossary), and prefix-offset checks.
 - Setuid, setgid, and sticky mode bits are stripped from archive entries.
 - Build logs are omitted by default; passing `--include-logs` automatically redacts tokens, URL credentials, and PEM private keys before hashing.
 - Signing writes `my-tool-1.2.3.tar.zst.sig` in OpenSSH `SSHSIG` v1 format under namespace `eb-local-closure-v1`.
+
+The next commands name a key file, `key`, and an `allowed_signers` file. Both are yours to make. The key is an ordinary OpenSSH key pair, and `allowed_signers` is the file format that `ssh-keygen -Y verify` reads: one line per signer, with a name you choose, the key type and the public key.
+
+```bash
+ssh-keygen -t ed25519 -N '' -C lesson -f key
+printf 'lesson %s\n' "$(cut -d' ' -f1,2 key.pub)" > allowed_signers
+```
+
+`ssh-keygen` writes `key` and `key.pub` and prints the key's fingerprint. `allowed_signers` then holds one line: the word `lesson`, `ssh-ed25519`, and the long base64 string from `key.pub`. For real use, sign with your own `~/.ssh/id_ed25519`, write your mail address in place of `lesson`, and send `allowed_signers` to the receiver by another channel than the archive.
 
 On the GROMACS build, with a signing key made for the lesson:
 
@@ -187,6 +204,19 @@ eb-local: closure: verify: FAILED for bad.tar.zst (ManifestDigestMismatch)
 ```
 
 with exit status 1.
+
+`closure-manifest.json` is the first entry of the archive, and `closure verify` checks every other entry against it. This lesson has no recorded copy. Its fields, from the schema in the `eb-local` reference (`docs/orgmode/reference/json/closure-manifest.schema.json`):
+
+| Field | What it holds |
+|---|---|
+| `closure_id` | the SHA-256 over the table of entries: kinds, modes, sizes, paths and digests |
+| `source_prefix` | the prefix the modules were installed under, which an import rewrites |
+| `modules` | one object per bundled module: `name`, `version`, `target`, `eessi_version`, `tree_sha256`, `file_count`, `size_bytes`, `elf_files`, `has_binary_prefix_refs` |
+| `eessi_base_refs` | the EESSI modules the bundle depends on and leaves out |
+| `delta_required` | modules left out by `--have`, which the receiver has to hold already |
+| `external_deps`, `host_warnings` | paths outside the prefix and outside EESSI that a binary names |
+| `entries` | every file of the archive with its digest |
+| `created_at`, `tool_version`, `format`, `include_sources`, `include_logs`, `grant` | how and when the archive was made |
 
 ::: spoiler
 
@@ -227,6 +257,8 @@ eb-local closure export my-tool/1.2.3-foss-2026.1 \
 
 During import, `eb-local` checks every omitted prerequisite in `delta_required` against the destination prefix and refuses with exit code `2` before modifying anything if a prerequisite is missing or mismatched.
 
+`dest-have.json` is the inventory that `closure have -o` writes: a JSON object with `schema_version`, `kind`, `prefix` and `entries`, one entry per installed module with the digest of its tree. This lesson has no recorded copy of it.
+
 ::: spoiler
 
 ### By hand
@@ -243,7 +275,7 @@ A name in that list says a module of that name exists on the other side. It does
 
 ## Step 4: Verify and import with a mandatory trust check
 
-On the destination machine, `closure verify` checks archive digests, `SSHSIG` signatures, and optional `eb-stack` RFC 9162 Merkle inclusion proofs in pure Zig (no external `ssh-keygen` or `zstd` binaries needed):
+On the destination machine, `closure verify` checks archive digests, `SSHSIG` signatures, and optional `eb-stack` RFC 9162 Merkle [inclusion proofs](../learners/reference.md#glossary) in pure Zig (no external `ssh-keygen` or `zstd` binaries needed):
 
 ``` bash
 eb-local closure verify my-tool-1.2.3.tar.zst \
@@ -253,9 +285,20 @@ eb-local closure verify my-tool-1.2.3.tar.zst \
   --ledger-pubkey /etc/eb-local/ledger.pub.pem
 ```
 
+The verify command names four files beside the archive:
+
+| File | Who writes it |
+|---|---|
+| `my-tool-1.2.3.tar.zst.sig` | `closure export --sign`, on the sending side |
+| `/etc/eb-local/allowed_signers` | the receiving site: the `allowed_signers` lines of every signer it trusts, in one file |
+| `my-tool-1.2.3.tar.zst.ledger-proof.json` | `eb-stack ledger prove`, or `eb-pipeline closure publish`, on the sending side |
+| `/etc/eb-local/ledger.pub.pem` | the keeper of the ledger: the public half of its signing key, in PEM form |
+
+The two `/etc/eb-local` paths are a convention, not a default. Any readable path works, and the settings `closure.allowed_signers` and `closure.ledger_pubkeys` in the configuration file name them once for every command.
+
 <!-- vale rgoswami.ReviewRegister = NO -->
 
-`closure import` **refuses unverified imports** with exit code `2`. You must supply either a pinned content digest (`--expect sha256:<id>`), a verified signer (`--allowed-signers`), or a verified RFC 9162 ledger proof (`--ledger-proof` + `--ledger-pubkey`):
+`closure import` **refuses unverified imports** with exit code `2`. You must supply either a pinned content digest (`--expect sha256:<id>`), a verified signer (`--allowed-signers`), or a verified RFC 9162 [ledger](../learners/reference.md#glossary) proof (`--ledger-proof` + `--ledger-pubkey`):
 
 <!-- vale rgoswami.ReviewRegister = YES -->
 
@@ -351,6 +394,8 @@ This needs a kernel and a site that let an unprivileged user create a user names
 ### Restricted and licensed software
 
 Packages listed in `closure.restricted_packages` (a site-file setting), or whose archived easyconfig sets `license_file`, `manual_download`, or `download_instructions`, are refused on `promote`. For `export` and no other subcommand, a valid, non-expired grant signed by an allowed signer under namespace `eb-local-closure-grant-v1` (`--grant grant.json`) permits an exception. Licensed site software stays in the site pipeline (e.g., Jenkins with UNIX licence groups) rather than personal or portable closure archives.
+
+`grant.json` is a JSON file with `kind: "closure-grant"` and a signature under the namespace `eb-local-closure-grant-v1`. The site that restricts the package issues it. This lesson has no copy of one.
 
 ## Exit-code contract
 
