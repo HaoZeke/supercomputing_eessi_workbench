@@ -1603,12 +1603,8 @@ Read the five `action` counts.
 
 ### By hand
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 The journal of `eb-staged-rebuild` is the record you have without a ledger.
 The fixture run of its how-to, after an adopt, a take over and a give back:
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 ```bash
 eb-staged-rebuild status --state-root /home/user/forward-howto/local/.eb-staged-rebuild

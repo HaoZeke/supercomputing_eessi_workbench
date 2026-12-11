@@ -252,12 +252,8 @@ eb-pipeline closure publish --site site.toml --out /srv/closures/my-tool.tar.zst
 eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 ```
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 `verify` recomputes the input record from the same build list (`--list`, or `--recorded-list` to reuse the path stored in `result.json`) and checks its RFC 9162 [inclusion proof](../learners/reference.md#glossary).
 It exits 2, as a usage error, unless the site file enables input attestation with an `[attest]` table (`enabled = true`, `log_dir`, `key`, `origin`, and at least one `trusted` verifier line); see the [attestation how-to](https://stackhands.github.io/eb-pipeline/howto/attest-build-inputs.html).
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 `site.toml` is the site file, which you write once for a cluster.
 `eb-pipeline init --template small-cluster --out site.toml` writes a starting point, and the `eb-pipeline` site-file how-to fills it in for a made-up cluster with one partition, `cpu`, of Zen 4 nodes:
@@ -340,8 +336,6 @@ The stock answer is the script each site writes and maintains.
 A run goes through nine phases in a fixed order: `preflight`, `licences`, `shard`, `sources`, `admission`, `build`, `checks`, `caches` and `logs`.
 The phases a person can type:
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 | Phase or step | What a person types |
 |---|---|
 | `shard` | `eb-stack stack shard`, or the three passes under Step 1 |
@@ -356,8 +350,6 @@ Three steps have nothing a person can type in their place.
 `check` validates the site file, which by hand is reading it.
 `verify` recomputes a record of the inputs and checks its inclusion proof with `rfc9162-sidecar verify-proof`; without the attestation log there is nothing to check against.
 `eb-junit` writes XML from `result.json`, and a hand run has no `result.json`.
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 What the hand version loses first is the single answer at the end.
 `run` exits 1 when a line or a phase failed, else 78 when something was refused, else 75 when a step is pending, else 0, and `result.json` records the status and the log of every line.

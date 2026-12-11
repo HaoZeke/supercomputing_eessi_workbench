@@ -10,16 +10,12 @@ exercises: 15
 
 :::
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 ::: objectives
 - Stage a rebuild into a parallel tree, swap it in atomically with `eb-staged-rebuild run` (`renameat2(RENAME_EXCHANGE)`), and undo it with `eb-staged-rebuild rollback`.
 - Capture failed EasyBuild logs with `eb-keep-logs failed` and rotate pipeline log trees with `eb-keep-logs rotate`.
 - Generate and offline-verify a standalone RFC 9162 inclusion proof with `rfc9162-sidecar`.
 
 :::
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 ## What you need
 
@@ -446,12 +442,8 @@ rfc9162-sidecar verify-proof \
   --blob-file /software/2026/provenance/modules/GROMACS-2026.4.lua
 ```
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 `$SITE_VERIFIER_LINE` is the site's published trust line for its Ed25519 checkpoint key, in `name+keyid+base64` form (the same value an `eb-pipeline` site file lists under `[attest] trusted`).
 Distribute it out of band, never alongside the proof it verifies.
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 The commands name three more files.
 `/secure/keys/site-log.pem` is the Ed25519 private key that signs checkpoints; the [`rfc9162-sidecar` reference](https://stackhands.github.io/rfc9162/reference/sidecar.html) says how to make one.
@@ -467,12 +459,8 @@ The next episode ([Sharing and relocating builds with eb-local closure](06-shari
 
 ### By hand
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 There is no stock equivalent of the proof.
 The nearest thing with ordinary tools is a signed list of digests:
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 ```bash
 cd /software/2026/provenance
@@ -486,38 +474,26 @@ grep ' ./modules/GROMACS-2026.4.lua$' stack-2026a.sha256
 sha256sum modules/GROMACS-2026.4.lua       # compare with the line above by eye
 ```
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 That shows the file is in a list the site signed.
 It cannot show that the list was never rewritten: a new list with one line changed and a fresh signature verifies as well as the old one did.
 Entries are appended to the log and never changed, and a later checkpoint can be checked against an earlier one, so a rewritten history fails.
 The hand version also sends the auditor every line of the list to check one file.
 A proof from `prove` carries one entry, the hashes on its path to the root, and the signed checkpoint.
 
-<!-- vale rgoswami.ReviewRegister = YES -->
-
 :::
 
 :::: challenge
 ## Trace a production incident from start to finish
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 A site operator needs to patch an OpenSSL vulnerability inside an active 2026 stack during business hours, preserve full diagnostic logs if any downstream build fails on compute nodes, and hand an auditor an offline-verifiable cryptographic proof of the replaced build afterward.
 Which three `stackhands` tools combine for this workflow, and in what order do they act?
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 ::: solution
 ## Solution
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 1. `eb-staged-rebuild run` compiles the replacement into a staging directory on the same file system and cuts over with one `renameat2(RENAME_EXCHANGE)` call, or three journalled renames on a file system without it, so jobs never read a half-written tree; the swap is recorded in the ledger.
 2. `eb-keep-logs failed` runs immediately after any non-zero build exit so ephemeral `/tmp/eb-*` traces, Meson testlogs, and command stderr are copied to persistent storage before Slurm cleans `$TMPDIR`.
 3. `rfc9162` (`rfc9162-sidecar snapshot` + `prove`) signs the Merkle checkpoint and produces a standalone JSON proof the auditor checks offline with `verify-proof`.
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 :::
 

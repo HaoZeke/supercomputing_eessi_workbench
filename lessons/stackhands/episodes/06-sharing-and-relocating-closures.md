@@ -338,12 +338,8 @@ The verify command names four files beside the archive:
 The two `/etc/eb-local` paths are a convention that each site sets up.
 Any readable path works, and the settings `closure.allowed_signers` and `closure.ledger_pubkeys` in the configuration file name them once for every command.
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 `closure import` **refuses unverified imports** with exit code `2`.
 You must supply either a pinned content digest (`--expect sha256:<id>`), a verified signer (`--allowed-signers`), or a verified RFC 9162 [ledger](../learners/reference.md#glossary) proof (`--ledger-proof` + `--ledger-pubkey`):
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 ``` bash
 # Signed import into a shared destination prefix
@@ -391,13 +387,9 @@ zstd -dc gmx-plumed.tar.zst | tar -x --no-same-owner -C /project/othergroup/eb-o
 # then the prefix rewrite from the By hand block of Step 2: software, then module files
 ```
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 By hand the trust check is a habit: `tar -x` unpacks an archive nobody checked as readily as a signed one.
 `closure import` exits 2 unless `--expect`, a trusted signer or a ledger proof vouches for the archive.
 A second hand import also unpacks everything again, over modules that may be in use.
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 :::
 
@@ -515,8 +507,6 @@ Two supported options:
 - [`eb-pipeline` command reference](https://stackhands.github.io/eb-pipeline/reference/cli.html)
 - [`eb-stack` command reference](https://eb-stack.rgoswami.me/reference/cli.html)
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 ::: keypoints
 - Plain `tar` or `rsync` breaks ELF `DT_RUNPATH` entries, risks `.dynstr` corruption and stale `.pyc` bytecode, and exposes half-copied modules.
 - `eb-local closure promote --project DIR` moves a verified personal build into a setgid project tree with `GroupLock`, ELF-aware relocation, atomic staging, and a receipt.
@@ -526,5 +516,3 @@ Two supported options:
   Licensed packages need a signed grant; without one they stay in the site pipeline.
 
 :::
-
-<!-- vale rgoswami.ReviewRegister = YES -->

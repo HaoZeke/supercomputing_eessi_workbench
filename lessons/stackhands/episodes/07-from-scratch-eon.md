@@ -2219,13 +2219,9 @@ Without it, a broken install still passes when an older `eonclient` is on `PATH`
 
 ## Step 7: share it, with a record
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 A colleague on another cluster with the same EESSI version and [CPU target](../learners/reference.md#glossary) can use this build without rebuilding it.
 `eb-local closure export` packs the new modules and their software trees into one archive and leaves out everything EESSI already provides.
 The workflow's `ledger` rule does the export, then appends a record of the archive to a signed log whose entries are never changed, and writes an [inclusion proof](../learners/reference.md#glossary) beside the archive:
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 ```yaml
 # config.local.yaml
@@ -2240,8 +2236,6 @@ ledger:
 sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=01:00:00 \
     --wrap "pixi run submit ledger --configfile config.local.yaml examples/eon/core.yaml site-threads.yaml"
 ```
-
-<!-- vale rgoswami.ReviewRegister = NO -->
 
 The four keys of the `ledger` block are the ones `config.yaml` lists in a comment:
 
@@ -2267,8 +2261,6 @@ The step appends one entry for the archive to the log at `ledger.log` and writes
 Send the proof and `ledger.pub` with the archive.
 
 The receiver checks the archive against the proof and the public key before importing it:
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 ```bash
 eb-local closure verify eon.tar.zst \
@@ -2566,8 +2558,6 @@ The package config, catalog and stack policy from this episode are its inputs un
 
 ## What you have now
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 | Step | Tool | Kept in the repository |
 |---|---|---|
 | Port | `eb-stack package plan` | package config, stack policy, catalog, generated easyconfigs, lock |
@@ -2577,8 +2567,6 @@ The package config, catalog and stack policy from this episode are its inputs un
 | Run | `eessi-arch-guard` | nothing: it runs in each job |
 | Share | `eb-local closure`, `eb-stack ledger` | archive, signed log, proof |
 | Publish | `eb-local closure publish`, `eb-staged-rebuild` | journal under the tree's state root |
-
-<!-- vale rgoswami.ReviewRegister = YES -->
 
 Every line in the right-hand column is a file someone can read in a review.
 That is the difference from the manual route, which in each step produces the same software and leaves the reasons in somebody's shell history.
@@ -2651,8 +2639,6 @@ The regenerated recipe carries the check, and the next coordinator job builds in
 - [`eessi-arch-guard` command reference](https://stackhands.github.io/eessi-arch-guard/reference/cli.html)
 - [`eb-staged-rebuild` command reference](https://stackhands.github.io/eb-staged-rebuild/reference/cli.html)
 
-<!-- vale rgoswami.ReviewRegister = NO -->
-
 ::: keypoints
 - A foreign recipe is ported from facts it records; the decisions it cannot carry go in a package config that a person writes and keeps.
 - `eb-stack` stops and names what is missing rather than choosing a version or a provider for you.
@@ -2661,5 +2647,3 @@ The regenerated recipe carries the check, and the next coordinator job builds in
 - A closure with a ledger proof says who made an archive and when; a staged rebuild replaces a live installation without breaking running jobs.
 
 :::
-
-<!-- vale rgoswami.ReviewRegister = YES -->
