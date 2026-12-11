@@ -10,14 +10,14 @@ exercises: 15
 :::
 
 ::: objectives
-- Generate a sharded, inode-gated build plan with `eb-stack stack shard` and `eb-stack stack admit`.
+- Generate a sharded build plan held to an inode budget with `eb-stack stack shard` and `eb-stack stack admit`.
 - Connect a declarative site file to `eb-pipeline` to produce machine-readable run results, JUnit reports through its companion `eb-junit`, and provenance attestations.
 - Run a reproducible Snakemake + Pixi single-recipe dry run with `easybuild-workflow-template`.
 :::
 
 ## Why monolithic `eb --easystack` runs hit operational walls
 
-This episode is for people who build a whole stack. If you install a handful of packages for users, `eb --robot` in one job is the right tool and [the eb-local episode](02-user-builds-with-eb-local.md) is all you need. If your stack is built and published by the EESSI bot onto CernVM-FS, the bot already shards by pull request and publishes by transaction; what follows is for a site tree on a shared POSIX file system with a quota.
+This episode is for people who build a full stack. If you install a handful of packages for users, `eb --robot` in one job is the right tool and [the eb-local episode](02-user-builds-with-eb-local.md) is all you need. If your stack is built and published by the EESSI bot onto CernVM-FS, the bot already shards by pull request and publishes by transaction; what follows is for a site tree on a shared POSIX file system with a quota.
 
 Compiling three packages interactively with `eb --robot` works smoothly. Building 150 packages for an annual cluster software stack exposes three structural limits in stock EasyBuild:
 
@@ -28,8 +28,8 @@ Compiling three packages interactively with `eb --robot` works smoothly. Buildin
 ## Three focused layers in `stackhands`
 
 | Need | Stock EasyBuild / EESSI-bot | `stackhands` component |
-| --- | --- | --- |
-| Solve dependency graph, shard waves, gate scratch inodes | Flat `eb --easystack`; no inode admission control | [`eb-stack`](https://eb-stack.rgoswami.me/) solves the full graph, partitions independent shards (`stack shard --inode-quota`), and gates live jobs (`stack admit`, exit `0` or `78`) |
+|---|---|---|
+| Solve dependency graph, shard waves, admit jobs against scratch inodes | Flat `eb --easystack`; no inode admission control | [`eb-stack`](https://eb-stack.rgoswami.me/) solves the full graph, partitions independent shards (`stack shard --inode-quota`), and admits or refuses live jobs (`stack admit`, exit `0` or `78`) |
 | Drive site builds from one config with JUnit & checks | Custom Jenkins / bash wrappers tied to GitHub webhooks | [`eb-pipeline`](https://stackhands.github.io/eb-pipeline/) reads one site file, invokes `eb-stack`, launches each phase through `srun`, verifies outputs, and records attestations; its companion `eb-junit` turns run results into JUnit XML |
 | Run resumable single-recipe workflows in a locked coordinator env | Ad-hoc build scripts that overwrite prefixes | [`easybuild-workflow-template`](https://stackhands.github.io/easybuild-workflow-template/) uses Snakemake + Pixi for a content-addressed install, smoke test and optional closure export |
 
@@ -147,7 +147,11 @@ eb-pipeline closure publish --site site.toml --out /srv/closures/my-tool.tar.zst
 eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 ```
 
+<!-- vale rgoswami.ReviewRegister = NO -->
+
 `verify` recomputes the input record from the same build list (`--list`, or `--recorded-list` to reuse the path stored in `result.json`) and checks its RFC 9162 inclusion proof. It exits 2, as a usage error, unless the site file enables input attestation with an `[attest]` table (`enabled = true`, `log_dir`, `key`, `origin`, and at least one `trusted` verifier line); see the [attestation how-to](https://stackhands.github.io/eb-pipeline/howto/attest-build-inputs.html).
+
+<!-- vale rgoswami.ReviewRegister = YES -->
 
 `eb-pipeline` records structured run results (`plan.json`, `result.json`, and `summary.json`/`summary.html` per run), and the bundled `eb-junit --result result.json --out junit.xml` converts them to JUnit XML, so CI dashboards and site operators see exact pass/fail counts, elapsed timings, and failing easyconfig names immediately. When `[closure] enabled = true` and the section sets `ledger_log`, `ledger_key` and `ledger_head`, `closure publish` wraps `eb-local closure export`, appends an `action = "closure"` record to that `eb-stack` ledger, and writes a detached `<out>.ledger-proof.json` packet via `eb-stack ledger prove` (see [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html)).
 
@@ -157,8 +161,10 @@ eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 
 `eb-pipeline` has no stock equivalent. The stock answer is the script each site writes and maintains. `eb-pipeline run --dry-run` prints each command of the plan and starts nothing, and that printout is the hand version of a run. A run goes through nine phases in a fixed order: `preflight`, `licences`, `shard`, `sources`, `admission`, `build`, `checks`, `caches` and `logs`. The phases a person can type:
 
+<!-- vale rgoswami.ReviewRegister = NO -->
+
 | Phase or step | What a person types |
-| --- | --- |
+|---|---|
 | `shard` | `eb-stack stack shard`, or the three passes under Step 1 |
 | `sources` | `eb LINE.eb --robot --stop=fetch` for each line, on a node with network access |
 | `admission` | the subtraction under Step 1, before each job starts |
@@ -168,6 +174,8 @@ eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 | `closure verify` | `eb-local closure verify` with `--allowed-signers` and `--ledger-pubkey` |
 
 Three steps have nothing a person can type in their place. `check` validates the site file, which by hand is reading it. `verify` recomputes a record of the inputs and checks its inclusion proof with `rfc9162-sidecar verify-proof`; without the attestation log there is nothing to check against. `eb-junit` writes XML from `result.json`, and a hand run has no `result.json`.
+
+<!-- vale rgoswami.ReviewRegister = YES -->
 
 What the hand version loses first is the single answer at the end. `run` exits 1 when a line or a phase failed, else 78 when something was refused, else 75 when a step is pending, else 0, and `result.json` holds the status and the log of every line. A hand run of 150 lines ends with 150 Slurm job states to read.
 
@@ -198,7 +206,7 @@ Your site has a 1,000,000-inode scratch quota per build account. Submitting 12 p
 ::: solution
 ## Solution
 
-`eb-stack stack shard --inode-quota` computes per-shard inode footprints and `max_concurrent_shards`, and `eb-stack stack admit` checks live quota plus active reservations before admitting each job (exiting `78` when headroom is insufficient). That paces heavy unpackers (LLVM, GCC, Boost) below the filesystem quota while still allowing lightweight pure-Python or small C libraries to run at full shard concurrency. Hard-capping the entire Slurm array to 2 wastes wall time across all lightweight packages in the stack.
+`eb-stack stack shard --inode-quota` computes per-shard inode footprints and `max_concurrent_shards`, and `eb-stack stack admit` checks live quota plus active reservations before admitting each job (exiting `78` when headroom is insufficient). That paces heavy unpackers (LLVM, GCC, Boost) below the filesystem quota while still allowing lightweight pure-Python or small C libraries to run at full shard concurrency. Hard-capping the Slurm array to 2 wastes wall time across all lightweight packages in the stack.
 :::
 ::::
 

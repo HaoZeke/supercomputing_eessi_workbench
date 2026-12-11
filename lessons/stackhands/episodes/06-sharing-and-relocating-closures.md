@@ -12,7 +12,7 @@ exercises: 15
 ::: objectives
 - Explain why `eb-local closure` inspects Lmod Lua modulefiles, archived `.eb` recipes, and ELF `DT_RUNPATH` entries together.
 - Promote a verified personal build into a setgid project directory with `eb-local closure promote`.
-- Export, sign, delta-pack, verify, and import a deterministic closure archive across accounts or clusters with a strict trust gate.
+- Export, sign, delta-pack, verify, and import a deterministic closure archive across accounts or clusters with a strict trust check.
 - Choose between `closure exec` (user namespace) and `--mode rebuild` when the destination prefix is longer than the source prefix.
 :::
 
@@ -30,16 +30,16 @@ A closure is for what is left: a build that took hours and exists already, a rec
 
 An `eb-local` installation layered over EESSI splits cleanly into two parts: the immutable base stack in `/cvmfs/software.eessi.io` (compilers, MPI, compatibility layer, standard libraries) and the small top slice built into your personal or project prefix. Moving that top slice with plain `tar`, `cp`, or `rsync` fails in five predictable ways:
 
-1. **Hardcoded absolute prefixes:** ELF binaries (`DT_RUNPATH`, `PT_INTERP`), wrapper scripts, `.pc` files, and Lua modulefiles embed the original build prefix. Copying them to a new path leaves broken library lookups.
+1. **Hardcoded build prefixes:** ELF binaries (`DT_RUNPATH`, `PT_INTERP`), wrapper scripts, `.pc` files, and Lua modulefiles embed the original build prefix. Copying them to a new path leaves broken library lookups.
 2. **Tail-merged `.dynstr` corruption:** Naive byte-for-byte string replacement inside ELF files can corrupt shared suffix strings in `.dynstr` when NUL padding overwrites another symbol's name.
-3. **Stale Python bytecode:** `.pyc` files serialize absolute paths inside marshalled `co_filename` objects; stale `__pycache__` entries keep pointing at the old directory.
+3. **Stale Python bytecode:** `.pyc` files serialize full paths inside marshalled `co_filename` objects; stale `__pycache__` entries keep pointing at the old directory.
 4. **Partial visibility mid-copy:** Copying modulefiles before software trees (or aborting halfway) exposes broken modules to live Slurm jobs reading the destination prefix.
 5. **Unverified provenance and leaked secrets:** Build logs can carry tokens or URL credentials, and shared packages may carry vendor licence restrictions that must never leave a site tree.
 
 ## Choosing the right sharing workflow
 
 | Situation | Recommended workflow |
-| --- | --- |
+|---|---|
 | Colleagues on the same cluster building together from the start | Install directly into one setgid project tree with `eb-local --project DIR` |
 | Moving a verified personal build into a group tree on the same cluster | `eb-local closure promote MODULE --project /project/team/eb-overlay` |
 | Moving a build to another cluster or air-gapped node (shorter or equal prefix) | `closure export --sign` -> `closure verify` -> `closure import` |
@@ -206,13 +206,13 @@ ssh-keygen -Y verify -f allowed_signers -I alice@example.org -n eb-local-closure
 
 `-n` is the signature namespace, and it has to be the same on both sides. `eb-local-closure-v1` is the one `closure export --sign` writes and `closure verify` checks, over the bytes of the archive file. With it, the `ssh-keygen -Y verify` line above also checks a `.sig` that `eb-local` wrote. A signature made with another namespace, such as `-n file`, fails `closure verify`.
 
-The archive is then authentic and intact. It is still an archive of paths that only exist on your cluster. The receiver has to rewrite the prefix in every modulefile, script, `.pc` file and `.pyc` cache, run `patchelf --set-rpath` on every ELF file with a path that fits the slot, and check that every library each binary needs resolves at the new place. They also get your whole prefix, including modules they already have and any build log with a token in it. `closure export` and `closure import` are that list, with the refusal when a path does not fit.
+The archive is then authentic and intact. It is still an archive of paths that exist on your cluster and nowhere else. The receiver has to rewrite the prefix in every modulefile, script, `.pc` file and `.pyc` cache, run `patchelf --set-rpath` on every ELF file with a path that fits the slot, and check that every library each binary needs resolves at the new place. They also get all of your prefix, including modules they already have and any build log with a token in it. `closure export` and `closure import` are that list, with the refusal when a path does not fit.
 
 :::
 
-### Send only deltas when the receiver already has dependencies
+### Send deltas when the receiver already has dependencies
 
-If the destination prefix already has shared dependencies installed, avoid re-shipping them:
+If the destination prefix already has shared dependencies installed, do not send them again:
 
 ``` bash
 # On the destination host: export deterministic module inventory
@@ -241,7 +241,7 @@ A name in that list says a module of that name exists on the other side. It does
 
 :::
 
-## Step 4: Verify and import with a mandatory trust gate
+## Step 4: Verify and import with a mandatory trust check
 
 On the destination machine, `closure verify` checks archive digests, `SSHSIG` signatures, and optional `eb-stack` RFC 9162 Merkle inclusion proofs in pure Zig (no external `ssh-keygen` or `zstd` binaries needed):
 
@@ -253,7 +253,11 @@ eb-local closure verify my-tool-1.2.3.tar.zst \
   --ledger-pubkey /etc/eb-local/ledger.pub.pem
 ```
 
+<!-- vale rgoswami.ReviewRegister = NO -->
+
 `closure import` **refuses unverified imports** with exit code `2`. You must supply either a pinned content digest (`--expect sha256:<id>`), a verified signer (`--allowed-signers`), or a verified RFC 9162 ledger proof (`--ledger-proof` + `--ledger-pubkey`):
+
+<!-- vale rgoswami.ReviewRegister = YES -->
 
 ``` bash
 # Signed import into a shared destination prefix
@@ -299,7 +303,11 @@ zstd -dc gmx-plumed.tar.zst | tar -x --no-same-owner -C /project/othergroup/eb-o
 # then the prefix rewrite from the By hand block of Step 2: software, then module files
 ```
 
+<!-- vale rgoswami.ReviewRegister = NO -->
+
 By hand the trust check is a habit: `tar -x` unpacks an archive nobody checked as readily as a signed one. `closure import` exits 2 unless `--expect`, a trusted signer or a ledger proof vouches for the archive. A second hand import also unpacks everything again, over modules that may be in use.
+
+<!-- vale rgoswami.ReviewRegister = YES -->
 
 :::
 
@@ -324,7 +332,7 @@ Options for `closure exec` must come before `ARCHIVE`; everything after the arch
 
 ### By hand
 
-`closure exec` unpacks the archive into a temporary directory and runs the command in a user and mount namespace of its own, with that directory mounted read-only at the original prefix. With the hand-made archive from Step 3, which holds `versions/`:
+`closure exec` unpacks the archive into a temporary directory and runs the command in a user and mount namespace of its own, with that directory mounted without write access at the original prefix. With the hand-made archive from Step 3, which holds `versions/`:
 
 ```bash
 d=$(mktemp -d)
@@ -342,20 +350,20 @@ This needs a kernel and a site that let an unprivileged user create a user names
 
 ### Restricted and licensed software
 
-Packages listed in site-only `closure.restricted_packages`, or whose archived easyconfig sets `license_file`, `manual_download`, or `download_instructions`, are refused on `promote`. For `export` only, a valid, non-expired grant signed by an allowed signer under namespace `eb-local-closure-grant-v1` (`--grant grant.json`) permits an exception. Licensed site software stays in the site pipeline (e.g., Jenkins with UNIX licence groups) rather than personal or portable closure archives.
+Packages listed in `closure.restricted_packages` (a site-file setting), or whose archived easyconfig sets `license_file`, `manual_download`, or `download_instructions`, are refused on `promote`. For `export` and no other subcommand, a valid, non-expired grant signed by an allowed signer under namespace `eb-local-closure-grant-v1` (`--grant grant.json`) permits an exception. Licensed site software stays in the site pipeline (e.g., Jenkins with UNIX licence groups) rather than personal or portable closure archives.
 
 ## Exit-code contract
 
 | Exit code | Meaning |
-| --- | --- |
+|---|---|
 | `0` | Success |
 | `1` | Verification, I/O, ELF, signature, or RFC 9162 ledger check failed |
-| `2` | Refused before modifying state (missing trust gate, restricted package without grant, longer destination prefix, collision without `--force`, missing delta prerequisite, or unsafe project directory permissions) |
+| `2` | Refused before modifying state (missing trust check, restricted package without grant, longer destination prefix, collision without `--force`, missing delta prerequisite, or unsafe project directory permissions) |
 
 :::: challenge
 ## Diagnose a broken `rsync` transfer
 
-A postdoc built `MyApp/2.0-GCC-14.3.0` into `/home/alice/eessi` on a `zen4` node, ran `rsync -a /home/alice/eessi/ /project/team/eessi/`, and told the lab to `module use /project/team/eessi/...`. Colleagues see `libmyapp.so: cannot open shared object file` and intermittently missing modules while Alice updates builds. Name three concrete failures in the `rsync` approach and write the single `eb-local` command that replaces it safely.
+A postdoc built `MyApp/2.0-GCC-14.3.0` into `/home/alice/eessi` on a `zen4` node, ran `rsync -a /home/alice/eessi/ /project/team/eessi/`, and told the lab to `module use /project/team/eessi/...`. Colleagues see `libmyapp.so: cannot open shared object file` and intermittently missing modules while Alice updates builds. Name three failures in the `rsync` approach and write the single `eb-local` command that replaces it safely.
 
 ::: solution
 ## Solution
@@ -396,9 +404,13 @@ Two supported options:
 - [`eb-pipeline` command reference](https://stackhands.github.io/eb-pipeline/reference/cli.html)
 - [`eb-stack` command reference](https://eb-stack.rgoswami.me/reference/cli.html)
 
+<!-- vale rgoswami.ReviewRegister = NO -->
+
 ::: keypoints
 - Plain `tar` or `rsync` breaks ELF `DT_RUNPATH` entries, risks `.dynstr` corruption and stale `.pyc` bytecode, and exposes half-copied modules.
 - `eb-local closure promote --project DIR` moves a verified personal build into a setgid project tree with `GroupLock`, ELF-aware relocation, atomic staging, and a receipt.
-- `closure export --sign`, `closure have` / `--have`, `closure verify`, and `closure import` enforce a mandatory trust gate (`--expect`, `SSHSIG`, or `eb-stack` RFC 9162 proof) and support post-import `verify --installed`.
+- `closure export --sign`, `closure have` / `--have`, `closure verify`, and `closure import` enforce a mandatory trust check (`--expect`, `SSHSIG`, or `eb-stack` RFC 9162 proof) and support post-import `verify --installed`.
 - Longer destination prefixes refuse safely (`exit 2`) and fall back cleanly to `closure exec` (userns) or `--include-sources` + `--mode rebuild`; restricted/licensed packages require a signed grant and otherwise stay in the site pipeline.
 :::
+
+<!-- vale rgoswami.ReviewRegister = YES -->

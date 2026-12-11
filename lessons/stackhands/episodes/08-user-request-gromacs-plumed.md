@@ -33,7 +33,7 @@ GROMACS/2026.4-foss-2026.1
 PLUMED/2.10.0-foss-2026.1
 ```
 
-Both exist, and they share a toolchain. On this cluster PLUMED comes from EESSI itself and GROMACS from the site's layer, built with EESSI-extend; `module load EESSI/2026.06` alone shows only the first. That split does not change anything below, because a project build can depend on both. Does this GROMACS already talk to PLUMED? PLUMED's own patch list answers for the patch route:
+Both exist, and they share a toolchain. On this cluster PLUMED comes from EESSI itself and GROMACS from the site's layer, built with EESSI-extend; `module load EESSI/2026.06` alone shows the first and not the second. That split does not change anything below, because a project build can depend on both. Does this GROMACS already talk to PLUMED? PLUMED's own patch list answers for the patch route:
 
 ```bash
 module load PLUMED/2.10.0-foss-2026.1
@@ -67,7 +67,7 @@ cp "$src"/GROMACS-2026.4-foss-2026.1.eb GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0
 
 The four commands print nothing. `ls` afterwards lists the copied recipe and the patch files.
 
-Then make the edit. The whole difference:
+Then make the edit. The full difference:
 
 ```diff
  name = 'GROMACS'
@@ -109,11 +109,11 @@ eb-local --project /project/mygroup/eb-overlay \
 ...
 ```
 
-Nothing ran. [The eb-local episode](02-user-builds-with-eb-local.md) walks through the 200 lines that follow. Here the point is the habit: `--explain` took 7 ms here and tells you where the software will go before a node-hour is spent.
+Nothing ran. `/scratch-node` is the node-local scratch path of the example cluster; yours will differ. [The eb-local episode](02-user-builds-with-eb-local.md) walks through the 200 lines that follow. Here the point is the habit: `--explain` took 7 ms here and tells you where the software will go before a node-hour is spent.
 
 ## Step 4: build in a job
 
-GROMACS builds four times (MPI and thread-MPI, single and double precision) and runs its tests each time, so give it a whole node. Ask for tasks, not CPUs per task; the next section shows what happens otherwise:
+GROMACS builds four times (MPI and thread-MPI, single and double precision) and runs its tests each time, so give it a full node. Ask for tasks, not CPUs per task; the next section shows what happens otherwise:
 
 ```bash
 #!/bin/bash
@@ -146,7 +146,7 @@ eb-local: target x86_64/amd/zen2, build space /scratch-node/you.1234567/eb-local
   >> download succeeded: https://ftp.gromacs.org/pub/gromacs/gromacs-2026.4.tar.gz
 ```
 
-The robot found PLUMED, Python and the toolchain in the stack and built only GROMACS. The build tree is on the node's own disk; the crash log is under the project prefix, so a failed build leaves it where you can read it after the job is gone.
+The robot found PLUMED, Python and the toolchain in the stack and built GROMACS alone. The build tree is on the node's own disk; the crash log is under the project prefix, so a failed build leaves it where you can read it after the job is gone.
 
 ## Step 4b: the first attempt failed, and why that is in this lesson
 
@@ -186,7 +186,7 @@ slots that were requested by the application:
 
 That test runs `mpiexec -n 4 python`. The job had one Slurm task with 128 CPUs, so Open MPI was given one slot and refused to start four processes. Nothing is wrong with GROMACS, PLUMED or the recipe. The job had the wrong shape: 128 tasks of one CPU give `make` the same 128 cores and give `mpiexec` its slots.
 
-Name the cause before submitting again. A second `sbatch` of the same script would have cost another 30 minutes of a whole node for the same error. And note which tool did what here: `eb-local` did not prevent this failure and could not have. What it did was put the log where it could still be read. By hand, `eb --tmp-logdir` on project storage does the same; with EasyBuild's default, the log would have been under `/tmp` on a node you can no longer log in to.
+Name the cause before submitting again. A second `sbatch` of the same script would have cost another 30 minutes of a full node for the same error. And note which tool did what here: `eb-local` did not prevent this failure and could not have. What it did was put the log where it could still be read. By hand, `eb --tmp-logdir` on project storage does the same; with EasyBuild's default, the log would have been under `/tmp` on a node you can no longer log in to.
 
 The second job asked for `--ntasks-per-node=128 --cpus-per-task=1` and nothing else changed:
 
@@ -215,7 +215,7 @@ The job script is the By hand block under "Build in a job" in [the eb-local epis
 3. `export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay`, then load `EESSI/2026.06` and `EESSI-extend/2026.06-easybuild`, on the build node.
 4. Stop unless `EASYBUILD_INSTALLPATH` is under `/project/mygroup/eb-overlay/versions/`, then run `eb` with the recipe and `--robot="$PWD"`.
 
-For a build of this size two of those lines carry real weight. `EASYBUILD_BUILDPATH` on the node disk keeps GROMACS's object files, four builds' worth, off the parallel file system. And loading EESSI inside the job, on the node, is what makes the `zen2` in the install path true: load it on a login node of another CPU type and submit, and the binaries are compiled for one CPU and filed under another.
+For a build of this size two of those lines matter most. `EASYBUILD_BUILDPATH` on the node disk keeps GROMACS's object files, four builds' worth, off the parallel file system. And loading EESSI inside the job, on the node, is what makes the `zen2` in the install path accurate: load it on a login node of another CPU type and submit, and the binaries are compiled for one CPU and filed under another.
 
 :::
 

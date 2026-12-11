@@ -5,7 +5,7 @@ title: "Reference"
 ## Component quick reference
 
 | Tool | Boundary solved | Primary command | Docs |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `eb-local` | Deterministic user/project overlays and signed relocatable closures over EESSI | `eb-local --project DIR recipe.eb --robot` / `eb-local closure promote\|export\|import` | <https://stackhands.github.io/eb-local/> |
 | `eessi-arch-guard` | Heterogeneous Slurm CPU/GPU EESSI target reload (3.5 ms / 0.17 ms; exit 78 with `--strict`) | `eessi-arch-guard --shell --strict` (see [status-checked reload](../episodes/03-guarding-heterogeneous-jobs.md)) / `eessi-arch-guard --check-submit --partition NAME` | <https://stackhands.github.io/eessi-arch-guard/> |
 | `eb-stack` | Dependency solving, wave sharding, scratch inode admission, RFC 9162 ledger proofs | `eb-stack stack shard --build-list FILE --easyconfigs DIR --inode-quota N --out-dir shards` / `eb-stack stack admit` / `eb-stack ledger prove` | <https://eb-stack.rgoswami.me/> |
@@ -13,7 +13,7 @@ title: "Reference"
 | `easybuild-workflow-template` | Content-addressed single-recipe build, smoke test and optional closure export | `pixi run snakemake --profile profiles/slurm --configfile config.local.yaml --dry-run` | <https://stackhands.github.io/easybuild-workflow-template/> |
 | `eb-staged-rebuild` | Parallel staging + atomic `renameat2(RENAME_EXCHANGE)` live swap | `eb-staged-rebuild run --software DIR --modules DIR -- RECIPE.eb` | <https://stackhands.github.io/eb-staged-rebuild/> |
 | `eb-keep-logs` | Capture failed `/tmp/eb-*` logs + bounded log-tree rotation | `eb-keep-logs failed STATUS NAME LOGDIR` / `eb-keep-logs rotate ROOT --compress-after DAYS` | <https://stackhands.github.io/eb-keep-logs/> |
-| `rfc9162` | Append-only RFC 9162 Merkle trees, C2SP `tlog-tiles`, Ed25519 checkpoints | `rfc9162-sidecar prove` / `verify-proof` | <https://stackhands.github.io/rfc9162/> |
+| `rfc9162` | RFC 9162 Merkle trees that are appended to and never rewritten, C2SP `tlog-tiles`, Ed25519 checkpoints | `rfc9162-sidecar prove` / `verify-proof` | <https://stackhands.github.io/rfc9162/> |
 | `zig-common` | Shared Zig syscalls, checked atomic I/O, and subprocess primitives | Library dependency for Zig tools | <https://stackhands.github.io/zig-common/> |
 
 ## Every command, and the episode it belongs to
@@ -23,7 +23,7 @@ Each tool does more than one lesson can run. This table lists every command of e
 ### `eb-local` ([reference](https://stackhands.github.io/eb-local/))
 
 | Command | What it does | Episode |
-| --- | --- | --- |
+|---|---|---|
 | `eb-local RECIPE.eb` | Build and install with EasyBuild on top of EESSI, in a Slurm job or in local storage on a machine without Slurm | runs: [2](../episodes/02-user-builds-with-eb-local.md), [7](../episodes/07-from-scratch-eon.md), [8](../episodes/08-user-request-gromacs-plumed.md) |
 | `eb-local --explain RECIPE.eb` | Print the build as shell lines and run nothing | runs: [2](../episodes/02-user-builds-with-eb-local.md), [8](../episodes/08-user-request-gromacs-plumed.md), [9](../episodes/09-building-for-another-cpu.md) |
 | `eb-local --cpu-target T --mask R RECIPE.eb` | Build for another CPU by a CPUID mask, a KVM guest or emulation, then audit the result | runs: [9](../episodes/09-building-for-another-cpu.md) |
@@ -54,8 +54,8 @@ Each tool does more than one lesson can run. This table lists every command of e
 ### `eessi-arch-guard` ([reference](https://stackhands.github.io/eessi-arch-guard/))
 
 | Command | What it does | Episode |
-| --- | --- | --- |
-| `eessi-arch-guard`, as the Slurm `TaskProlog` | Compare the loaded EESSI target with the node's and print the lines that correct it | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
+|---|---|---|
+| `eessi-arch-guard`, as the Slurm `TaskProlog` | Compare the loaded EESSI target with the node's and print the lines that fix it | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
 | `eessi-arch-guard --shell --strict` | The same as `export` and `unset` lines for a batch script; `--strict` exits 78 on a failed decision | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md), [7](../episodes/07-from-scratch-eon.md) |
 | `eessi-arch-guard --dry-run --json` | Show the decision without changing anything | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
 | `eessi-arch-guard --check-submit --target T` | Before `sbatch`: check the loaded modules against the target the job will get | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
@@ -65,8 +65,12 @@ Each tool does more than one lesson can run. This table lists every command of e
 
 ### `eb-stack` ([reference](https://eb-stack.rgoswami.me/))
 
+<!-- vale proselint.Uncomparables = NO -->
+
+<!-- vale rgoswami.ReviewRegister = NO -->
+
 | Command | What it does | Episode |
-| --- | --- | --- |
+|---|---|---|
 | `eb-stack package plan / bump` | Solve a package from an upstream recipe into easyconfigs; retarget an easyconfig to a toolchain or version | runs: [7](../episodes/07-from-scratch-eon.md) |
 | `eb-stack package inspect / latest` | Parse an upstream recipe into a manifest; report the newest upstream release | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-stack recipe check` | Validate metadata, checksums, easyblock and dependencies of an easyconfig | runs: [7](../episodes/07-from-scratch-eon.md) |
@@ -88,10 +92,14 @@ Each tool does more than one lesson can run. This table lists every command of e
 | `eb-stack repro summary` | Scoreboard over reproduction cases | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-stack mcp` | Serve the same operations to an agent over the Model Context Protocol | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 
+<!-- vale proselint.Uncomparables = YES -->
+
+<!-- vale rgoswami.ReviewRegister = YES -->
+
 ### `eb-pipeline` ([reference](https://stackhands.github.io/eb-pipeline/))
 
 | Command | What it does | Episode |
-| --- | --- | --- |
+|---|---|---|
 | `eb-pipeline check / plan / run / verify` | Validate the site file, compute the phases, execute them, and check the recorded inputs against the ledger | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-pipeline closure publish / verify` | Export, sign and record a closure; check one | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md); extends [6](../episodes/06-sharing-and-relocating-closures.md) |
 | `eb-junit` | Companion program: JUnit XML from result files | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
@@ -103,7 +111,7 @@ Each tool does more than one lesson can run. This table lists every command of e
 ### `eb-staged-rebuild` ([reference](https://stackhands.github.io/eb-staged-rebuild/))
 
 | Command | What it does | Episode |
-| --- | --- | --- |
+|---|---|---|
 | `eb-staged-rebuild probe` | Report the sandbox, directory exchange and EasyBuild support of this machine and file system | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-staged-rebuild run` | Build into a new generation and swap it in for the live directory | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-staged-rebuild rollback` | Swap the previous generation back | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md), [7](../episodes/07-from-scratch-eon.md) |
@@ -116,7 +124,7 @@ Each tool does more than one lesson can run. This table lists every command of e
 ### `eb-keep-logs` ([reference](https://stackhands.github.io/eb-keep-logs/))
 
 | Command | What it does | Episode |
-| --- | --- | --- |
+|---|---|---|
 | `eb-keep-logs failed` | After a failed `eb`: keep the session log and the failing command's output | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md), [7](../episodes/07-from-scratch-eon.md) |
 | `eb-keep-logs rotate` | Compress old run directories and remove older ones | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-keep-logs why` | Say why the builds of a run failed, with the log line that shows it | runs: [7](../episodes/07-from-scratch-eon.md) |
@@ -128,13 +136,17 @@ Each tool does more than one lesson can run. This table lists every command of e
 
 ### `rfc9162-sidecar` ([reference](https://stackhands.github.io/rfc9162/))
 
+<!-- vale rgoswami.ReviewRegister = NO -->
+
 | Command | What it does | Episode |
-| --- | --- | --- |
+|---|---|---|
 | `rfc9162-sidecar init / sync / snapshot` | Create the log beside a directory, record its changes, sign a checkpoint | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `rfc9162-sidecar prove / verify-proof` | Export an inclusion proof for one path and check it offline | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `rfc9162-sidecar verify` | Check the stored checkpoint, and one path's inclusion | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `rfc9162-sidecar history / tree / diff / blob` | Changes to one path; the tree at a size; changes between two sizes; a stored file's bytes | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `rfc9162-sidecar include` | Record another log's checkpoint in this one | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+
+<!-- vale rgoswami.ReviewRegister = YES -->
 
 ## Glossary
 
@@ -151,7 +163,7 @@ inode budget
 : Explicit upper bound on concurrent scratch filesystem inodes enforced by `eb-stack` before admitting parallel unpack/compile waves.
 
 `PackStore`
-: Single append-only file store in `rfc9162-tiles` holding all tiles, manifests, and checkpoints with constant inode usage.
+: Single file store in `rfc9162-tiles`, appended to and never rewritten, holding all tiles, manifests, and checkpoints with constant inode usage.
 
 overlay prefix
 : A user- or project-owned EasyBuild tree layered on top of `/cvmfs/software.eessi.io` so local builds reuse shared compilers and MPI modules.

@@ -5,7 +5,7 @@ title: "Instructor notes"
 ## Timing
 
 | Episode | Teaching | Exercises |
-| --- | --- | --- |
+|---|---|---|
 | Where stock EasyBuild, EESSI, and Slurm stop | 20 | 15 |
 | Project and personal builds with eb-local | 20 | 15 |
 | Guarding heterogeneous jobs with eessi-arch-guard | 20 | 15 |
@@ -29,7 +29,7 @@ The course schedule gives Part IV 4 hours. Episodes 1 to 6 fill it. Teach Episod
 - **People who package software that has no recipe** need Episode 7. It uses every tool from Episodes 2 to 6, so teach it after them.
 - **Sites with several CPU types and one build machine** need Episode 9, after Episodes 2 and 3.
 - **People on a workstation with no cluster** need Episode 10 and nothing before it. It has no Slurm in it, and it can open a class whose audience comes from conda.
-- Keep the balanced trade-off framing from Episode 1 front and center: emphasize when stock EasyBuild or EESSI alone is sufficient so learners treat `stackhands` as targeted engineering tools rather than mandatory bureaucracy.
+- Keep the balanced trade-off framing from Episode 1 front and center: emphasize when stock EasyBuild or EESSI alone is enough so learners treat `stackhands` as targeted engineering tools rather than mandatory bureaucracy.
 
 ## Teaching Episodes 7 to 10
 

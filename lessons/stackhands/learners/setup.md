@@ -2,7 +2,7 @@
 title: "Setup"
 ---
 
-This lesson assumes a shell on a machine with EESSI 2026.06 mounted and Slurm available (see [Course Setup](https://supersurf.rgoswami.me/setup.html) and [Software from EESSI](https://supersurf.rgoswami.me/eessi/)). The outputs shown in the episodes were recorded on such a cluster in December 2026, with the tool versions in the table below. User names, job numbers and site paths are replaced by placeholders; nothing else is edited.
+You need a shell on a machine with EESSI 2026.06 mounted (see [Course Setup](https://supersurf.rgoswami.me/setup.html) and [Software from EESSI](https://supersurf.rgoswami.me/eessi/)). Episode 10 needs a Linux machine and no cluster; episodes 2 to 9 run jobs on a Slurm cluster. The outputs shown in the episodes were recorded on such a cluster in December 2026, with the tool versions in the table below. User names, job numbers and site paths are replaced by placeholders; nothing else is edited.
 
 ## Get the tools
 
@@ -43,7 +43,7 @@ install -m 755 eb_stack-x86_64-unknown-linux-musl/eb-stack ~/.local/bin/
 The [easybuild-workflow-template](https://github.com/stackhands/easybuild-workflow-template) repository has `scripts/batteries.sh`, which does this for all six command-line tools at pinned versions with the checksums committed in the script. [From scratch](../episodes/07-from-scratch-eon.md) uses it.
 
 | Component | Version used here | Language | Documentation |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `eb-local` | 3.8.2 | Zig | <https://stackhands.github.io/eb-local/> |
 | `eessi-arch-guard` | 0.5.0 | Zig | <https://stackhands.github.io/eessi-arch-guard/> |
 | `eb-staged-rebuild` | 3.1.1 | Zig | <https://stackhands.github.io/eb-staged-rebuild/> |

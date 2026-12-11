@@ -58,7 +58,7 @@ storage.shared_scratch       /scratch-local   [site /etc/eb-local/site.toml:13]
 ...
 ```
 
-The bracket after each value names its source: a default, an option, or a line of the site file. The `storage` lines are the site saying once where Slurm mounts a job's own disk, so that no user has to know. (The listing is shortened; the full one has 38 lines.)
+The bracket after each value names its source: a default, an option, or a line of the site file. The `storage` lines are the site saying once where Slurm mounts a job's own disk, so that no user has to know. `/scratch-node` and `/scratch-local` are the scratch paths of the example cluster; yours will differ. (The listing is shortened; the full one has 38 lines.)
 
 ::: spoiler
 
@@ -98,7 +98,7 @@ warn LMOD_EXACT_MATCH=yes is set; bare `module load EESSI-extend/2026.06-easybui
 Nothing above stops a build.
 ```
 
-Read the two `warn` lines about the shell. A host `PKG_CONFIG_PATH` entry and a site-wide `LMOD_EXACT_MATCH=yes` are both things that make a hand-run `eb` behave differently from the documentation, and both are invisible until something fails. This is real output from a production login node, not a constructed example.
+Read the two `warn` lines about the shell. A host `PKG_CONFIG_PATH` entry and a site-wide `LMOD_EXACT_MATCH=yes` are both things that make a hand-run `eb` behave differently from the documentation, and both are invisible until something fails. The output comes from a production login node, not from a constructed example.
 
 ::: spoiler
 
@@ -159,7 +159,7 @@ umask 077
 ...
 ```
 
-The output goes on for about 200 lines, all of it plain bash with comments. It is the whole build: there is no second code path that a real build takes. Three groups of lines carry the content.
+The output goes on for about 200 lines, all of it plain bash with comments. It is the build in full: there is no second code path that a real build takes. Three groups of lines carry the content.
 
 **What is removed.** The script starts from your environment minus `LD_LIBRARY_PATH`, `LD_PRELOAD`, `LD_AUDIT`, `BASH_ENV`, `ENV`, `SHELLOPTS` and `BASHOPTS`, then unsets every variable that could redirect the install:
 
@@ -178,7 +178,7 @@ These four lines are part of the script. `unset` prints nothing, there or typed 
 
 ## Build in a job
 
-`eb-local` builds only inside a Slurm allocation, on the node type that will run the software (on a machine with no Slurm at all it builds in private local storage without being asked, and `--workstation` forces that where Slurm is present):
+`eb-local` runs every build inside a Slurm allocation, on the node type that will run the software (a machine with no Slurm at all gets its build in private local storage without being asked, and `--workstation` forces that where Slurm is present):
 
 ```bash
 srun --partition=YOUR_PARTITION --constraint=YOUR_LOCAL_DISK_FEATURE \
@@ -269,7 +269,7 @@ Forty lines against one. Each numbered block is there because leaving it out has
 1. Without the `unset` lines, a variable exported in `~/.bashrc` two years ago decides where the software goes.
 2. Without the workspace lines, the build tree of a large package goes to the parallel file system, where unpacking and compiling tens of thousands of small files is slow and counts against an inode quota.
 3. With the install variable set after the module loads, EESSI-extend has already chosen a different path.
-4. Without the check, all of the above fail silently: the build succeeds and the module is somewhere nobody looks.
+4. Without the check, all of the above fail without a message: the build succeeds and the module is somewhere nobody looks.
 
 The script is also specific to one site (`/scratch-node/$USER.$SLURM_JOB_ID`) and one install type. `eb-local` reads the first from the site file and the second from `--project`.
 
@@ -328,7 +328,15 @@ eb-local closure export my-tool/1.2.3-foss-2026.1 \
   --ledger-proof my-tool.ledger-proof.json   # from `eb-stack ledger prove ... --out`; optional
 ```
 
+<!-- vale proselint.Uncomparables = NO -->
+
+<!-- vale rgoswami.ReviewRegister = NO -->
+
 On the destination machine, verify the manifest, SHA-256 digests, OpenSSH `SSHSIG` signature, and optional `eb-stack` RFC 9162 ledger inclusion proof before importing:
+
+<!-- vale proselint.Uncomparables = YES -->
+
+<!-- vale rgoswami.ReviewRegister = YES -->
 
 ``` bash
 eb-local closure verify my-tool-closure.tar.zst \
@@ -347,7 +355,7 @@ eb-local closure import my-tool-closure.tar.zst \
 eb-local --project /opt/team-eb closure verify --installed
 ```
 
-If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec --sig my-tool-closure.tar.zst.sig --allowed-signers ./allowed_signers my-tool-closure.tar.zst -- my-tool --version` (options go before the archive: everything after it is the command) (or export with `--include-sources` and rebuild with `--mode rebuild`). See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html) for the full hands-on workflow covering delta archives (`closure have`), trust gates, licence boundaries, and exit codes.
+If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec --sig my-tool-closure.tar.zst.sig --allowed-signers ./allowed_signers my-tool-closure.tar.zst -- my-tool --version` (options go before the archive: everything after it is the command) (or export with `--include-sources` and rebuild with `--mode rebuild`). See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html) for the full hands-on workflow covering delta archives (`closure have`), trust checks, licence boundaries, and exit codes.
 
 ::: spoiler
 
@@ -356,7 +364,7 @@ If an archive embeds binaries whose original prefix is shorter than `--dest`, ru
 Each of the five steps has a manual counterpart. [The closure episode](06-sharing-and-relocating-closures.md) gives the commands under each of its steps:
 
 | `closure` step | By hand | What that leaves to you |
-| --- | --- | --- |
+|---|---|---|
 | `plan` | `module show` for what the module loads, `readelf -d` on each binary for run paths and needed libraries | sorting the dependencies into those under your prefix and those in EESSI |
 | `promote` | `cp -a` the software directory, then the module file, into the project tree | the old prefix in every script, `.pc` file and run path; group permissions; a second person copying at the same time |
 | `export` | `tar` piped to `zstd`, then `ssh-keygen -Y sign -n eb-local-closure-v1` | leaving out what EESSI has; build logs with a token in them |
