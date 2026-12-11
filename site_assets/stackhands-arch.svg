@@ -22,11 +22,11 @@
 
   <!-- Layer 1: Planning & Building -->
   <rect x="24" y="24" width="872" height="96" class="band"/>
-  <text x="40" y="45" class="label">1 · Plan, Solve, and Build Software Stacks</text>
+  <text x="40" y="45" class="label">1 · Plan and build a stack</text>
 
   <rect x="40" y="56" width="196" height="52" class="box-accent"/>
   <text x="52" y="76" class="name">eb-stack</text>
-  <text x="52" y="94" class="desc">SAT solver · shards · inode gate</text>
+  <text x="52" y="94" class="desc">Graph solve · shards · inode gate</text>
 
   <rect x="252" y="56" width="204" height="52" class="box"/>
   <text x="264" y="76" class="name">eb-pipeline</text>
@@ -38,15 +38,15 @@
 
   <rect x="702" y="56" width="178" height="52" class="box-accent"/>
   <text x="714" y="76" class="name">eb-local</text>
-  <text x="714" y="94" class="desc">User/project SHA-256 overlays</text>
+  <text x="714" y="94" class="desc">Per-architecture overlays</text>
 
   <!-- Layer 2: Runtime & Safe Operations -->
   <rect x="24" y="138" width="872" height="96" class="band"/>
-  <text x="40" y="159" class="label">2 · Runtime Guards, Atomic Swaps, and Failure Logs</text>
+  <text x="40" y="159" class="label">2 · At job time and rebuild time</text>
 
   <rect x="40" y="170" width="268" height="52" class="box-accent"/>
   <text x="52" y="190" class="name">eessi-arch-guard</text>
-  <text x="52" y="208" class="desc">3.5 ms cold / 0.17 ms warm · exit 78 guard</text>
+  <text x="52" y="208" class="desc">CPU target check · exit 78</text>
 
   <rect x="326" y="170" width="268" height="52" class="box-accent"/>
   <text x="338" y="190" class="name">eb-staged-rebuild</text>
@@ -58,7 +58,7 @@
 
   <!-- Layer 3: Systems Foundation & Provenance -->
   <rect x="24" y="252" width="872" height="84" class="band"/>
-  <text x="40" y="273" class="label">3 · Zero-Dependency Foundation and Cryptographic Provenance</text>
+  <text x="40" y="273" class="label">3 · Shared library and signed log</text>
 
   <rect x="40" y="284" width="406" height="40" class="box"/>
   <text x="52" y="309" class="name">zig-common</text>
