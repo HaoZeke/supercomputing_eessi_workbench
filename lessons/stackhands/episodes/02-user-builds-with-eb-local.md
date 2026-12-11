@@ -177,8 +177,9 @@ Each `storage` line of the `config --check` output is one key of the `[storage]`
 The values on the example cluster differ (`/scratch-node` and `/scratch-local` there, `/local` and `/scratch` here); the keys are the same.
 For your site, change the four `[storage]` values and the partition names.
 The comment at the top of the file gives the command that installs it.
-`eb-local` looks for the site file as `config.toml` beside the program and then as `/etc/eb-local/config.toml`.
-A file with another name or place, such as the `/etc/eb-local/site.toml` in the output above, is named with `--config FILE` or `EB_LOCAL_CONFIG=FILE`.
+`eb-local` reads the first site file that exists of four: `config.toml` beside the program, `/etc/eb-local/config.toml`, `eb-local.conf` beside the program, and `/etc/eb-local.conf`.
+A file with another name or place is named with `--config FILE` or `EB_LOCAL_CONFIG=FILE`, and counts as the site file when root or the owner of the program owns it.
+The example cluster names its file that way, which is why the brackets in the output above show `/etc/eb-local/site.toml`.
 
 ::: spoiler
 
@@ -188,7 +189,7 @@ A setting takes the last value among the built-in default, the site file, your o
 Read them in that order:
 
 ```bash
-cat /etc/eb-local/site.toml                                              # the site file the brackets name
+cat /etc/eb-local/config.toml                                            # the site file; use the path the brackets name
 cat "${XDG_CONFIG_HOME:-$HOME/.config}/eb-local/config.toml" 2>/dev/null # your own file, if you have one
 env | grep '^EB_LOCAL_'                                                  # a variable overrides both files
 ```
