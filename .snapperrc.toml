@@ -9,13 +9,14 @@ format = "markdown"
 # No hard wrap: a sentence stays on one line whatever its length.
 max_width = 0
 
-# Pages snapper 0.10.0 damages. It joins a closing fenced-div marker
-# (":::" on the line after text or a list item) onto that line, and it joins
-# a definition-list term with the ": definition" line under it.
-ignore = [
-  "lessons/stackhands/episodes/*.md",
-  "lessons/stackhands/learners/reference.md",
-]
+# No page is ignored. Two constructs are written so that snapper 0.10.0
+# leaves them alone:
+# - a closing fenced-div marker (":::") has a blank line above it, because
+#   snapper joins the marker onto a text line or list item directly above;
+# - a definition-list term ends in two spaces, because snapper joins the
+#   term with the ": definition" line under it otherwise. Pandoc drops the
+#   two spaces, so an editor that strips trailing whitespace must not do so
+#   in lessons/stackhands/learners/reference.md.
 
 # No [code.LANG] tables: with them snapper reflows comments inside fenced
 # blocks, and the lesson's listings are verbatim copies.

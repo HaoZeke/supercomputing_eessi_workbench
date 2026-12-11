@@ -19,15 +19,21 @@ exercises: 15
 
 ## What you need
 
-- Nothing on disk and no tool installed. This episode is reading, and it depends on no other episode.
-- To try a command from a later episode, a shell on a machine with EESSI 2026.06 mounted and the tools from [Setup](../learners/setup.md). The releases there are `eb-local` 3.11.0, `eb-stack` 0.14.0, `eb-staged-rebuild` 3.2.1, `eb-keep-logs` 0.5.0, `eb-pipeline` 0.7.1 and `eessi-arch-guard` 0.5.0.
-- The words this lesson uses for EasyBuild and for its own tools are in the [glossary](../learners/reference.md#glossary). Each episode links a term at its first use.
+- Nothing on disk and no tool installed.
+  This episode is reading, and it depends on no other episode.
+- To try a command from a later episode, a shell on a machine with EESSI 2026.06 mounted and the tools from [Setup](../learners/setup.md).
+  The releases there are `eb-local` 3.11.0, `eb-stack` 0.14.0, `eb-staged-rebuild` 3.2.1, `eb-keep-logs` 0.5.0, `eb-pipeline` 0.7.1 and `eessi-arch-guard` 0.5.0.
+- The words this lesson uses for EasyBuild and for its own tools are in the [glossary](../learners/reference.md#glossary).
+  Each episode links a term at its first use.
 
 ## Stock tooling solves the base layer
 
-EESSI distributes curated scientific software builds over CVMFS (`/cvmfs/software.eessi.io`) so every machine with the mount sees the same directory tree. EasyBuild compiles individual `.eb` recipes ([easyconfigs](../learners/reference.md#glossary)) into environment modules. Slurm schedules jobs across partitions.
+EESSI distributes curated scientific software builds over CVMFS (`/cvmfs/software.eessi.io`) so every machine with the mount sees the same directory tree.
+EasyBuild compiles individual `.eb` recipes ([easyconfigs](../learners/reference.md#glossary)) into environment modules.
+Slurm schedules jobs across partitions.
 
-Each tool does its own job well. Problems arise where those three tools meet under real multi-tenant production conditions: heterogeneous CPU and GPU partitions, shared POSIX filesystems with strict inode quotas, running jobs holding open shared libraries, and audits asking which exact recipe and inputs produced a deployed binary.
+Each tool does its own job well.
+Problems arise where those three tools meet under real multi-tenant production conditions: heterogeneous CPU and GPU partitions, shared POSIX filesystems with strict inode quotas, running jobs holding open shared libraries, and audits asking which exact recipe and inputs produced a deployed binary.
 
 ![Four-layer stackhands architecture over EasyBuild, EESSI, and Slurm.](fig/stackhands-arch.svg){alt='Four-layer stackhands architecture: planning and building (eb-stack, eb-pipeline, easybuild-workflow-template, eb-local), runtime guards and safe operations (eessi-arch-guard, eb-staged-rebuild, eb-keep-logs), systems foundation and provenance (zig-common, rfc9162), on top of EasyBuild, EESSI, Lmod, and Slurm.'}
 
@@ -50,34 +56,53 @@ Behind the Zig binaries (`eessi-arch-guard`, `eb-staged-rebuild`, `eb-keep-logs`
 
 ## When stock EasyBuild or EESSI alone is enough
 
-Do not adopt a layer you do not need. Each later episode opens with the stock way of doing its job, and for many readers that is where the episode should end. Stock tooling alone fits when:
+Do not adopt a layer you do not need.
+Each later episode opens with the stock way of doing its job, and for many readers that is where the episode should end.
+Stock tooling alone fits when:
 
 - Every job script starts with `module purge` and loads its own modules, and nobody runs `srun` from a shell with modules loaded.
 - You load unmodified modules from `/cvmfs/software.eessi.io` and never install on top.
 - You install one easyconfig, once, from a clean shell, for a cluster with one CPU type.
-- The stack lives on CernVM-FS, where a transaction already swaps a rebuilt package in atomically. `eb-staged-rebuild` is for stacks on NFS, Lustre or GPFS.
+- The stack lives on CernVM-FS, where a transaction already swaps a rebuilt package in atomically.
+  `eb-staged-rebuild` is for stacks on NFS, Lustre or GPFS.
 - No audit or site policy asks for an offline-checkable record of what was built from what.
 
 ## Four questions to ask of any tool in this lesson
 
-A tool that sits between you and software you already know has to earn its place. These are the questions this lesson answers for each one, and you should hold it to them:
+A tool that sits between you and software you already know has to earn its place.
+These are the questions this lesson answers for each one, and you should hold it to them:
 
-1. **Does upstream already do this?** Each episode starts from the stock commands. Where EESSI, EasyBuild or Slurm already solves the problem, the episode says so and says who needs nothing more.
-2. **Can I see what it does?** Every step has a "By hand" block with the full manual equivalent, down to the environment variables. `eb-local --explain` prints the exact script a build runs; the guard prints plain `export` lines. Nothing is done that you could not type.
-3. **Can I stop using it?** An `eb-local` install is an ordinary EESSI-extend tree. Unset the tool, export `EESSI_PROJECT_INSTALL`, load EESSI-extend, and the modules load as before. The tools add no file format that other tools cannot read, except the signed archives and the [ledger](../learners/reference.md#glossary), which are documented open formats.
-4. **What does it cost?** One static binary per tool, no interpreter, no daemon, no root. The numbers in the episodes were measured on a production cluster and are given with how they were measured.
+1. **Does upstream already do this?** Each episode starts from the stock commands.
+   Where EESSI, EasyBuild or Slurm already solves the problem, the episode says so and says who needs nothing more.
+2. **Can I see what it does?** Every step has a "By hand" block with the full manual equivalent, down to the environment variables.
+   `eb-local --explain` prints the exact script a build runs; the guard prints plain `export` lines.
+   Nothing is done that you could not type.
+3. **Can I stop using it?** An `eb-local` install is an ordinary EESSI-extend tree.
+   Unset the tool, export `EESSI_PROJECT_INSTALL`, load EESSI-extend, and the modules load as before.
+   The tools add no file format that other tools cannot read, except the signed archives and the [ledger](../learners/reference.md#glossary), which are documented open formats.
+4. **What does it cost?** One static binary per tool, no interpreter, no daemon, no root.
+   The numbers in the episodes were measured on a production cluster and are given with how they were measured.
 
-The summary is narrow. These tools do not make EasyBuild or EESSI better at what they do. They remove the steps around them that go wrong without a message and are tedious to get right: forty lines of job script for a working project install, a diff of two environments for a task prolog, a staged copy and an atomic rename for a rebuild on a shared file system. If you already have those steps written, tested and maintained, you have your own version of these tools. The question left is whether to keep maintaining it.
+The summary is narrow.
+These tools do not make EasyBuild or EESSI better at what they do.
+They remove the steps around them that go wrong without a message and are tedious to get right: forty lines of job script for a working project install, a diff of two environments for a task prolog, a staged copy and an atomic rename for a rebuild on a shared file system.
+If you already have those steps written, tested and maintained, you have your own version of these tools.
+The question left is whether to keep maintaining it.
 
 :::: challenge
 ## Match the incident to the boundary
 
-A research group runs a 500-task Slurm array. The login node is AMD `zen2`, and the compute partition is AMD `zen4`. Half the tasks crash with `Illegal instruction` or fall back to suboptimal kernels after a colleague ran `module load EESSI/2026.06` before calling `sbatch`. Which boundary failed, and which single `stackhands` component fixes it?
+A research group runs a 500-task Slurm array.
+The login node is AMD `zen2`, and the compute partition is AMD `zen4`.
+Half the tasks crash with `Illegal instruction` or fall back to suboptimal kernels after a colleague ran `module load EESSI/2026.06` before calling `sbatch`.
+Which boundary failed, and which single `stackhands` component fixes it?
 
 ::: solution
 ## Solution
 
-The Slurm-to-EESSI boundary failed: `sbatch` exported the login node's `EESSI_*` variables into tasks executing on a different [CPU target](../learners/reference.md#glossary). The cheapest fix is in the job script: `module purge` and a fresh `module load` at the top, so each task loads for the node it is on. Where that cannot be enforced, for 500 users or for interactive `srun`, `eessi-arch-guard` as the task prolog makes the same check before every task for about 2 ms.
+The Slurm-to-EESSI boundary failed: `sbatch` exported the login node's `EESSI_*` variables into tasks executing on a different [CPU target](../learners/reference.md#glossary).
+The cheapest fix is in the job script: `module purge` and a fresh `module load` at the top, so each task loads for the node it is on.
+Where that cannot be enforced, for 500 users or for interactive `srun`, `eessi-arch-guard` as the task prolog makes the same check before every task for about 2 ms.
 
 :::
 
@@ -86,14 +111,20 @@ The Slurm-to-EESSI boundary failed: `sbatch` exported the login node's `EESSI_*`
 :::: challenge
 ## Which gaps are left?
 
-A site serves its stack from CernVM-FS. Every job script its users run starts with `module purge` and loads its own modules. Which rows of the table are covered by those two facts, and which can still cost the site a ticket?
+A site serves its stack from CernVM-FS.
+Every job script its users run starts with `module purge` and loads its own modules.
+Which rows of the table are covered by those two facts, and which can still cost the site a ticket?
 
 ::: solution
 ## Solution
 
-Two rows are covered. The live-rebuild row does not apply: on CernVM-FS a transaction already swaps a rebuilt package in atomically, and `eb-staged-rebuild` is for stacks on NFS, Lustre or GPFS. The heterogeneous-CPU row is covered for batch jobs, because each script loads modules on the node it runs on. One part of that row is left: an interactive `srun` from a login shell with modules loaded has no script to put `module purge` in.
+Two rows are covered.
+The live-rebuild row does not apply: on CernVM-FS a transaction already swaps a rebuilt package in atomically, and `eb-staged-rebuild` is for stacks on NFS, Lustre or GPFS.
+The heterogeneous-CPU row is covered for batch jobs, because each script loads modules on the node it runs on.
+One part of that row is left: an interactive `srun` from a login shell with modules loaded has no script to put `module purge` in.
 
-The other rows do not depend on either fact. They apply as soon as somebody installs on top of the stack (project builds, sharing them, a build for another CPU type, a failed build's logs), builds many packages under a scratch quota (sharding, a site runner), or is asked for a record of what was built from what (provenance).
+The other rows do not depend on either fact.
+They apply as soon as somebody installs on top of the stack (project builds, sharing them, a build for another CPU type, a failed build's logs), builds many packages under a scratch quota (sharding, a site runner), or is asked for a record of what was built from what (provenance).
 
 :::
 

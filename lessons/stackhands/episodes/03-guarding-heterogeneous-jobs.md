@@ -20,12 +20,16 @@ exercises: 15
 
 ## What you need
 
-- A Slurm cluster whose login nodes and compute nodes have different CPU types, with EESSI 2026.06 mounted. On a cluster with one CPU type the commands run and the guard finds nothing to reload.
-- `eessi-arch-guard` 0.5.0 at a path that the compute nodes see, such as `~/.local/bin` on a shared home. [Setup](../learners/setup.md) has the download steps.
-- `eb-stack` 0.14.0 on `PATH` for the `--check-submit` command. The other modes do not need it.
+- A Slurm cluster whose login nodes and compute nodes have different CPU types, with EESSI 2026.06 mounted.
+  On a cluster with one CPU type the commands run and the guard finds nothing to reload.
+- `eessi-arch-guard` 0.5.0 at a path that the compute nodes see, such as `~/.local/bin` on a shared home.
+  [Setup](../learners/setup.md) has the download steps.
+- `eb-stack` 0.14.0 on `PATH` for the `--check-submit` command.
+  The other modes do not need it.
 - A private directory for strict mode, made once: `mkdir -p -m 700 ~/.local/state/eessi-arch-guard`.
 - The name of a partition whose CPU differs from the login node's, for `YOUR_ZEN4_PARTITION`.
-- The script `step.sh`, which this episode shows. You write it yourself; it is eleven lines.
+- The script `step.sh`, which this episode shows.
+  You write it yourself; it is eleven lines.
 - No result of an earlier episode.
 
 The guard's source, its tests and the timing script that this episode quotes are in one repository:
@@ -55,11 +59,13 @@ git clone https://github.com/stackhands/eessi-arch-guard.git
 `-- zig/
 ```
 
-The listing leaves out licence, changelog and CI files. A directory name ends in `/`.
+The listing leaves out licence, changelog and CI files.
+A directory name ends in `/`.
 
 ## The silent heterogeneous cluster trap
 
-Many national and university clusters operate heterogeneous hardware: older AMD `zen2` or Intel login nodes paired with newer `zen4`, `zen5`, or NVIDIA H100/RTX compute partitions. By default, Slurm's `--export=ALL` copies the login shell's environment variables into every compute task.
+Many national and university clusters operate heterogeneous hardware: older AMD `zen2` or Intel login nodes paired with newer `zen4`, `zen5`, or NVIDIA H100/RTX compute partitions.
+By default, Slurm's `--export=ALL` copies the login shell's environment variables into every compute task.
 
 If you ran `module load EESSI/2026.06` on a `zen2` login node, your environment carries:
 
@@ -76,16 +82,25 @@ When that job runs on a `zen4` or GPU node, two bad outcomes happen:
 
 ## Try the stock fix first
 
-EESSI's module can detect the CPU again. In a batch script that starts from a clean environment, this is all you need:
+EESSI's module can detect the CPU again.
+In a batch script that starts from a clean environment, this is all you need:
 
 ```bash
 module purge
 module load EESSI/2026.06
 ```
 
-`module purge` prints nothing, and the load prints at most one line that confirms the module. `echo $EESSI_SOFTWARE_SUBDIR` afterwards shows the target it chose. In a script that inherits a loaded environment, `module reload` re-runs the detection. If every job script on your cluster starts with `module purge`, and nobody runs `srun` from a login shell with modules loaded, you do not need this episode's tool. Say so to your users and stop here.
+`module purge` prints nothing, and the load prints at most one line that confirms the module.
+`echo $EESSI_SOFTWARE_SUBDIR` afterwards shows the target it chose.
+In a script that inherits a loaded environment, `module reload` re-runs the detection.
+If every job script on your cluster starts with `module purge`, and nobody runs `srun` from a login shell with modules loaded, you do not need this episode's tool.
+Say so to your users and stop here.
 
-Two cases remain. The first is an interactive `srun` from a login shell, where there is no script to put `module purge` in. The second is a site that layers its own module on top of EESSI, where a reload may not re-detect. Measure before you decide. This is one `srun` step, started from a `zen2` login shell with the site's stack module loaded, running on a `zen4` node:
+Two cases remain.
+The first is an interactive `srun` from a login shell, where there is no script to put `module purge` in.
+The second is a site that layers its own module on top of EESSI, where a reload may not re-detect.
+Measure before you decide.
+This is one `srun` step, started from a `zen2` login shell with the site's stack module loaded, running on a `zen4` node:
 
 ```bash
 srun --partition=YOUR_ZEN4_PARTITION --ntasks=1 --time=00:05:00 bash step.sh
@@ -99,7 +114,8 @@ eessi-arch-guard: reloaded modules for x86_64/amd/zen4 (loaded for x86_64/amd/ze
 == after guard: EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen4
 ```
 
-`step.sh` is a file you write. The script behind the recorded output is not in a repository; this one makes the same five checks in the same order and prints lines of the same form:
+`step.sh` is a file you write.
+The script behind the recorded output is not in a repository; this one makes the same five checks in the same order and prints lines of the same form:
 
 ```bash
 #!/bin/bash
@@ -116,13 +132,20 @@ fi
 echo "== after guard: EESSI_SOFTWARE_SUBDIR=${EESSI_SOFTWARE_SUBDIR-}"
 ```
 
-Nothing in it names a site. Change one thing if `eessi-arch-guard` is not on the `PATH` that the step inherits: write its full path on the `if` line. Load your stack module in the login shell before the `srun`, so the step has something to inherit.
+Nothing in it names a site.
+Change one thing if `eessi-arch-guard` is not on the `PATH` that the step inherits: write its full path on the `if` line.
+Load your stack module in the login shell before the `srun`, so the step has something to inherit.
 
-The step inherited the login node's `zen2` tree on a `zen4` CPU. On this site `module reload` left it there, because the site module pins what it loaded; with a plain EESSI init a reload does re-detect. `eessi-arch-guard` compared the loaded target with the CPU it runs on and reloaded for `zen4`. The lesson is not that one always works and the other never does. It is that you find out with a five-minute job, not from a ticket.
+The step inherited the login node's `zen2` tree on a `zen4` CPU.
+On this site `module reload` left it there, because the site module pins what it loaded; with a plain EESSI init a reload does re-detect.
+`eessi-arch-guard` compared the loaded target with the CPU it runs on and reloaded for `zen4`.
+The lesson is not that one always works and the other never does.
+It is that you find out with a five-minute job, not from a ticket.
 
 ## What the check costs per task
 
-A check that runs before every task has to be cheap. The same step timed both, on the `zen4` node, once the environment already matched:
+A check that runs before every task has to be cheap.
+The same step timed both, on the `zen4` node, once the environment already matched:
 
 | Check | Time per call | How measured |
 |---|---|---|
@@ -131,11 +154,19 @@ A check that runs before every task has to be cheap. The same step timed both, o
 | Python prolog importing `archspec` | 46 ms cold, 38 ms warm | 50 runs on a workstation; from the tool's `tests/measure_noop.py` |
 | `eessi-arch-guard` alone, no shell around it | 3.5 ms cold, 0.17 ms warm | same 50-run script |
 
-At 192 tasks on a node, a per-task `module reload` costs about 216 s of CPU per step. The guard costs 0.4 s. For a single batch job the difference does not matter, and `module reload` at the top of the script is the right answer. For a 10,000-task array or a `TaskProlog` that runs for every task of every user, it decides whether the check can be switched on at all.
+At 192 tasks on a node, a per-task `module reload` costs about 216 s of CPU per step.
+The guard costs 0.4 s.
+For a single batch job the difference does not matter, and `module reload` at the top of the script is the right answer.
+For a 10,000-task array or a `TaskProlog` that runs for every task of every user, it decides whether the check can be switched on at all.
 
-[`eessi-arch-guard`](https://stackhands.github.io/eessi-arch-guard/) is one static binary built on [`zig-common`](https://stackhands.github.io/zig-common/). It needs no interpreter and no module to be loaded first.
+[`eessi-arch-guard`](https://stackhands.github.io/eessi-arch-guard/) is one static binary built on [`zig-common`](https://stackhands.github.io/zig-common/).
+It needs no interpreter and no module to be loaded first.
 
-The two rows of the table that name a 50-run script cite `tests/measure_noop.py` in the guard's repository. That script starts the guard 50 times with the CPU already matching, first without a job id and then with a warm cache, against a test stub of EESSI's detection script. It also times a bare `python3 -I -c pass` as a baseline. It does not time a prolog that imports `archspec`, so the third row of the table cannot be reproduced from this file. To run it, set `TOOL_BIN` to a guard binary you downloaded, or build one in a clone with `zig build -Drelease=true`, then run `python3 tests/measure_noop.py`:
+The two rows of the table that name a 50-run script cite `tests/measure_noop.py` in the guard's repository.
+That script starts the guard 50 times with the CPU already matching, first without a job id and then with a warm cache, against a test stub of EESSI's detection script.
+It also times a bare `python3 -I -c pass` as a baseline.
+It does not time a prolog that imports `archspec`, so the third row of the table cannot be reproduced from this file.
+To run it, set `TOOL_BIN` to a guard binary you downloaded, or build one in a clone with `zig build -Drelease=true`, then run `python3 tests/measure_noop.py`:
 
 ::: spoiler
 
@@ -242,7 +273,8 @@ Source: [`tests/measure_noop.py`](https://github.com/stackhands/eessi-arch-guard
 
 ### By hand
 
-The check is a comparison of two strings and a conditional reload. In a job script:
+The check is a comparison of two strings and a conditional reload.
+In a job script:
 
 ```bash
 want=$(/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh cpupath | cut -d: -f1)
@@ -256,10 +288,14 @@ if [ "${EESSI_SOFTWARE_SUBDIR-}" != "$want" ]; then
 fi
 ```
 
-This works, and for one group's scripts it may be all you want. What it leaves to you:
+This works, and for one group's scripts it may be all you want.
+What it leaves to you:
 
-- It never runs for an interactive `srun`, which has no script. Nothing but a `TaskProlog` covers that, and a prolog cannot `module load`: it has to print `export NAME=value` lines for Slurm to apply. Computing those lines means diffing the environment before and after the reload.
-- `module load ... | tail` or any other pipe runs the load in a subshell and changes nothing in your shell, while still printing "loaded successfully". So does `module reload | tail`.
+- It never runs for an interactive `srun`, which has no script.
+  Nothing but a `TaskProlog` covers that, and a prolog cannot `module load`: it has to print `export NAME=value` lines for Slurm to apply.
+  Computing those lines means diffing the environment before and after the reload.
+- `module load ... | tail` or any other pipe runs the load in a subshell and changes nothing in your shell, while still printing "loaded successfully".
+  So does `module reload | tail`.
 - It ignores the accelerator target, so a job moving from a CPU node to a GPU node keeps the module tree built for CPU nodes.
 - A module that exists for `zen2` and not for `zen4` fails halfway through the loop, with part of the old environment already gone.
 - It costs a full Lmod start per task.
@@ -270,7 +306,9 @@ The guard is those five points, tested, in one file you can copy to a node.
 
 ## Running `eessi-arch-guard` in a job script or `TaskProlog`
 
-Try `module reload` first for stock EESSI: it detects the compute node architecture again. Use strict guard mode if a missing module must stop the job. Before using strict mode, create a private workspace once with `mkdir -p -m 700 ~/.local/state/eessi-arch-guard` (or use an existing private `EESSI_ARCH_GUARD_WORKDIR` or `TMPDIR`).
+Try `module reload` first for stock EESSI: it detects the compute node architecture again.
+Use strict guard mode if a missing module must stop the job.
+Before using strict mode, create a private workspace once with `mkdir -p -m 700 ~/.local/state/eessi-arch-guard` (or use an existing private `EESSI_ARCH_GUARD_WORKDIR` or `TMPDIR`).
 
 Inspect the current shell against the host CPU, preflight loaded modules against a destination partition, or evaluate the reload commands directly in bash:
 
@@ -295,7 +333,8 @@ Never write `eval "$(eessi-arch-guard --shell --strict)"`: `eval` returns the st
 
 ### By hand
 
-`--dry-run` prints `key: value` lines, or one line of JSON with `--json`, and changes nothing. The decision in it compares two values, and both are one command away:
+`--dry-run` prints `key: value` lines, or one line of JSON with `--json`, and changes nothing.
+The decision in it compares two values, and both are one command away:
 
 ```bash
 echo "loaded:   ${EESSI_SOFTWARE_SUBDIR-none}"
@@ -303,7 +342,8 @@ echo "detected: $(/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetec
 /cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh accelpath   # the GPU target, where the node has one
 ```
 
-`--check-submit --target T` reads `LOADEDMODULES` and looks for each module in the module tree of target `T`. With EESSI loaded, the same loop is:
+`--check-submit --target T` reads `LOADEDMODULES` and looks for each module in the module tree of target `T`.
+With EESSI loaded, the same loop is:
 
 ```bash
 target=x86_64/amd/zen4
@@ -314,7 +354,10 @@ for m in ${LOADEDMODULES//:/ }; do
 done
 ```
 
-The guard makes the comparison through `eb-stack stack arch`, so it needs `eb-stack` on `PATH`. It also counts modules installed with EESSI-extend, under `versions/$EESSI_VERSION/software/$EESSI_OS_TYPE/$target/modules/all` of `EESSI_USER_INSTALL` and `EESSI_PROJECT_INSTALL`. It exits 0 when every loaded module is there, 1 when one is missing and 2 on bad input, so a wrapper can stop before `sbatch`. The loop reads the EESSI tree alone and exits 0 either way.
+The guard makes the comparison through `eb-stack stack arch`, so it needs `eb-stack` on `PATH`.
+It also counts modules installed with EESSI-extend, under `versions/$EESSI_VERSION/software/$EESSI_OS_TYPE/$target/modules/all` of `EESSI_USER_INSTALL` and `EESSI_PROJECT_INSTALL`.
+It exits 0 when every loaded module is there, 1 when one is missing and 2 on bad input, so a wrapper can stop before `sbatch`.
+The loop reads the EESSI tree alone and exits 0 either way.
 
 The `TaskProlog` wiring is site work, done once as root:
 
@@ -324,7 +367,11 @@ install -m 755 eessi-arch-guard-VERSION-x86_64-linux-musl /usr/local/sbin/eessi-
 #   TaskProlog=/usr/local/sbin/eessi-arch-guard
 ```
 
-Slurm starts a task prolog with no arguments. The guard then runs with its defaults and is fail-open: after a failed reload it exits 0 and the task starts with the environment it was submitted with. The hand version is a script of your own at that path. Slurm applies each `export NAME=value` and `unset NAME` line the script prints and takes nothing else from it. The script therefore has to run the reload in a subshell and print the difference between the two environments.
+Slurm starts a task prolog with no arguments.
+The guard then runs with its defaults and is fail-open: after a failed reload it exits 0 and the task starts with the environment it was submitted with.
+The hand version is a script of your own at that path.
+Slurm applies each `export NAME=value` and `unset NAME` line the script prints and takes nothing else from it.
+The script therefore has to run the reload in a subshell and print the difference between the two environments.
 
 :::
 
@@ -349,9 +396,12 @@ srun bash -lc '
 '
 ```
 
-When the inherited `EESSI_SOFTWARE_SUBDIR` already matches the compute node, the guard prints nothing to evaluate and the step goes on. When they differ, what it prints is ordinary shell: `export` and `unset` lines for the reloaded environment. This is the start of the 35 lines from the measured step above (site paths shortened):
+When the inherited `EESSI_SOFTWARE_SUBDIR` already matches the compute node, the guard prints nothing to evaluate and the step goes on.
+When they differ, what it prints is ordinary shell: `export` and `unset` lines for the reloaded environment.
+This is the start of the 35 lines from the measured step above (site paths shortened):
 
-`run_simulation.py` in the job script stands for your own program. Change the partition, the module and that line; keep the `if` block as it is.
+`run_simulation.py` in the job script stands for your own program.
+Change the partition, the module and that line; keep the `if` block as it is.
 
 ```output
 eessi-arch-guard: reloaded modules for x86_64/amd/zen4 (loaded for x86_64/amd/zen2)
@@ -361,16 +411,21 @@ export EESSI_MODULEPATH=/.../versions/2026.06/software/linux/x86_64/amd/zen4/mod
 ...
 ```
 
-The first line goes to stderr, so it goes to the job log and the `eval` never sees it. `EESSI_ARCH_GUARD_RELOADED` stays in the environment: `echo $EESSI_ARCH_GUARD_RELOADED` in a job tells you, or whoever sent the ticket, that a reload happened and from what to what.
+The first line goes to stderr, so it goes to the job log and the `eval` never sees it.
+`EESSI_ARCH_GUARD_RELOADED` stays in the environment: `echo $EESSI_ARCH_GUARD_RELOADED` in a job tells you, or whoever sent the ticket, that a reload happened and from what to what.
 
 ## Fail-fast contract (`exit 78`)
 
-With `--strict`, if `eessi-arch-guard` cannot make its decision (EESSI's CPU detection fails, EESSI has no software directory for the node's CPU, or the loaded environment is inconsistent), it prints a one-line diagnostic (to stderr with `--shell`, as a `print` line in prolog mode) and exits with code **78** (`EX_CONFIG`). As the site `TaskProlog`, Slurm passes no arguments, so the guard never runs strict there and exits 0 unless a prolog it was configured to chain to fails; use a site-owned wrapper or the batch-script pattern when a mismatch must stop the job. With the status check above, the job step propagates the guard failure, which Slurm records as `ExitCode=78:0` in `sacct`, separating environment configuration failures immediately from application bugs (`exit 1`) or out-of-memory kills (`OOM`).
+With `--strict`, if `eessi-arch-guard` cannot make its decision (EESSI's CPU detection fails, EESSI has no software directory for the node's CPU, or the loaded environment is inconsistent), it prints a one-line diagnostic (to stderr with `--shell`, as a `print` line in prolog mode) and exits with code **78** (`EX_CONFIG`).
+As the site `TaskProlog`, Slurm passes no arguments, so the guard never runs strict there and exits 0 unless a prolog it was configured to chain to fails; use a site-owned wrapper or the batch-script pattern when a mismatch must stop the job.
+With the status check above, the job step propagates the guard failure, which Slurm records as `ExitCode=78:0` in `sacct`, separating environment configuration failures immediately from application bugs (`exit 1`) or out-of-memory kills (`OOM`).
 
 :::: challenge
 ## Trace a `zen2` to `zen4` mismatch
 
-You log into a `zen2` head node, run `module load EESSI/2026.06`, and submit a job to a `zen4` partition with `sbatch`. Without `eessi-arch-guard`, `echo $EESSI_SOFTWARE_SUBDIR` inside the job prints `x86_64/amd/zen2`. What does the strict, status-checked guard reload above (or `eessi-arch-guard` as Slurm `TaskProlog`) do differently on a `zen4` compute node vs when the job runs on a `zen2` compute node?
+You log into a `zen2` head node, run `module load EESSI/2026.06`, and submit a job to a `zen4` partition with `sbatch`.
+Without `eessi-arch-guard`, `echo $EESSI_SOFTWARE_SUBDIR` inside the job prints `x86_64/amd/zen2`.
+What does the strict, status-checked guard reload above (or `eessi-arch-guard` as Slurm `TaskProlog`) do differently on a `zen4` compute node vs when the job runs on a `zen2` compute node?
 
 ::: solution
 ## Solution
@@ -385,12 +440,18 @@ You log into a `zen2` head node, run `module load EESSI/2026.06`, and submit a j
 :::: challenge
 ## Why `set -e` does not save you
 
-A job script starts with `set -e` and then runs `eval "$(eessi-arch-guard --shell --strict)"`. On the compute node the guard cannot load the target and exits 78. Why does the job go on, and what is the form that stops it?
+A job script starts with `set -e` and then runs `eval "$(eessi-arch-guard --shell --strict)"`.
+On the compute node the guard cannot load the target and exits 78.
+Why does the job go on, and what is the form that stops it?
 
 ::: solution
 ## Solution
 
-The command substitution keeps the guard's output and drops its status. `eval` then returns the status of the text it evaluated. With `--shell`, the guard's diagnostic goes to stderr, outside the text that `eval` gets. Whatever that text holds, `eval` reports how running it went, and the guard's 78 is gone by then. `set -e` sees 0 and the workload starts with the wrong stack.
+The command substitution keeps the guard's output and drops its status.
+`eval` then returns the status of the text it evaluated.
+With `--shell`, the guard's diagnostic goes to stderr, outside the text that `eval` gets.
+Whatever that text holds, `eval` reports how running it went, and the guard's 78 is gone by then.
+`set -e` sees 0 and the workload starts with the wrong stack.
 
 The form from this episode tests the guard's own status:
 
@@ -402,7 +463,8 @@ else
 fi
 ```
 
-An assignment returns the status of its command substitution, so the `if` sees the 78 and the step ends with it. Slurm then records `ExitCode=78:0`.
+An assignment returns the status of its command substitution, so the `if` sees the 78 and the step ends with it.
+Slurm then records `ExitCode=78:0`.
 
 :::
 

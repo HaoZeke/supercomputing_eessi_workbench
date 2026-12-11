@@ -5,7 +5,8 @@ exercises: 20
 ---
 
 ::: questions
-- A user asks for a variant of a package the stack already has. What do you run, in what order?
+- A user asks for a variant of a package the stack already has.
+  What do you run, in what order?
 - How do you know the result is what was asked for, and hand it over?
 
 :::
@@ -19,17 +20,25 @@ exercises: 20
 
 :::
 
-The eOn episode followed a package nobody had packaged. This one is the common case at a service desk. The stack has GROMACS 2026.4 and PLUMED 2.10.0 as separate modules. Somebody wants GROMACS that can run PLUMED. Under a "two versions per package" policy a variant with a plugin counts as its own package, so it is not going into the central stack this week. They have a project directory.
+The eOn episode followed a package nobody had packaged.
+This one is the common case at a service desk.
+The stack has GROMACS 2026.4 and PLUMED 2.10.0 as separate modules.
+Somebody wants GROMACS that can run PLUMED.
+Under a "two versions per package" policy a variant with a plugin counts as its own package, so it is not going into the central stack this week.
+They have a project directory.
 
-Everything below was run on a production cluster on 10 December 2026. Paths, user names and job numbers are replaced; outputs are otherwise as printed.
+Everything below was run on a production cluster on 10 December 2026.
+Paths, user names and job numbers are replaced; outputs are otherwise as printed.
 
 ## What you need
 
 - `eb-local` 3.11.0 on `PATH` ([Setup](../learners/setup.md)).
 - A Slurm cluster with EESSI 2026.06 mounted and nodes with a node-local disk.
-- A project directory your group can write, for the install prefix. `/project/mygroup/eb-overlay` stands for it.
+- A project directory your group can write, for the install prefix.
+  `/project/mygroup/eb-overlay` stands for it.
 - About 75 minutes on a full node for the build.
-- No file from a repository and no result of an earlier episode. The recipe comes out of EESSI in Step 2, and the job script is shown in full in Step 4.
+- No file from a repository and no result of an earlier episode.
+  The recipe comes out of EESSI in Step 2, and the job script is shown in full in Step 4.
 
 ## Step 1: is it already there?
 
@@ -43,7 +52,11 @@ GROMACS/2026.4-foss-2026.1
 PLUMED/2.10.0-foss-2026.1
 ```
 
-Both exist, and they share a [toolchain](../learners/reference.md#glossary). On this cluster PLUMED comes from EESSI itself and GROMACS from the site's layer, built with EESSI-extend; `module load EESSI/2026.06` alone shows the first and not the second. That split does not change anything below, because a project build can depend on both. Does this GROMACS already talk to PLUMED? PLUMED's own patch list answers for the patch route:
+Both exist, and they share a [toolchain](../learners/reference.md#glossary).
+On this cluster PLUMED comes from EESSI itself and GROMACS from the site's layer, built with EESSI-extend; `module load EESSI/2026.06` alone shows the first and not the second.
+That split does not change anything below, because a project build can depend on both.
+Does this GROMACS already talk to PLUMED?
+PLUMED's own patch list answers for the patch route:
 
 ```bash
 module load PLUMED/2.10.0-foss-2026.1
@@ -62,11 +75,15 @@ Available MD engines:
   ...
 ```
 
-PLUMED 2.10 has no patch for GROMACS 2026. It does not need one: since 2025 GROMACS carries its own PLUMED interface and loads the PLUMED kernel at run time. EasyBuild's GROMACS [easyblock](../learners/reference.md#glossary) switches it on with `plumed = 'native'`, and upstream has a recipe that does so for 2025.2 (`GROMACS-2025.2-foss-2025a-PLUMED-2.9.4-native.eb`). So the job is a four-line variant of a recipe the site already trusts.
+PLUMED 2.10 has no patch for GROMACS 2026.
+It does not need one: since 2025 GROMACS carries its own PLUMED interface and loads the PLUMED kernel at run time.
+EasyBuild's GROMACS [easyblock](../learners/reference.md#glossary) switches it on with `plumed = 'native'`, and upstream has a recipe that does so for 2025.2 (`GROMACS-2025.2-foss-2025a-PLUMED-2.9.4-native.eb`).
+So the job is a four-line variant of a recipe the site already trusts.
 
 ## Step 2: write the variant
 
-Every installed module keeps the recipe it was built from, under `easybuild/` in its install directory. Start from that, not from a search result:
+Every installed module keeps the recipe it was built from, under `easybuild/` in its install directory.
+Start from that, not from a search result:
 
 ```bash
 src=$EBROOTGROMACS/easybuild
@@ -75,11 +92,14 @@ cp "$src"/*.patch .
 cp "$src"/GROMACS-2026.4-foss-2026.1.eb GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb
 ```
 
-The four commands print nothing. `ls` afterwards lists the copied recipe and the patch files.
+The four commands print nothing.
+`ls` afterwards lists the copied recipe and the patch files.
 
-The copied recipe is EasyBuild's own [easyconfig](../learners/reference.md#glossary) for GROMACS 2026.4. `less GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb` shows it; this lesson has no recorded copy of the file itself, and the difference shown next is everything the variant changes.
+The copied recipe is EasyBuild's own [easyconfig](../learners/reference.md#glossary) for GROMACS 2026.4.
+`less GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb` shows it; this lesson has no recorded copy of the file itself, and the difference shown next is everything the variant changes.
 
-Then make the edit. The full difference:
+Then make the edit.
+The full difference:
 
 ```diff
  name = 'GROMACS'
@@ -98,11 +118,14 @@ Then make the edit. The full difference:
  ]
 ```
 
-The variant swaps the HDF5 line for PLUMED to keep the diff to one dependency. GROMACS uses HDF5 for H5MD trajectories; add the PLUMED line beside it instead if you need those.
+The variant swaps the HDF5 line for PLUMED to keep the diff to one dependency.
+GROMACS uses HDF5 for H5MD trajectories; add the PLUMED line beside it instead if you need those.
 
-The version suffix gives the module its own name, so it sits beside the stock GROMACS and never shadows it. The recipe and its four patch files are now in one directory, which is all the [robot](../learners/reference.md#glossary) needs.
+The version suffix gives the module its own name, so it sits beside the stock GROMACS and never shadows it.
+The recipe and its four patch files are now in one directory, which is all the [robot](../learners/reference.md#glossary) needs.
 
-This step is the same with or without stackhands. Writing the recipe is the judgement; no tool does it for you.
+This step is the same with or without stackhands.
+Writing the recipe is the judgement; no tool does it for you.
 
 ## Step 3: ask what a build would do
 
@@ -121,11 +144,15 @@ eb-local --project /project/mygroup/eb-overlay \
 ...
 ```
 
-Nothing ran. `/scratch-node` is the node-local scratch path of the example cluster; yours will differ. [The eb-local episode](02-user-builds-with-eb-local.md) walks through the 200 lines that follow. Here the point is the habit: `--explain` took 7 ms here and tells you where the software will go before a node-hour is spent.
+Nothing ran.
+`/scratch-node` is the node-local scratch path of the example cluster; yours will differ.
+[The eb-local episode](02-user-builds-with-eb-local.md) walks through the 200 lines that follow.
+Here the point is the habit: `--explain` took 7 ms here and tells you where the software will go before a node-hour is spent.
 
 ## Step 4: build in a job
 
-GROMACS builds four times (MPI and thread-MPI, single and double precision) and runs its tests each time, so give it a full node. Ask for tasks, not CPUs per task; the next section shows what happens otherwise:
+GROMACS builds four times (MPI and thread-MPI, single and double precision) and runs its tests each time, so give it a full node.
+Ask for tasks, not CPUs per task; the next section shows what happens otherwise:
 
 ```bash
 #!/bin/bash
@@ -144,7 +171,12 @@ eb-local --project /project/mygroup/eb-overlay \
     GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb --robot="$PWD"
 ```
 
-The job script has one command in it. Save it as `build.sh`. For your site, change the partition, the constraint, `--ntasks-per-node` to the core count of your nodes, and the project path. Submit it with `sbatch build.sh`, which prints one `Submitted batch job` line with the job number and returns. The build writes to `build-JOBID.out`. The start of that log:
+The job script has one command in it.
+Save it as `build.sh`.
+For your site, change the partition, the constraint, `--ntasks-per-node` to the core count of your nodes, and the project path.
+Submit it with `sbatch build.sh`, which prints one `Submitted batch job` line with the job number and returns.
+The build writes to `build-JOBID.out`.
+The start of that log:
 
 ```output
 eb-local: what this runs: eb-local --project /project/mygroup/eb-overlay --explain GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb --robot=/home/you/gmx-plumed
@@ -158,11 +190,14 @@ eb-local: target x86_64/amd/zen2, build space /scratch-node/you.1234567/eb-local
   >> download succeeded: https://ftp.gromacs.org/pub/gromacs/gromacs-2026.4.tar.gz
 ```
 
-The robot found PLUMED, Python and the toolchain in the stack and built GROMACS alone. The build tree is on the node's own disk; the crash log is under the project prefix, so a failed build leaves it where you can read it after the job is gone.
+The robot found PLUMED, Python and the toolchain in the stack and built GROMACS alone.
+The build tree is on the node's own disk; the crash log is under the project prefix, so a failed build leaves it where you can read it after the job is gone.
 
 ## Step 4b: the first attempt failed, and why that is in this lesson
 
-The job script above is the second one. The first asked for `--ntasks-per-node=1 --cpus-per-task=128`, which reads like the right shape for a compile. It ran for 30 minutes and failed:
+The job script above is the second one.
+The first asked for `--ntasks-per-node=1 --cpus-per-task=128`, which reads like the right shape for a compile.
+It ran for 30 minutes and failed:
 
 ```output
 == testing...
@@ -175,7 +210,10 @@ ERROR: Shell command failed!
 /project/mygroup/eb-overlay/.eb-local/logs/easybuild-GROMACS-2026.4-20261210.135817.wIifr.log
 ```
 
-Two paths are named. The command's output is under `/scratch-node`, the job's own disk, and was gone when the job ended. The EasyBuild log is under the project prefix and was still there after the job had ended. One `grep` in it:
+Two paths are named.
+The command's output is under `/scratch-node`, the job's own disk, and was gone when the job ended.
+The EasyBuild log is under the project prefix and was still there after the job had ended.
+One `grep` in it:
 
 ```bash
 grep -a -nE 'Error [0-9]|tests failed' \
@@ -187,7 +225,8 @@ grep -a -nE 'Error [0-9]|tests failed' \
 14403:make[3]: *** [python_packaging/gmxapi/test/CMakeFiles/gmxapi_pytest_mpi.dir/build.make:73: python_packaging/gmxapi/test/CMakeFiles/gmxapi_pytest_mpi] Error 1
 ```
 
-The first of the four builds passed all 106 tests. The second, the MPI build, failed in the `gmxapi` Python tests, and the lines above line 14403 say why:
+The first of the four builds passed all 106 tests.
+The second, the MPI build, failed in the `gmxapi` Python tests, and the lines above line 14403 say why:
 
 ```output
 There are not enough slots available in the system to satisfy the 4
@@ -196,9 +235,16 @@ slots that were requested by the application:
   /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/software/Python/3.14.2-GCCcore-15.2.0/bin/python
 ```
 
-That test runs `mpiexec -n 4 python`. The job had one Slurm task with 128 CPUs, so Open MPI was given one slot and refused to start four processes. Nothing is wrong with GROMACS, PLUMED or the recipe. The job had the wrong shape: 128 tasks of one CPU give `make` the same 128 cores and give `mpiexec` its slots.
+That test runs `mpiexec -n 4 python`.
+The job had one Slurm task with 128 CPUs, so Open MPI was given one slot and refused to start four processes.
+Nothing is wrong with GROMACS, PLUMED or the recipe.
+The job had the wrong shape: 128 tasks of one CPU give `make` the same 128 cores and give `mpiexec` its slots.
 
-Name the cause before submitting again. A second `sbatch` of the same script would have cost another 30 minutes of a full node for the same error. And note which tool did what here: `eb-local` did not prevent this failure and could not have. What it did was put the log where it could still be read. By hand, `eb --tmp-logdir` on project storage does the same; with EasyBuild's default, the log would have been under `/tmp` on a node you can no longer log in to.
+Name the cause before submitting again.
+A second `sbatch` of the same script would have cost another 30 minutes of a full node for the same error.
+And note which tool did what here: `eb-local` did not prevent this failure and could not have.
+What it did was put the log where it could still be read.
+By hand, `eb --tmp-logdir` on project storage does the same; with EasyBuild's default, the log would have been under `/tmp` on a node you can no longer log in to.
 
 The second job asked for `--ntasks-per-node=128 --cpus-per-task=1` and nothing else changed:
 
@@ -220,14 +266,20 @@ One hour and fifteen minutes covers four builds of GROMACS (serial and MPI, each
 
 ### By hand
 
-The job script is the By hand block under "Build in a job" in [the eb-local episode](02-user-builds-with-eb-local.md), with this recipe on its last line. Its four numbered parts:
+The job script is the By hand block under "Build in a job" in [the eb-local episode](02-user-builds-with-eb-local.md), with this recipe on its last line.
+Its four numbered parts:
 
 1. `unset` the loader variables `LD_LIBRARY_PATH`, `LD_PRELOAD` and `LD_AUDIT`, then `BASH_ENV` and `ENV`, then the twelve install variables: `EESSI_CVMFS_INSTALL`, `EESSI_SITE_INSTALL`, `EESSI_USER_INSTALL`, `EESSI_PROJECT_INSTALL`, `EESSI_SITE_SOFTWARE_PREFIX`, `EESSI_SOFTWARE_SUBDIR_OVERRIDE`, `EESSI_ACCELERATOR_TARGET_OVERRIDE`, `EESSI_OVERRIDE_GPU_CHECK`, `EASYBUILD_INSTALLPATH`, `EASYBUILD_INSTALLPATH_SOFTWARE`, `EASYBUILD_INSTALLPATH_MODULES` and `EASYBUILD_PREFIX`.
-2. Make a workspace `W` on the node disk and export ten paths. Eight are under `W`: `WORKING_DIR`, `TMPDIR`, `TMP`, `TEMP`, `EASYBUILD_BUILDPATH`, `EASYBUILD_TMPDIR`, `XDG_CACHE_HOME` and `CARGO_HOME`. Two are under the prefix: `EASYBUILD_SOURCEPATH` and `EASYBUILD_TMP_LOGDIR`. Then `export LMOD_EXACT_MATCH=no` and `umask 077`.
+2. Make a workspace `W` on the node disk and export ten paths.
+   Eight are under `W`: `WORKING_DIR`, `TMPDIR`, `TMP`, `TEMP`, `EASYBUILD_BUILDPATH`, `EASYBUILD_TMPDIR`, `XDG_CACHE_HOME` and `CARGO_HOME`.
+   Two are under the prefix: `EASYBUILD_SOURCEPATH` and `EASYBUILD_TMP_LOGDIR`.
+   Then `export LMOD_EXACT_MATCH=no` and `umask 077`.
 3. `export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay`, then load `EESSI/2026.06` and `EESSI-extend/2026.06-easybuild`, on the build node.
 4. Stop unless `EASYBUILD_INSTALLPATH` is under `/project/mygroup/eb-overlay/versions/`, then run `eb` with the recipe and `--robot="$PWD"`.
 
-For a build of this size two of those lines matter most. `EASYBUILD_BUILDPATH` on the node disk keeps GROMACS's object files, four builds' worth, off the parallel file system. And loading EESSI inside the job, on the node, is what makes the `zen2` in the install path accurate: load it on a login node of another CPU type and submit, and the binaries are compiled for one CPU and filed under another.
+For a build of this size two of those lines matter most.
+`EASYBUILD_BUILDPATH` on the node disk keeps GROMACS's object files, four builds' worth, off the parallel file system.
+And loading EESSI inside the job, on the node, is what makes the `zen2` in the install path accurate: load it on a login node of another CPU type and submit, and the binaries are compiled for one CPU and filed under another.
 
 :::
 
@@ -262,13 +314,16 @@ Plumed support:      enabled
 eb-local check: no problems
 ```
 
-`Plumed support: enabled` and the `-plumed` option answer the ticket. `AVX2_256` is the right instruction set for this node type. `check` read the binary's loader and each library it needs, seven of them, and found every one under EESSI or the project tree, with `LD_LIBRARY_PATH` unset.
+`Plumed support: enabled` and the `-plumed` option answer the ticket.
+`AVX2_256` is the right instruction set for this node type.
+`check` read the binary's loader and each library it needs, seven of them, and found every one under EESSI or the project tree, with `LD_LIBRARY_PATH` unset.
 
 ::: spoiler
 
 ### By hand
 
-`list` is the `ls` from the By hand block under "See and use what was built" in [the eb-local episode](02-user-builds-with-eb-local.md). `check` is three commands on the binary:
+`list` is the `ls` from the By hand block under "See and use what was built" in [the eb-local episode](02-user-builds-with-eb-local.md).
+`check` is three commands on the binary:
 
 ```bash
 bin=$(command -v gmx_mpi)
@@ -278,13 +333,18 @@ env -u LD_LIBRARY_PATH ldd "$bin" \
     | grep -v -e linux-vdso -e /cvmfs/software.eessi.io -e /project/mygroup/eb-overlay
 ```
 
-The loader has to be the one under the EESSI compatibility layer. The last command prints each library that resolves outside EESSI and the project tree, so no output is the good answer. Two things `check` reports are not in these lines. A `RUNPATH` in the second command is a finding, because `LD_LIBRARY_PATH` overrides it and `RPATH` is what EESSI builds with. And a [run path](../learners/reference.md#glossary) into the tree of another [CPU target](../learners/reference.md#glossary) is a finding, which by hand means reading each path for `zen2`.
+The loader has to be the one under the EESSI compatibility layer.
+The last command prints each library that resolves outside EESSI and the project tree, so no output is the good answer.
+Two things `check` reports are not in these lines.
+A `RUNPATH` in the second command is a finding, because `LD_LIBRARY_PATH` overrides it and `RPATH` is what EESSI builds with.
+And a [run path](../learners/reference.md#glossary) into the tree of another [CPU target](../learners/reference.md#glossary) is a finding, which by hand means reading each path for `zen2`.
 
 :::
 
 ## Step 6: load it with nothing from this lesson on `PATH`
 
-A fair worry about any wrapper is what happens when it is gone. This job has no stackhands tool available and loads the build with EESSI-extend alone:
+A fair worry about any wrapper is what happens when it is gone.
+This job has no stackhands tool available and loads the build with EESSI-extend alone:
 
 ```bash
 module purge
@@ -308,9 +368,11 @@ SIMD instructions:   AVX2_256
 LD_LIBRARY_PATH has GROMACS: 0
 ```
 
-The job took 12 seconds. The tree is 849 files and 199 MB.
+The job took 12 seconds.
+The tree is 849 files and 199 MB.
 
-The install is an ordinary EESSI-extend project tree. `eb-local` chose the variables and checked the result; it left nothing behind that needs it.
+The install is an ordinary EESSI-extend project tree.
+`eb-local` chose the variables and checked the result; it left nothing behind that needs it.
 
 ## Step 7: hand it over
 
@@ -322,9 +384,11 @@ export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
 module load EESSI-extend GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 ```
 
-The fact: this build is for the `zen2` nodes. A job on another node type loads EESSI for that CPU and will not see this module, which is the safe outcome; [the guard episode](03-guarding-heterogeneous-jobs.md) covers the case where a job inherits the wrong environment and does see it.
+The fact: this build is for the `zen2` nodes.
+A job on another node type loads EESSI for that CPU and will not see this module, which is the safe outcome; [the guard episode](03-guarding-heterogeneous-jobs.md) covers the case where a job inherits the wrong environment and does see it.
 
-To give the same build to a group on another cluster, pack it. [The closure episode](06-sharing-and-relocating-closures.md) runs `closure plan` and `closure export` on this module: one module to bundle, six dependencies left to EESSI, a 52 MB signed archive in 5.5 seconds.
+To give the same build to a group on another cluster, pack it.
+[The closure episode](06-sharing-and-relocating-closures.md) runs `closure plan` and `closure export` on this module: one module to bundle, six dependencies left to EESSI, a 52 MB signed archive in 5.5 seconds.
 
 ## What the request cost
 
@@ -335,17 +399,21 @@ To give the same build to a group on another cluster, pack it. [The closure epis
 | Closure plan, export and verify; log and rebuild checks | 16 CPUs | 2 min 40 s | 0.7 |
 | Load with EESSI-extend alone | 16 CPUs | 12 s | 0.05 |
 
-The failed attempt is 29% of the total. It cost what it cost because the job shape was wrong, and it would have cost the same by hand. What the tool changed is the time from failure to cause: the EasyBuild log was in the project prefix after the job's disk had gone, and one `grep` named the failing test.
+The failed attempt is 29% of the total.
+It cost what it cost because the job shape was wrong, and it would have cost the same by hand.
+What the tool changed is the time from failure to cause: the EasyBuild log was in the project prefix after the job's disk had gone, and one `grep` named the failing test.
 
 :::: challenge
 ## The same request for another CPU type
 
-The group also runs on a partition with a newer CPU, where `EESSI_SOFTWARE_SUBDIR` is `x86_64/amd/zen4`. What do you change in the build job, where does the second build go, and what does a job on either partition put in its script to load the right one?
+The group also runs on a partition with a newer CPU, where `EESSI_SOFTWARE_SUBDIR` is `x86_64/amd/zen4`.
+What do you change in the build job, where does the second build go, and what does a job on either partition put in its script to load the right one?
 
 ::: solution
 ## Solution
 
-Change the partition line of the job script and nothing else. `eb-local` builds for the node it runs on, so the second install goes to `.../versions/2026.06/software/linux/x86_64/amd/zen4/software/GROMACS/...`, beside the first.
+Change the partition line of the job script and nothing else.
+`eb-local` builds for the node it runs on, so the second install goes to `.../versions/2026.06/software/linux/x86_64/amd/zen4/software/GROMACS/...`, beside the first.
 
 A job on either partition uses the same three lines:
 
@@ -355,7 +423,8 @@ eval "$(eb-local --project /project/mygroup/eb-overlay env)"
 module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 ```
 
-`eb-local env` loads EESSI on the node the job runs on, so `MODULEPATH` gets the tree for that node's CPU. Without `eb-local`: `export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay` and `module load EESSI/2026.06 EESSI-extend/2026.06-easybuild`, also inside the job and after `module purge`.
+`eb-local env` loads EESSI on the node the job runs on, so `MODULEPATH` gets the tree for that node's CPU.
+Without `eb-local`: `export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay` and `module load EESSI/2026.06 EESSI-extend/2026.06-easybuild`, also inside the job and after `module purge`.
 
 :::
 
@@ -364,12 +433,16 @@ module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 :::: challenge
 ## The build fails in its tests
 
-Suppose one of GROMACS's test binaries fails on your cluster and the build stops. Which file do you open first, where is it, and what would you have had to do beforehand to have it without `eb-local`?
+Suppose one of GROMACS's test binaries fails on your cluster and the build stops.
+Which file do you open first, where is it, and what would you have had to do beforehand to have it without `eb-local`?
 
 ::: solution
 ## Solution
 
-The log named on the "Temporary log file in case of crash" line, under `<prefix>/.eb-local/logs/`. It is on project storage because `eb-local` sets `EASYBUILD_TMP_LOGDIR` there, so it outlives the job. By hand you would pass `--tmp-logdir` on project storage to `eb`. The failing test's own output is under `EASYBUILD_TMPDIR`, on the node disk; [the log episode](05-safe-rebuilds-logs-and-provenance.md) shows how to keep that too.
+The log named on the "Temporary log file in case of crash" line, under `<prefix>/.eb-local/logs/`.
+It is on project storage because `eb-local` sets `EASYBUILD_TMP_LOGDIR` there, so it outlives the job.
+By hand you would pass `--tmp-logdir` on project storage to `eb`.
+The failing test's own output is under `EASYBUILD_TMPDIR`, on the node disk; [the log episode](05-safe-rebuilds-logs-and-provenance.md) shows how to keep that too.
 
 :::
 
@@ -385,7 +458,8 @@ The log named on the "Temporary log file in case of crash" line, under `<prefix>
 - For a variant of an installed package, start from the recipe in the installed module's `easybuild/` directory; the edit is the judgement and no tool makes it for you.
 - `eb-local --explain`, then one command in a job script, builds into a project prefix under the EESSI version and CPU target of the build node.
 - The result is a plain EESSI-extend tree: it loads without any stackhands tool.
-- Each step has a manual equivalent. The tools are worth it when the same request comes in every week.
+- Each step has a manual equivalent.
+  The tools are worth it when the same request comes in every week.
 
 :::
 

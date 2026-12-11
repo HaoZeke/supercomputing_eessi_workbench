@@ -5,7 +5,8 @@ exercises: 10
 ---
 
 ::: questions
-- I use conda on a workstation and have never submitted a job. Is any of this for me?
+- I use conda on a workstation and have never submitted a job.
+  Is any of this for me?
 - What replaces `environment.yml`, `conda activate` and `conda install`?
 - Where does this do less than conda, and where does it do more?
 
@@ -19,31 +20,42 @@ exercises: 10
 
 :::
 
-The earlier episodes work on a cluster. `eb-local` does not need one: on a machine with no `sbatch` it works in workstation mode by itself, with builds in a private directory on the local disk. The software comes from the same place as on a cluster, EESSI, which a Linux machine mounts over the network with CernVM-FS. A file is fetched the first time something opens it and cached after that.
+The earlier episodes work on a cluster.
+`eb-local` does not need one: on a machine with no `sbatch` it works in workstation mode by itself, with builds in a private directory on the local disk.
+The software comes from the same place as on a cluster, EESSI, which a Linux machine mounts over the network with CernVM-FS.
+A file is fetched the first time something opens it and cached after that.
 
 ## What you need
 
-- A Linux machine, or Linux under WSL, with CernVM-FS installed and the EESSI repository mounted: `ls /cvmfs/software.eessi.io/versions/2026.06` lists directories. [The EESSI documentation](https://www.eessi.io/docs/getting_access/native_installation/) has the install steps.
+- A Linux machine, or Linux under WSL, with CernVM-FS installed and the EESSI repository mounted: `ls /cvmfs/software.eessi.io/versions/2026.06` lists directories.
+  [The EESSI documentation](https://www.eessi.io/docs/getting_access/native_installation/) has the install steps.
 - `eb-local` 3.11.0 on `PATH` ([Setup](../learners/setup.md)).
-- A project directory. `~/projects/analysis` stands for it.
-- One C file, `hello.c`, which you write. This episode shows it.
+- A project directory.
+  `~/projects/analysis` stands for it.
+- One C file, `hello.c`, which you write.
+  This episode shows it.
 - No cluster, no file from a repository and no result of an earlier episode.
 
 ## Stock first: what conda already gives you
 
 If conda works for you, here is what it does well, and it is a lot:
 
-- It runs on Linux, macOS and Windows. EESSI is Linux, including Linux under WSL on Windows.
+- It runs on Linux, macOS and Windows.
+  EESSI is Linux, including Linux under WSL on Windows.
 - conda-forge has far more packages than EESSI's 2026.06 release.
 - An environment is a directory you own; you need no mount.
 
-It costs you in other places. Every environment is a new download and a new copy: a scientific Python environment is commonly several gigabytes and tens of thousands of files, for each project. Binaries are built for a baseline CPU, so the linear algebra in your laptop's environment does not use what the laptop's CPU has unless the package dispatches at run time. And the environment on your laptop is not the environment on the cluster you move to when the problem grows: the MPI library is a different one, and the day you need the cluster's interconnect or GPUs the conda build of your code is the wrong build.
+It costs you in other places.
+Every environment is a new download and a new copy: a scientific Python environment is commonly several gigabytes and tens of thousands of files, for each project.
+Binaries are built for a baseline CPU, so the linear algebra in your laptop's environment does not use what the laptop's CPU has unless the package dispatches at run time.
+And the environment on your laptop is not the environment on the cluster you move to when the problem grows: the MPI library is a different one, and the day you need the cluster's interconnect or GPUs the conda build of your code is the wrong build.
 
 EESSI plus `eb-local` trades in the other direction: nothing to download for each project, one build for each CPU family, and the same modules on the laptop and on the cluster.
 
 ## What this machine can do
 
-`doctor` reads the machine and says what a build or a load would use. On a laptop with an Intel CPU, nothing configured:
+`doctor` reads the machine and says what a build or a load would use.
+On a laptop with an Intel CPU, nothing configured:
 
 ```bash
 eb-local doctor
@@ -68,7 +80,9 @@ ok   rtrash is on PATH: clean and uninstall move files to the trash
 Nothing above stops a build.
 ```
 
-No site file, no Slurm, no module command installed on the machine: the report says where each of those comes from instead. The home directory and the time zone are placeholders. If `/cvmfs/software.eessi.io` is not mounted, the fifth line is a `FAIL` that names the missing file, and [the EESSI installation page](https://www.eessi.io/docs/getting_access/native_installation/) has the two packages to install.
+No site file, no Slurm, no module command installed on the machine: the report says where each of those comes from instead.
+The home directory and the time zone are placeholders.
+If `/cvmfs/software.eessi.io` is not mounted, the fifth line is a `FAIL` that names the missing file, and [the EESSI installation page](https://www.eessi.io/docs/getting_access/native_installation/) has the two packages to install.
 
 ::: spoiler
 
@@ -82,7 +96,8 @@ type module 2>/dev/null || echo "no module command"           # then EESSI's own
 df -h "${XDG_CACHE_HOME:-$HOME/.cache}"                       # room for a build workspace
 ```
 
-Five of the fourteen lines, and the five that decide whether anything works. The rest of the report says where each default comes from, which by hand is reading the `eb-local` reference.
+Five of the fourteen lines, and the five that decide whether anything works.
+The rest of the report says where each default comes from, which by hand is reading the `eb-local` reference.
 
 :::
 
@@ -102,11 +117,17 @@ echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH-unset}"
 LD_LIBRARY_PATH=unset
 ```
 
-The two commands took 4.7 seconds on the first use, most of it fetching files that are cached afterwards. Three things in the output are worth a second look:
+The two commands took 4.7 seconds on the first use, most of it fetching files that are cached afterwards.
+Three things in the output are worth a second look:
 
-- `intel/haswell` in the path. EESSI looked at this CPU and chose the build made for its family. On a cluster node with a newer CPU the same two commands give the build for that one.
-- `LD_LIBRARY_PATH=unset`. Every binary records where its libraries are, so nothing in your shell can make it load a different one. Most "it worked yesterday" reports with conda environments on clusters are a library path.
-- Nothing was installed. EESSI 2026.06 has 898 modules for this CPU; `module avail` lists them.
+- `intel/haswell` in the path.
+  EESSI looked at this CPU and chose the build made for its family.
+  On a cluster node with a newer CPU the same two commands give the build for that one.
+- `LD_LIBRARY_PATH=unset`.
+  Every binary records where its libraries are, so nothing in your shell can make it load a different one.
+  Most "it worked yesterday" reports with conda environments on clusters are a library path.
+- Nothing was installed.
+  EESSI 2026.06 has 898 modules for this CPU; `module avail` lists them.
 
 ::: spoiler
 
@@ -117,13 +138,15 @@ source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
 module load SciPy-bundle/2026.05-gfbf-2026.1
 ```
 
-That is all `eb-local env` does for software that EESSI already has. It earns its place once you install something of your own: it adds your prefix to `MODULEPATH` for the [CPU target](../learners/reference.md#glossary) of this machine, which by hand is `export EESSI_USER_INSTALL=$HOME/eessi` and `module load EESSI-extend`, in that order.
+That is all `eb-local env` does for software that EESSI already has.
+It earns its place once you install something of your own: it adds your prefix to `MODULEPATH` for the [CPU target](../learners/reference.md#glossary) of this machine, which by hand is `export EESSI_USER_INSTALL=$HOME/eessi` and `module load EESSI-extend`, in that order.
 
 :::
 
 ## `environment.yml`: a project pinned to exact modules
 
-`eb-local dev` loads modules plus a build environment, so `gcc`, `make` and `cmake` use the stack's compilers. With `--lock` it records what was loaded:
+`eb-local dev` loads modules plus a build environment, so `gcc`, `make` and `cmake` use the stack's compilers.
+With `--lock` it records what was loaded:
 
 ```bash
 cd ~/projects/analysis
@@ -134,7 +157,8 @@ eval "$(eb-local dev --lock SciPy-bundle/2026.05-gfbf-2026.1 matplotlib/3.10.9-g
 eb-local: wrote eb-local.lock: 69 modules for x86_64/intel/haswell; `eb-local dev --locked` loads them again
 ```
 
-Two modules were asked for and 69 were loaded: the lock names every one of them, with the EESSI version and the CPU target. It is one line of JSON, small enough to commit:
+Two modules were asked for and 69 were loaded: the lock names every one of them, with the EESSI version and the CPU target.
+It is one line of JSON, small enough to commit:
 
 ```output
 {"schema_version":1,"kind":"dev-lock","stack":"EESSI/2026.06","eessi_version":"2026.06","cpu_target":"x86_64/intel/haswell","accelerator_target":"","modules":["EESSI/2026.06","EasyBuild/5.4.2","EESSI-extend/2026.06-easybuild", ...]}
@@ -154,9 +178,13 @@ python -c 'import numpy, scipy, matplotlib; print(numpy.__version__, scipy.__ver
 2.4.6 1.17.1 3.10.9
 ```
 
-`eb-local.lock` is written into the directory you run the command in, and `--locked` reads it from there. `eb-local dev --envrc` writes the same line into `.envrc`, so with [direnv](https://direnv.net/) the project environment loads when you `cd` into the directory and unloads when you leave it.
+`eb-local.lock` is written into the directory you run the command in, and `--locked` reads it from there.
+`eb-local dev --envrc` writes the same line into `.envrc`, so with [direnv](https://direnv.net/) the project environment loads when you `cd` into the directory and unloads when you leave it.
 
-The difference from a conda lock file is what the lock points at. A conda lock lists packages to download and unpack again. This one lists modules that already exist, not writable and identical for everyone, at a path that is the same on every machine that mounts EESSI. Loading it downloads nothing new and creates no files in the project.
+The difference from a conda lock file is what the lock points at.
+A conda lock lists packages to download and unpack again.
+This one lists modules that already exist, not writable and identical for everyone, at a path that is the same on every machine that mounts EESSI.
+Loading it downloads nothing new and creates no files in the project.
 
 ::: spoiler
 
@@ -169,7 +197,8 @@ module --terse list 2> modules.txt        # the lock
 module purge && module load $(cat modules.txt)   # the reload
 ```
 
-The hand version works until the file is used on a machine with another CPU family or another EESSI version, where the same names can mean other builds. The lock records both and `--locked` checks them.
+The hand version works until the file is used on a machine with another CPU family or another EESSI version, where the same names can mean other builds.
+The lock records both and `--locked` checks them.
 
 :::
 
@@ -177,7 +206,8 @@ The hand version works until the file is used on a machine with another CPU fami
 
 Inside the `dev` environment, a compile is a compile:
 
-`hello.c` is any C program. The recorded one is not in a repository; this file prints the same line:
+`hello.c` is any C program.
+The recorded one is not in a repository; this file prints the same line:
 
 ```c
 #include <stdio.h>
@@ -203,7 +233,9 @@ built against the stack
 eb-local check: no problems
 ```
 
-The `gcc` here is a wrapper that records the library paths in the binary. `check` reads the result: the loader and the C library both come from EESSI, not from the laptop's operating system. That binary runs unchanged on any machine that mounts EESSI and has a CPU of this family or newer, whatever Linux distribution it runs, which is the property people usually reach for a container to get.
+The `gcc` here is a wrapper that records the library paths in the binary.
+`check` reads the result: the loader and the C library both come from EESSI, not from the laptop's operating system.
+That binary runs unchanged on any machine that mounts EESSI and has a CPU of this family or newer, whatever Linux distribution it runs, which is the property people usually reach for a container to get.
 
 ::: spoiler
 
@@ -215,13 +247,16 @@ readelf -d ./hello | grep -E 'RPATH|RUNPATH|NEEDED'
 env -u LD_LIBRARY_PATH ldd ./hello
 ```
 
-The interpreter, the [run path](../learners/reference.md#glossary) and every library `ldd` resolves have to start with `/cvmfs/software.eessi.io`; the `linux-vdso` line comes from the kernel and has no path. A loader under `/lib64` is the laptop's own, and a binary with it depends on this distribution's C library. `check` makes the same three reads, ignores `LD_LIBRARY_PATH` as the `env -u` does, and names each problem on a line of its own.
+The interpreter, the [run path](../learners/reference.md#glossary) and every library `ldd` resolves have to start with `/cvmfs/software.eessi.io`; the `linux-vdso` line comes from the kernel and has no path.
+A loader under `/lib64` is the laptop's own, and a binary with it depends on this distribution's C library.
+`check` makes the same three reads, ignores `LD_LIBRARY_PATH` as the `env -u` does, and names each problem on a line of its own.
 
 :::
 
 ## `conda install` for what EESSI lacks
 
-Software that EESSI does not have is built from an EasyBuild recipe into a directory you own. `--explain` prints what a build would run, without running it:
+Software that EESSI does not have is built from an EasyBuild recipe into a directory you own.
+`--explain` prints what a build would run, without running it:
 
 ```bash
 eb-local --explain zlib-1.3.2-GCCcore-15.2.0.eb
@@ -235,15 +270,22 @@ eb-local --explain zlib-1.3.2-GCCcore-15.2.0.eb
 # W is a new private workspace eb-local makes there; it is removed after a good build.
 ```
 
-The build itself is the one from [the eb-local episode](02-user-builds-with-eb-local.md) without the job script: `eb-local RECIPE.eb --robot`. [The from-scratch episode](07-from-scratch-eon.md) writes a recipe for a package that has none, and `eb-stack` can draft one from a conda-forge recipe. Pure-Python packages need none of that: `python -m venv` on top of the loaded Python, and `pip install` into it, as with any Python.
+The build itself is the one from [the eb-local episode](02-user-builds-with-eb-local.md) without the job script: `eb-local RECIPE.eb --robot`.
+[The from-scratch episode](07-from-scratch-eon.md) writes a recipe for a package that has none, and `eb-stack` can draft one from a conda-forge recipe.
+Pure-Python packages need none of that: `python -m venv` on top of the loaded Python, and `pip install` into it, as with any Python.
 
-`zlib-1.3.2-GCCcore-15.2.0.eb` is not a file in your directory. It is one of the [easyconfigs](../learners/reference.md#glossary) that come with the EasyBuild in EESSI, and `eb-local` finds it by name. `eb-local eb -- --search zlib-1.3` lists the ones whose name matches. A recipe of your own is named by its path.
+`zlib-1.3.2-GCCcore-15.2.0.eb` is not a file in your directory.
+It is one of the [easyconfigs](../learners/reference.md#glossary) that come with the EasyBuild in EESSI, and `eb-local` finds it by name.
+`eb-local eb -- --search zlib-1.3` lists the ones whose name matches.
+A recipe of your own is named by its path.
 
 ## Where conda remains the better tool
 
 - On macOS, or on Windows without WSL.
-- On a machine where you cannot have CernVM-FS installed and cannot use a container. (`eb-local mirror` copies a chosen part of EESSI to such a machine, at a cost of gigabytes.)
-- When the package you need is on conda-forge, is not in EESSI, and you need it today. Writing a recipe is an afternoon, not a command.
+- On a machine where you cannot have CernVM-FS installed and cannot use a container.
+  (`eb-local mirror` copies a chosen part of EESSI to such a machine, at a cost of gigabytes.)
+- When the package you need is on conda-forge, is not in EESSI, and you need it today.
+  Writing a recipe is an afternoon, not a command.
 - For a short-lived environment where neither CPU-specific builds nor moving to a cluster will ever matter.
 
 Where this is the better tool: compiled, numerical work on Linux that has to give the same answer on the laptop and on the cluster, at the speed each CPU allows.
@@ -260,7 +302,8 @@ Where this is the better tool: compiled, numerical work on Linux that has to giv
 :::: challenge
 ## Move a project off conda
 
-A project has `environment.yml` with `python=3.14`, `numpy`, `scipy`, `matplotlib`, `mpi4py` and one pure-Python package from PyPI that EESSI does not have. Give the commands that set the project up here, and say what you would commit.
+A project has `environment.yml` with `python=3.14`, `numpy`, `scipy`, `matplotlib`, `mpi4py` and one pure-Python package from PyPI that EESSI does not have.
+Give the commands that set the project up here, and say what you would commit.
 
 ::: solution
 ## Solution
@@ -272,7 +315,10 @@ python -m venv --system-site-packages .venv
 .venv/bin/pip install the-pypi-package
 ```
 
-Commit `eb-local.lock`, `.envrc` and a `requirements.txt` with the one PyPI package pinned. Do not commit `.venv`. `--system-site-packages` lets the virtual environment see NumPy, SciPy and mpi4py from the modules, so `pip` installs the one package and nothing else. `mpi4py` here is built against the Open MPI that the cluster uses, which is the reason to take it from a module and not from PyPI.
+Commit `eb-local.lock`, `.envrc` and a `requirements.txt` with the one PyPI package pinned.
+Do not commit `.venv`.
+`--system-site-packages` lets the virtual environment see NumPy, SciPy and mpi4py from the modules, so `pip` installs the one package and nothing else.
+`mpi4py` here is built against the Open MPI that the cluster uses, which is the reason to take it from a module and not from PyPI.
 
 :::
 
@@ -281,14 +327,23 @@ Commit `eb-local.lock`, `.envrc` and a `requirements.txt` with the one PyPI pack
 :::: challenge
 ## The same two commands on a cluster node
 
-You log in to a cluster node with an AMD Zen 4 CPU, where EESSI detects `x86_64/amd/zen4`, and run the same `eval "$(eb-local env)"` and `module load SciPy-bundle/2026.05-gfbf-2026.1`. Which part of the `command -v python` path is different from the laptop's, and what does the `LD_LIBRARY_PATH` line print? You then run `eval "$(eb-local dev --locked)"` in a copy of the project whose `eb-local.lock` was written on the laptop. What happens?
+You log in to a cluster node with an AMD Zen 4 CPU, where EESSI detects `x86_64/amd/zen4`, and run the same `eval "$(eb-local env)"` and `module load SciPy-bundle/2026.05-gfbf-2026.1`.
+Which part of the `command -v python` path is different from the laptop's, and what does the `LD_LIBRARY_PATH` line print?
+You then run `eval "$(eb-local dev --locked)"` in a copy of the project whose `eb-local.lock` was written on the laptop.
+What happens?
 
 ::: solution
 ## Solution
 
-The CPU target in the path changes from `x86_64/intel/haswell` to `x86_64/amd/zen4`. The rest stays: the same repository, the same EESSI version, the same `Python/3.14.2-GCCcore-15.2.0`. EESSI looked at the CPU and chose the build made for its family. The last line still prints `LD_LIBRARY_PATH=unset`, because each binary records where its libraries are.
+The CPU target in the path changes from `x86_64/intel/haswell` to `x86_64/amd/zen4`.
+The rest stays: the same repository, the same EESSI version, the same `Python/3.14.2-GCCcore-15.2.0`.
+EESSI looked at the CPU and chose the build made for its family.
+The last line still prints `LD_LIBRARY_PATH=unset`, because each binary records where its libraries are.
 
-The lock does not load. It records `"cpu_target":"x86_64/intel/haswell"`, and `--locked` checks that against the shell's target: the lines it prints say that the targets differ and load none of the lock's modules. The same names would mean other builds here. Run `eb-local dev --lock` with the same two modules on the Zen 4 node to write a lock for it.
+The lock does not load.
+It records `"cpu_target":"x86_64/intel/haswell"`, and `--locked` checks that against the shell's target: the lines it prints say that the targets differ and load none of the lock's modules.
+The same names would mean other builds here.
+Run `eb-local dev --lock` with the same two modules on the Zen 4 node to write a lock for it.
 
 :::
 
