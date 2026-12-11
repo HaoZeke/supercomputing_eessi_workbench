@@ -83,7 +83,7 @@ readelf -d "$(command -v python3.14)" | grep -E 'RPATH|RUNPATH'
 ```
 
 ```output
-0x000000000000000f (RPATH)              Library rpath: [/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/intel/haswell/software/Python/3.14.2-GCCcore-15.2.0/lib:...]
+ 0x000000000000000f (RPATH)              Library rpath: [/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/intel/haswell/software/Python/3.14.2-GCCcore-15.2.0/lib:...]
 ```
 
 The tag is `DT_RPATH`, not `DT_RUNPATH`.
@@ -1328,7 +1328,24 @@ Before a give back:
 
 ### By hand
 
-The give back by hand is the link rename of the by-hand section, with the base tree as the target:
+The command underneath is `eb-staged-rebuild forward` again, with the base tree as `--to`.
+The documented fixture run of its how-to, which gave the module back under the run id `back`:
+
+```bash
+eb-staged-rebuild forward --module demo/1 --to /home/user/forward-howto/base/software/demo/1 --module-file /home/user/forward-howto/base/modules/all/demo/1.lua --base-root /home/user/forward-howto/base --reason 'the fix is upstream' --run-id back
+```
+
+```output
+eb-staged-rebuild: forward back: give back of /home/user/forward-howto/local/software/demo/1
+eb-staged-rebuild: end condition recorded for this take over: base 1.1 ships the fix
+eb-staged-rebuild: swapped all/demo/1.lua (rename-over)
+eb-staged-rebuild: published module /home/user/forward-howto/local/modules/all/demo/1.lua
+eb-staged-rebuild: forwarded /home/user/forward-howto/local/software/demo/1 -> /home/user/forward-howto/base/software/demo/1; the link pointed at /home/user/forward-howto/local/software/demo/.1.fix
+```
+
+Add `--expect-lib-change` to this command for the refusal.
+
+With no tool, the give back is the link rename of the by-hand section, with the base tree as the target:
 
 ```bash
 ln -s "$B" "$F.next" && mv -T "$F.next" "$F"
