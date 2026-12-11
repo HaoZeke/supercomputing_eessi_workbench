@@ -2,7 +2,7 @@
 
 Eight Carpentries Workbench lessons in this repository, published as one site at <https://supersurf.rgoswami.me/>. A lesson lives in `lessons/<slug>/` and is served at `https://supersurf.rgoswami.me/<slug>/`.
 
-The four-hour Introduction to HPC route is Part I. Parts II and III cover filesystems, data movement, many-task workflows, hybrid MPI/OpenMP jobs, and performance. Part IV (`lessons/stackhands/`, served at `/stackhands/`) demonstrates where stock EasyBuild, EESSI, and Slurm stop and how the nine composable [stackhands](https://github.com/stackhands) tools close each boundary (`eb-local`, `eessi-arch-guard`, `eb-stack`, `eb-pipeline`, `easybuild-workflow-template`, `eb-staged-rebuild`, `eb-keep-logs`, `rfc9162`, and `zig-common`).
+The four-hour Introduction to HPC route is Part I. Parts II and III cover filesystems, data movement, many-task workflows, hybrid MPI/OpenMP jobs, and performance. Part IV (`lessons/stackhands/`, served at `/stackhands/`) shows where stock EasyBuild and EESSI stop, and how the nine [stackhands](https://github.com/stackhands) tools handle each case (`eb-local`, `eessi-arch-guard`, `eb-stack`, `eb-pipeline`, `easybuild-workflow-template`, `eb-staged-rebuild`, `eb-keep-logs`, `rfc9162`, and `zig-common`).
 
 The landing page, the setup page, and the instructor page are rendered from `schedule.yaml` and `site_src/` by `tooling/schedule.py`. The published class uses one course-cluster path and starts with Open OnDemand. Alternative site configurations remain in `sites/`; select them explicitly with `SUPERSURF_SITES`.
 
