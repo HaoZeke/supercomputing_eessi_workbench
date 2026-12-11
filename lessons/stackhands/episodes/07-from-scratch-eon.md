@@ -34,7 +34,11 @@ pixi run tools
 ```
 
 ```output
-TOOLS_OUTPUT
+eb-keep-logs 0.5.0 (x86_64-linux-musl, safe, zig 0.17.1, f11024d)
+eb-local 3.11.0 (x86_64-linux-musl, safe, zig 0.17.1, 7357c44)
+eb-stack 0.14.0
+eb-staged-rebuild 3.2.1 (x86_64-linux-musl, safe, zig 0.17.1, bd92ca2)
+eessi-arch-guard 0.5.0 (x86_64-linux-musl, safe, zig 0.17.1, 24196af)
 tools: /home/you/eon-stack/.tools/bin
 ```
 
@@ -47,10 +51,10 @@ tools: /home/you/eon-stack/.tools/bin
 Download each release binary from its GitHub release page, compare it with the published `SHA256SUMS`, and place it on `PATH`:
 
 ```bash
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.9.0/eb-local-3.9.0-x86_64-linux-musl
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.9.0/SHA256SUMS
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.11.0/eb-local-3.11.0-x86_64-linux-musl
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.11.0/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-install -m 755 eb-local-3.9.0-x86_64-linux-musl ~/.local/bin/eb-local
+install -m 755 eb-local-3.11.0-x86_64-linux-musl ~/.local/bin/eb-local
 ```
 
 Repeat for the other four tools. The cost is not the typing. It is that the versions now live in your shell history, and the next person who repeats the build has to guess them.
