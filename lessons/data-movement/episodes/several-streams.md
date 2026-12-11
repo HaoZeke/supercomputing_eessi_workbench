@@ -29,7 +29,7 @@ This episode is optional.
 
 Four streams help when each shard is a large file. A million tiny files still need a pack first. `xargs -P` and `fpsync` (from the fpart package) both run several `rsync` processes.
 
-`--exclude` skips build products. The destination tree must already exist for the `xargs` form, because each call writes one shard.
+`--exclude` skips build products. Each `xargs` call writes one shard, so the destination tree must exist first.
 
 ```bash
 printf '%s\0' shard-*/ |
@@ -50,7 +50,7 @@ rsync -a --partial --exclude '*.o' \
 
 ## mpiFileUtils inside a Slurm job
 
-These are MPI programs from the mpiFileUtils suite. `srun` starts one of them across the tasks in the job. The options below are from the project manual.
+These are MPI programs from the mpiFileUtils suite. `srun` starts one of them across the tasks in the job. The options in the next block come from the project manual.
 
 - `dwalk -v` counts files and bytes.
 - `dcp -p` copies and keeps permissions, group, and timestamps.

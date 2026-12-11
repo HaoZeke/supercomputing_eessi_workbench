@@ -1,4 +1,4 @@
-`myquota` reports the filesystem containing your home. On BeeGFS its capacity display is shared space, not a personal quota.
+`myquota` reports the filesystem containing your home. On BeeGFS its capacity figure is the shared space.
 
 ```bash
 myquota

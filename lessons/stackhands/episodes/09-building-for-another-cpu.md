@@ -39,7 +39,7 @@ The build service runs on one machine and the stack serves five CPU types.
 - Two C files of a few lines each, `saxpy.c` and `hello.c`, which you write.
   This episode shows both.
 - The variant recipe of [the GROMACS episode](08-user-request-gromacs-plumed.md), for the one `--explain` command that names it.
-  Step 2 of that episode makes it; any other [easyconfig](../learners/reference.md#glossary) serves as well.
+  Step 2 of that episode makes it; any other [easyconfig](../learners/reference.md#glossary) works too.
 
 ## Try the stock answers first
 
@@ -95,7 +95,7 @@ void saxpy(long n, float a, const float *x, float *y)
 ```
 
 With another loop the first count differs.
-The second is 0 for any source, because Zen 2 has no 512-bit registers for the compiler to use.
+The second is 0 for any source: Zen 2 has no 512-bit registers for the compiler to use.
 
 ```bash
 gcc -O3 -march=native -mprefer-vector-width=512 -c saxpy.c -o native.o
@@ -126,7 +126,8 @@ One rule decides everything, and no tool gets around it:
 > A build can be shown a CPU with fewer instructions than the machine has.
 > It cannot be shown one with more and stay fast.
 
-A newer machine can pretend to be an older one, because the older CPU's instructions are a subset of its own.
+A newer machine can pose as an older one.
+The older CPU's instructions are a subset of its own.
 An older machine cannot run AVX-512 code however it is asked.
 Nothing short of a full emulator supplies instructions the hardware lacks, at 16 to 28 times the compile time, and QEMU's emulator has no AVX-512 at all.
 
@@ -335,7 +336,8 @@ eb-local: preflight ok: CPUID faulting is active
 ```
 
 Each line is one of the places the trap section named.
-The first looks odd and is there because it has bitten: EESSI's detection script uses `/dev/fd`, and where that is missing it fails without a message and EESSI picks the generic target.
+The first looks odd, and it has bitten before: EESSI's detection script uses `/dev/fd`.
+Where that is missing, the script fails without a message and EESSI picks the generic target.
 
 After the build, each installed directory gets a record of how it was made:
 
@@ -449,7 +451,7 @@ What this leaves to you:
 - `enforce` is the word that matters on the `-cpu` line.
   Without it QEMU drops the features it cannot provide and starts anyway, and you have a guest that is not the CPU you asked for.
 - A CPU model with the wrong vendor string confuses every detector: an Intel model on an AMD host needs `vendor=GenuineIntel`, and some hosts need more flags switched off before the model starts.
-- The guest needs your user id, the file systems, and the ACLs on them.
+- The guest needs your user id, the file systems, and their access control lists.
   A build as root in the guest writes files your group cannot read.
 - Nothing records afterwards that this tree was built in a guest.
 
@@ -512,7 +514,7 @@ Without `--allow-archspec-mismatch` the helper refuses:
 eb-local: vm-run: refused: archspec reads 'aarch64', aarch64/neoverse_n1 needs 'neoverse_n1'
 ```
 
-QEMU's user mode writes a `/proc/cpuinfo` that EESSI and GCC read as Neoverse N1 and archspec does not, because one feature flag archspec requires is missing from it.
+QEMU's user mode writes a `/proc/cpuinfo` that EESSI and GCC read as Neoverse N1. archspec reads it differently: one feature flag archspec requires is missing from it.
 The option accepts that for a command which does not use archspec's answer.
 An easyblock that asks archspec would see a generic Arm CPU, so read the easyblock before trusting a full build made this way.
 
@@ -609,7 +611,7 @@ If the Ice Lake nodes are free, the native build there is simpler than either.
 ## A crash report
 
 A user reports `Illegal instruction (core dumped)` from a module on one partition; the same module works on another.
-You did not build it.
+Someone else built it.
 What do you run first?
 
 ::: solution
@@ -639,6 +641,6 @@ If there is no such file and the audit shows instructions beyond the target, the
 - `eb-local doctor --cpu-target` and `--explain --cpu-target` answer "can I, and how" before a job is spent; check their answer against the rule.
 - `eb-local audit-isa` checks any installed tree for instructions its target lacks, however it was built.
 - Native builds on the real node type remain the default.
-  Masked builds are for when that node type is not available.
+  Masked builds are for when you cannot get that node type.
 
 :::

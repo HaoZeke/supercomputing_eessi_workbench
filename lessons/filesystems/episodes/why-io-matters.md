@@ -20,7 +20,7 @@ exercises: 0
 
 An HPC application computes, it sends messages between processes, and it reads and writes files. This lesson is the third of those. The other two can be fast and the job can still sit idle, waiting on the file system.
 
-Input is not one thing. A grid, a genome, or a climate field can be a huge file that many processes read. A job parameter file is small. Output is not one thing either. A checkpoint is large and has to be precise, because the next job starts from it. An analysis file can be a subset. A progress log is a short text file from one process.
+Input is not one thing. A grid, a genome, or a climate field can be a huge file that many processes read. A job parameter file is small. Output is not one thing either. A checkpoint is large and has to be exact. The next job starts from it. An analysis file can be a subset. A progress log is a short text file from one process.
 
 Those files do not all belong on the same disk. The next episode names the disks. This episode is why the choice changes the runtime.
 
@@ -44,7 +44,7 @@ One thousand files of 1 MB hold the same 1 GB as one file of 1 GB. They are not 
 
 Each small file is a create, an open, a write, a close, and a name to store. That is a thousand trips to the metadata server for a modest amount of data. A copy of the directory repeats the work on the destination: a thousand creates, not one.
 
-One archive of those files is one metadata record and one stream of bytes. The copy is then one lookup and one transfer. The data servers do the work. The metadata server does little. Random bytes do not shrink when you compress them. What you save is the number of files, not the number of bytes. A later episode times the copy. The reason is this one.
+One archive of those files is one metadata record and one stream of bytes. The copy is then one lookup and one transfer. The data servers do the work. The metadata server does little. Random bytes do not shrink when you compress them. You save on the file count. The byte count stays the same. A later episode times the copy. The reason is this one.
 
 The same cost shows up in a quota. Home on Snellius has a cap on inodes as well as a cap on bytes. A tree of tiny files can hit the inode cap while `du` still shows free space.
 

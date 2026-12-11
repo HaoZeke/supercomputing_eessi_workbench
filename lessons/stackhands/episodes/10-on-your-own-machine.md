@@ -13,7 +13,7 @@ exercises: 10
 :::
 
 ::: objectives
-- Load optimised scientific software on a Linux machine with no Slurm, no root and no per-project download.
+- Load optimised scientific software on a Linux machine without Slurm, root access or a per-project download.
 - Pin a project to an exact set of modules with `eb-local dev --lock`, and load it again with `--locked`.
 - Compile your own code against the stack and check what the binary will load at run time.
 - Say when conda remains the better tool.
@@ -31,7 +31,7 @@ A file is fetched the first time something opens it and cached after that.
   [The EESSI documentation](https://www.eessi.io/docs/getting_access/native_installation/) has the install steps.
 - `eb-local` 3.11.1 on `PATH` ([Setup](../learners/setup.md)).
 - A project directory.
-  `~/projects/analysis` stands for it.
+  The commands use `~/projects/analysis` in its place.
 - One C file, `hello.c`, which you write.
   This episode shows it.
 - No cluster, no file from a repository and no result of an earlier episode.
@@ -82,7 +82,7 @@ Nothing above stops a build.
 
 No site file, no Slurm, no module command installed on the machine: the report says where each of those comes from instead.
 The home directory and the time zone are placeholders.
-If `/cvmfs/software.eessi.io` is not mounted, the fifth line is a `FAIL` that names the missing file, and [the EESSI installation page](https://www.eessi.io/docs/getting_access/native_installation/) has the two packages to install.
+Without the `/cvmfs/software.eessi.io` mount, the fifth line is a `FAIL` that names the missing file, and [the EESSI installation page](https://www.eessi.io/docs/getting_access/native_installation/) has the two packages to install.
 
 ::: spoiler
 
@@ -234,7 +234,7 @@ eb-local check: no problems
 ```
 
 The `gcc` here is a wrapper that records the library paths in the binary.
-`check` reads the result: the loader and the C library both come from EESSI, not from the laptop's operating system.
+`check` reads the result: the loader and the C library both come from EESSI.
 That binary runs unchanged on any machine that mounts EESSI and has a CPU of this family or newer, whatever Linux distribution it runs, which is the property people usually reach for a container to get.
 
 ::: spoiler
@@ -285,7 +285,7 @@ A recipe of your own is named by its path.
 - On a machine where you cannot have CernVM-FS installed and cannot use a container.
   (`eb-local mirror` copies a chosen part of EESSI to such a machine, at a cost of gigabytes.)
 - When the package you need is on conda-forge, is not in EESSI, and you need it today.
-  Writing a recipe is an afternoon, not a command.
+  Writing a recipe takes an afternoon.
 - For a short-lived environment where neither CPU-specific builds nor moving to a cluster will ever matter.
 
 Where this is the better tool: compiled, numerical work on Linux that has to give the same answer on the laptop and on the cluster, at the speed each CPU allows.
@@ -338,7 +338,8 @@ What happens?
 The CPU target in the path changes from `x86_64/intel/haswell` to `x86_64/amd/zen4`.
 The rest stays: the same repository, the same EESSI version, the same `Python/3.14.2-GCCcore-15.2.0`.
 EESSI looked at the CPU and chose the build made for its family.
-The last line still prints `LD_LIBRARY_PATH=unset`, because each binary records where its libraries are.
+The last line still prints `LD_LIBRARY_PATH=unset`.
+Each binary records where its libraries are.
 
 The lock does not load.
 It records `"cpu_target":"x86_64/intel/haswell"`, and `--locked` checks that against the shell's target: the lines it prints say that the targets differ and load none of the lock's modules.

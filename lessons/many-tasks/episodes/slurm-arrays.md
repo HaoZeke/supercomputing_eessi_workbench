@@ -72,7 +72,7 @@ hostname
 
 Five variables are worth learning as a set.
 
-| Variable | What it holds |
+| Variable | Value |
 | --- | --- |
 | `SLURM_ARRAY_JOB_ID` | The first job ID of the array |
 | `SLURM_ARRAY_TASK_ID` | This task's index |
@@ -96,7 +96,7 @@ Output names can use two replacements. `%A` becomes `SLURM_ARRAY_JOB_ID`. `%a` b
 
 ## Solution
 
-`--array=0-10` creates 11 tasks, because the indexes run from 0 through 10. `--array=0-10%2` is the same 11 tasks, and Slurm runs at most 2 of them at the same time.
+`--array=0-10` creates 11 tasks, with indexes 0 through 10. `--array=0-10%2` is the same 11 tasks, and Slurm runs at most 2 of them at the same time.
 
 :::
 
@@ -127,7 +127,7 @@ echo "SLURM_ARRAY_TASK_MIN $SLURM_ARRAY_TASK_MIN"
 
 The file in the tree has a non-breaking space in three of those echo strings. The variables are the same five from the table.
 
-Each array element is its own job, so each element has its own node-local directory. The `TMPDIR` lines differ for that reason. Hostnames differ when two elements run on different nodes. They can repeat when two elements share a node. The directory still differs, because the path is per job.
+Each array element is its own job, so each element has its own node-local directory. The `TMPDIR` lines differ for that reason. Hostnames differ when two elements run on different nodes. They can repeat when two elements share a node. The directory still differs. The path is per job.
 
 `$TMPDIR` on your machine:
 
@@ -233,7 +233,7 @@ The override selects indexes 0 through 99, at most 10 at once, which is 100 of t
 - On Snellius the deck's maximum array size is 30000, and the minimum allocation on `rome` is 16 cores and 28 GiB.
 - `--array=0-10` is 11 tasks. `--array=0-10%2` runs at most 2 at once.
 - `SLURM_ARRAY_TASK_ID` is the index. `%A` and `%a` fill in the job id and the index in a file name.
-- Example 1's `$TMPDIR` values differ because each element has its own node-local directory.
+- In Example 1, each element has its own node-local directory, so the `$TMPDIR` values differ.
 - Example 2's aggregate writes `result.csv`. On 2 cores: `sbatch --array=0-99%10 array_job.sh`.
 
 :::

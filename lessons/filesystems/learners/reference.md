@@ -61,7 +61,7 @@ metadata server
 : The part of a parallel file system that records names, owners, permissions, sizes, and where the bytes live. `ls` and creating a file talk to it.
 
 data server
-: The part that holds the bytes. Reading a large file talks to it after one metadata lookup.
+: The part that stores the bytes. Reading a large file talks to it after one metadata lookup.
 
 inode
 : One metadata record for one file. A quota can run out of inodes while bytes remain. Many small files spend inodes. One archive spends one.

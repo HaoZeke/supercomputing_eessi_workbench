@@ -34,7 +34,7 @@ module use /cvmfs/course.surf-src.cvmfs/eessi/versions/2025.06/software/linux/x8
 
 `qcg_job.sh` in example 4 calls `qcg_job_v1.py`. The other versions are comments. One active line at a time.
 
-`times_short.txt` is the first 32 lines of `times.txt` (160 lines). Those 32 numbers sum to 338. The longest is 56 and the shortest is 2. Keep those lengths. The README says shorter sleeps make QCG's per-task start-up dominate, and the comparison turns around.
+`times_short.txt` has the first 32 values of `times.txt`, which has 160. Those 32 numbers sum to 338. The longest is 56 and the shortest is 2. Keep those lengths. The README says shorter sleeps make QCG's per-task start-up dominate, and the comparison turns around.
 
 The 25 October 2026 table is one run on two-core nodes, 2 slots, FireWorks on its one worker. Say so before you read a percentage. `measurements/sacct.txt` is Slurm's Elapsed, AllocCPUS, state, and exit code for the nine job ids. The idle percentages use `START` and `END` inside the output files. Those two clocks differ on the profile jobs. Job `16235860` in the example 4 README is a different example (16 CPUs, `CPUTimeRAW` 7232, 2.0 SBU). It is not one of the nine lines.
 
@@ -44,10 +44,10 @@ The v0 comment says "CVS". The inputs are CSV.
 
 ## Common mistakes
 
-- One `sbatch` per short command. The first episode is about that cost. It is a discussion. There is no timing table in it.
+- One `sbatch` per short command. The first episode is about that cost. It is a discussion. It has no timing table.
 - Editing `#SBATCH` inside the published script. Pass `--array`, `--ntasks`, or `--ntasks-per-node` on the command line.
 - Submitting example 2 as `--array=0-999` on a two-core node. Use `--array=0-99%10`.
-- Reading example 1's hostnames as if they must all differ. `TMPDIR` differs because each array element has its own node-local directory. Hostnames differ when the nodes differ.
+- Reading example 1's hostnames as if they must all differ. Each array element has its own node-local directory, so `TMPDIR` differs. Hostnames differ when the nodes differ.
 - Running two versions at once in `qcg_job.sh`.
 - Treating v0's `result.csv` as a finished aggregate. v0 has no `after`. v1 is the first file with `after=job_names`.
 - Replacing `times_short.txt` with smaller integers.

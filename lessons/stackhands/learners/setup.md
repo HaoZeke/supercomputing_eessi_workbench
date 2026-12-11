@@ -131,7 +131,7 @@ pixi run build --dry-run
 
 `pixi run build` is the task `build = "snakemake --configfile config.local.yaml --profile profiles/slurm"` in the template's `pixi.toml`, so this line is that `snakemake` command with `--dry-run` after it: Snakemake prints the jobs it would run and starts none.
 
-The clone holds these files at its top level (documentation, licence and CI files are left out of the listing):
+The clone has these files at its top level (documentation, licence and CI files are left out of the listing):
 
 ```text
 .

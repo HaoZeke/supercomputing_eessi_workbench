@@ -1,1 +1,1 @@
-On Snellius, install Snakemake in a virtual environment for these exercises. EESSI also has a Snakemake module if you want the same build as the container.
+On Snellius, install Snakemake in a virtual environment for these exercises. For the same build as the container, load the EESSI Snakemake module.

@@ -35,7 +35,7 @@ Paths, user names and job numbers are replaced; outputs are otherwise as printed
 - `eb-local` 3.11.1 on `PATH` ([Setup](../learners/setup.md)).
 - A Slurm cluster with EESSI 2026.06 mounted and nodes with a node-local disk.
 - A project directory your group can write, for the install prefix.
-  `/project/mygroup/eb-overlay` stands for it.
+  The commands use `/project/mygroup/eb-overlay` in its place.
 - About 75 minutes on a full node for the build.
 - No file from a repository and no result of an earlier episode.
   The recipe comes out of EESSI in Step 2, and the job script is shown in full in Step 4.
@@ -54,7 +54,7 @@ PLUMED/2.10.0-foss-2026.1
 
 Both exist, and they share a [toolchain](../learners/reference.md#glossary).
 On this cluster PLUMED comes from EESSI itself and GROMACS from the site's layer, built with EESSI-extend; `module load EESSI/2026.06` alone shows the first and not the second.
-That split does not change anything below, because a project build can depend on both.
+A project build can depend on both, so that split changes nothing below.
 Does this GROMACS already talk to PLUMED?
 PLUMED's own patch list answers for the patch route:
 
@@ -83,7 +83,7 @@ So the job is a four-line variant of a recipe the site already trusts.
 ## Step 2: write the variant
 
 Every installed module keeps the recipe it was built from, under `easybuild/` in its install directory.
-Start from that, not from a search result:
+Start from that recipe:
 
 ```bash
 src=$EBROOTGROMACS/easybuild
@@ -336,7 +336,8 @@ env -u LD_LIBRARY_PATH ldd "$bin" \
 The loader has to be the one under the EESSI compatibility layer.
 The last command prints each library that resolves outside EESSI and the project tree, so no output is the good answer.
 Two things `check` reports are not in these lines.
-A `RUNPATH` in the second command is a finding, because `LD_LIBRARY_PATH` overrides it and `RPATH` is what EESSI builds with.
+A `RUNPATH` in the second command is a finding.
+`LD_LIBRARY_PATH` overrides it, and EESSI builds with `RPATH`.
 And a [run path](../learners/reference.md#glossary) into the tree of another [CPU target](../learners/reference.md#glossary) is a finding, which by hand means reading each path for `zen2`.
 
 :::
@@ -400,7 +401,7 @@ To give the same build to a group on another cluster, pack it.
 | Load with EESSI-extend alone | 16 CPUs | 12 s | 0.05 |
 
 The failed attempt is 29% of the total.
-It cost what it cost because the job shape was wrong, and it would have cost the same by hand.
+The wrong job shape set the cost, and a hand build would have cost the same.
 What the tool changed is the time from failure to cause: the EasyBuild log was in the project prefix after the job's disk had gone, and one `grep` named the failing test.
 
 :::: challenge
@@ -440,7 +441,7 @@ Which file do you open first, where is it, and what would you have had to do bef
 ## Solution
 
 The log named on the "Temporary log file in case of crash" line, under `<prefix>/.eb-local/logs/`.
-It is on project storage because `eb-local` sets `EASYBUILD_TMP_LOGDIR` there, so it outlives the job.
+`eb-local` sets `EASYBUILD_TMP_LOGDIR` on project storage, so the log outlives the job.
 By hand you would pass `--tmp-logdir` on project storage to `eb`.
 The failing test's own output is under `EASYBUILD_TMPDIR`, on the node disk; [the log episode](05-safe-rebuilds-logs-and-provenance.md) shows how to keep that too.
 

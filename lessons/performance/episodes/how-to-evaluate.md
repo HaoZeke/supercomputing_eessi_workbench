@@ -65,7 +65,7 @@ Which line is the wall-clock time, and about how large is it?
 ::: solution
 ## Solution
 
-`real` is the wall-clock time. For `sleep 1` it is about 1 second. `user` and `sys` are near zero because the process spent the second waiting, not computing. Write the `real` line down. That is the whole measurement this episode asks for: one short timed run, one number.
+`real` is the wall-clock time. For `sleep 1` it is about 1 second. `user` and `sys` are near zero. The process spent the second waiting. Write the `real` line down. That is the whole measurement this episode asks for: one short timed run, one number.
 :::
 ::::
 

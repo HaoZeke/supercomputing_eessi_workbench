@@ -85,7 +85,7 @@ for ncores in 1 2 4 8 16 32; do
 done
 ```
 
-A thread count above `SLURM_CPUS_PER_TASK` is skipped. On the published 32-CPU request you get six lines. Compare each elapsed time with the one-thread line. Speedup for this short integral is often poor: the loop is not long enough to hide the cost of starting more threads.
+The script runs only thread counts up to `SLURM_CPUS_PER_TASK`. On the published 32-CPU request you get six lines. Compare each elapsed time with the one-thread line. Speedup for this short integral is often poor: the loop is not long enough to hide the cost of starting more threads.
 
 ```bash
 bash compilepi

@@ -74,7 +74,7 @@ MPI_Allreduce(&local_result, &global_result, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WO
 result += global_result;
 ```
 
-`MPI_Reduce` would leave the sum on one rank. `MPI_Allreduce` is that reduction with the sum delivered to every rank. This file uses `MPI_Allreduce` because every rank adds `global_result` into `result`. Rank 0 prints `result`. The collective sits inside the 100 repetitions, so the printed time includes it.
+`MPI_Reduce` would leave the sum on one rank. `MPI_Allreduce` is that reduction with the sum delivered to every rank. Every rank adds `global_result` into `result`, so this file uses `MPI_Allreduce`. Rank 0 prints `result`. The collective sits inside the 100 repetitions, so the printed time includes it.
 
 The script compiles and launches with:
 
@@ -131,7 +131,7 @@ The OpenMP clause is `reduction(+:local_sum)`. The MPI call is `MPI_Allreduce` w
 
 The course command runs 6 tasks and `N` = 30000000. `30000000 / 6 = 5000000`, and 6 divides 30000000, so rank 0 prints local length 5000000.
 
-Compare `Global dot product result` with a sequential run at the same `N`. The printed digits should match. Digits past what `%g` showed can move, because the sum is associated differently. The time includes 100 global reductions, so this kernel has a communication cost that AXPY does not. Extra tasks still help the products, and the reduction grows with the task count. Record the times. Do not expect them to halve forever.
+Compare `Global dot product result` with a sequential run at the same `N`. The printed digits should match. Digits past what `%g` showed can move: the sum is associated differently. The time includes 100 global reductions, so this kernel has a communication cost that AXPY does not. Extra tasks still help the products, and the reduction grows with the task count. Record the times. Do not expect them to halve forever.
 
 Four and eight tasks on one two-core node do not fit. The six-task line above is the course override. It uses three nodes. Cross-node scaling on Ethernet is weaker than on InfiniBand. Keep a course three-node time in the course column.
 :::
@@ -163,7 +163,7 @@ On the course cluster, use `Hyb-2-1`, `Hyb-1-2`, `Hyb-3-2`, and `Hyb-6-1`, and l
 - The products are independent. The sum is a reduction.
 - OpenMP uses `reduction(+:local_sum)`. MPI uses `MPI_Allreduce` with `MPI_SUM`, the all-ranks form of `MPI_Reduce`.
 - Compile and run with `mpicc -O2 -fopenmp dot-hybrid.c -o dot-hybrid.out -lm`, `export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK`, and `srun ./dot-hybrid.out $N`.
-- The printed result matches the sequential digits. Later digits can differ because the add order differs.
+- The printed result matches the sequential digits. Later digits can differ with the add order.
 - The course command is `sbatch --nodes=3 --ntasks=6 submit-dot-hybrid.sh 30000000`.
 
 :::

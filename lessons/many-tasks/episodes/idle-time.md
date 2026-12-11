@@ -48,7 +48,7 @@ The README's warning on the lengths: `times_short.txt` keeps the original task l
 
 ## The pipeline waits for the slowest task in the block
 
-`pipeline.sh` reads the times, then sends the sleeps in blocks. This is the loop:
+`pipeline.sh` reads the times, then sends the sleeps in blocks. The loop:
 
 ```bash
 times=${TIMES_FILE:-times.txt}
@@ -63,9 +63,9 @@ for ((i=0; i<${#nums[@]}; i+=block)); do
 done
 ```
 
-`wait` returns when every background sleep in that block has finished. With `--ntasks=2` the lines stay in order, so 56 shares a block with the 4 that precedes it in `times_short.txt`. The 4-second sleep finishes, and `wait` holds the next block until the 56-second sleep ends.
+`wait` returns when every background sleep in that block has finished. With `--ntasks=2` the lines stay in order, so 56 shares a block with the 4 that precedes it in `times_short.txt`. The 4-second sleep finishes, and `wait` keeps the next block back until the 56-second sleep ends.
 
-QCG fills slots as tasks end. `qcg_job.py` adds every line of `TIMES_FILE` as its own job (`exec='python3'`, arguments `sleep.py` and the seconds, `iteration=1`) and then calls `manager.wait4all()`. The tasks share the allocation. When one finishes, the manager can start another on that core. There is no `wait` between blocks, because there are no blocks.
+QCG fills slots as tasks end. `qcg_job.py` adds every line of `TIMES_FILE` as its own job (`exec='python3'`, arguments `sleep.py` and the seconds, `iteration=1`) and then calls `manager.wait4all()`. The tasks share the allocation. When one finishes, the manager can start another on that core. QCG has no blocks, so it needs no `wait` between them.
 
 `qcg_job.sh` records the wall clock around that Python, then concatenates the task files:
 
@@ -108,9 +108,9 @@ The measured spans and idle percentages for this pair are in the next episode. T
 
 ## Solution
 
-`pipeline.sh`. The inner loop starts one `sleep.py` per value in the block, in the background. The bare `wait` after that loop returns only when every sleep in the block has finished. In the block that holds 4 and 56, that means waiting for 56.
+`pipeline.sh`. The inner loop starts one `sleep.py` per value in the block, in the background. The bare `wait` after that loop returns only when every sleep in the block has finished. In the block with 4 and 56, `wait` waits for 56.
 
-`qcg_job.py` submits the whole file and calls `manager.wait4all()` once. A finished task frees a core, and the manager can start the next sleep on it. The 2-second task does not hold the allocation until 56 finishes.
+`qcg_job.py` submits the whole file and calls `manager.wait4all()` once. A finished task frees a core, and the manager can start the next sleep on it. The 2-second task gives its core back after 2 seconds.
 
 :::
 
@@ -131,7 +131,7 @@ TIMES_FILE=times_short.txt sbatch --ntasks=2 pipeline.sh
 TIMES_FILE=times_short.txt sbatch --ntasks=2 qcg_job.sh
 ```
 
-`times_short.txt` stays as the first 32 lines of `times.txt`. The hands-on README says shorter tasks would make QCG's start-up time per task count for more than the idle time it saves, and the comparison would turn around. `--ntasks=2` sets the pipeline's block size and QCG's slot count to the same number, because the block size is `SLURM_NTASKS`.
+`times_short.txt` keeps the first 32 values of `times.txt`. The hands-on README says shorter tasks would make QCG's start-up time per task count for more than the idle time it saves, and the comparison would turn around. The block size is `SLURM_NTASKS`, so `--ntasks=2` gives the pipeline's blocks and QCG's slots the same size.
 
 :::
 
@@ -140,7 +140,7 @@ TIMES_FILE=times_short.txt sbatch --ntasks=2 qcg_job.sh
 ::: keypoints
 
 - `pipeline.sh` runs sleeps in blocks of `SLURM_NTASKS` and `wait`s for the whole block.
-- The slowest task in a block holds the next block. A finished short task in that block does not start new work.
+- The slowest task in a block delays the next block. A finished short task in that block does not start new work.
 - QCG submits every line and fills a free core when a task ends.
 - `times_short.txt` is the first 32 of 160 lines, original lengths, summing to 338 seconds.
 - On 2 cores, both scripts take `TIMES_FILE=times_short.txt` and `--ntasks=2`.

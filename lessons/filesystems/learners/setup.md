@@ -18,7 +18,7 @@ Your prompt starts in home. `pwd` prints `/home/YOUR_LOGIN`.
 
 ## The course cluster
 
-Your trainer sends a setup link and a welcome note. The note has the address and the login. There is one login node.
+Your trainer sends a setup link and a welcome note. The note has the address and the login. The course cluster has one login node.
 
 ``` bash
 ssh YOUR_LOGIN@MANAGER

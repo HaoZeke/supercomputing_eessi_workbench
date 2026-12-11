@@ -43,20 +43,20 @@ A communication-limited run is one where adding processes moves you further from
 
 ## Computation
 
-Ideal speedup, at fixed total work, is P when you use P processors. Dozens of tools measure sequential and parallel codes. Threaded codes, distributed codes, and GPU codes need different tools. Many of those tools read hardware counters. On Snellius the counters have to be turned on for the job. The roofline episode has the lines. The course cluster uses a different counter tool. The roofline tab holds that split.
+Ideal speedup, at fixed total work, is P when you use P processors. Dozens of tools measure sequential and parallel codes. Threaded codes, distributed codes, and GPU codes need different tools. Many of those tools read hardware counters. On Snellius the counters have to be turned on for the job. The roofline episode has the lines. The course cluster uses a different counter tool. The roofline tab shows that split.
 
 A compute-limited run is one that approaches that ideal speedup, with the cores doing the arithmetic.
 
 ## Memory
 
-The memory footprint is how much RAM the application holds. A large footprint can cause cache misses, and those misses show up as time. The footprint can also decide how large a node you must ask for. The deck's commands are:
+The memory footprint is how much RAM the application uses. A large footprint can cause cache misses, and those misses show up as time. The footprint can also decide how large a node you must ask for. The deck's commands are:
 
 ```bash
 valgrind --tool=massif PROG
 ms_print massif.out.XXX
 ```
 
-A memory-limited run is one that needs a bigger node because of RAM, or one whose time is cache misses.
+A run is memory-limited when it needs a bigger node for its RAM, or when cache misses take its time.
 
 ## Changes, after you know the limit
 
@@ -87,7 +87,7 @@ Each note is one run. Name the limit: I/O, communication, compute, or memory.
 1. I/O. The deck separates this limit by the elapsed time of the read or write, and by format. ASCII and binary on the same vector differ by the speeds in the table. A parallel format is the other lever the deck names.
 2. Communication. The deck says this cost grows as more processes take part, and that it depends on message size, topology, and synchronization. The ideal-versus-real speedup curve is the picture of that gap.
 3. Compute. The deck's ideal, at fixed total work, is a speedup of P on P processors. Counter tools are how you confirm the cores are doing that arithmetic. They are not themselves the limit.
-4. Memory. The footprint is how much RAM the run holds. The deck says it can cause cache misses and can force you onto a larger node. `massif` is the measurement named for that footprint.
+4. Memory. The footprint is how much RAM the run uses. The deck says it can cause cache misses and can force you onto a larger node. `massif` is the measurement named for that footprint.
 :::
 ::::
 

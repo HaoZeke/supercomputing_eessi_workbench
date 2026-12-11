@@ -17,7 +17,7 @@ exercises: 10
 
 ## Six places on Snellius
 
-A path decides the speed, the backup, and the day the file disappears. On Snellius the layout is a table. Learn the table, then read the tab. If your tab does not list a path, that path is not on your machine. Do not create it because the table has the name.
+A path decides the speed, the backup, and the day the file disappears. On Snellius the layout is a table. Learn the table, then read the tab. If your tab does not list a path, that path is not on your machine. A name in the table is no reason to create the path.
 
 | Place | Speed | Size | Backed up | When it ends |
 | --- | --- | --- | --- | --- |
@@ -32,15 +32,15 @@ Home is `/home/$USER`. The quota is 200 GiB. The file system is backed up overni
 
 Home is the right place for scripts, configuration, and small inputs. It is a poor place for a multi-gigabyte output. The backup has to copy what you put there, and the quota is the smallest cap in the table.
 
-Scratch is fast temporary space. The default scratch quota is 8 TiB, counted across scratch-local and scratch-shared for your user. There is no backup.
+Scratch is fast temporary space. The default scratch quota is 8 TiB, counted across scratch-local and scratch-shared for your user. Scratch has no backup.
 
 Scratch-shared is `/scratch-shared`. The login node and the compute nodes can see it. You make your own directory, `/scratch-shared/$USER`. Data that sits unused is removed after 14 days. Use it for large job output that other nodes, or a later job this week, must read.
 
 Scratch-local is a directory on that same GPFS scratch, created for a job and reached as `$TMPDIR`. The path looks like `/scratch-local/$USER.$SLURM_JOB_ID`. `realpath` shows a GPFS path under `/gpfs/scratch1/nodespecific/`. The directory is specific to the job. A second job on the same node gets a different directory. The table gives it 6 days. It counts against the 8 TiB quota, so old job directories still count until they expire.
 
-Scratch-node is NVMe on the node itself. `$TMPDIR` points at your directory under `/scratch-node` when the job asked for it. It is removed when the job ends, so a result you need has to be copied off before the script exits. There is no quota and no backup. On Snellius it is not on every node. Fat nodes have it, and a subset of the `rome`, `genoa`, and GPU nodes have it. The request is `--constraint=scratch-node`. A shared node gives you a portion of that disk, not the whole device.
+Scratch-node is NVMe on the node itself. `$TMPDIR` points at your directory under `/scratch-node` when the job asked for it. It is removed when the job ends, so a result you need has to be copied off before the script exits. Scratch-node has no quota and no backup. On Snellius it is not on every node. Fat nodes have it, and a subset of the `rome`, `genoa`, and GPU nodes have it. The request is `--constraint=scratch-node`. A shared node gives you a portion of that disk.
 
-Project space is `/projects`. It is fast, it is not backed up, and it lasts until the project ends. This is the place for a result the group must keep, and for data that is too big for home. The size is on demand.
+Project space is `/projects`. It is fast, it is not backed up, and it lasts until the project ends. Project space is for results the group must keep and for data too big for home. The size is on demand.
 
 Archive is `/archive`. It is very slow, it is backed up, and it lasts until the project ends. It is for data you will not read during the run. The Snellius tab below names it as tape, and as a path you use from the login and staging nodes.
 
@@ -53,7 +53,7 @@ The table is Snellius. The course cluster has a shorter set of paths. Read them 
 ::: sites scratch-places
 :::
 
-On the course cluster the tab has home, a project path, a scratch path, and `$TMPDIR` for the job. There is no `/scratch-shared`, no `/scratch-node`, and no `/archive`. `$TMPDIR` is removed when the job ends. A file on the login node's scratch is not the same file as a compute node's scratch. The later episode writes job files inside the job.
+On the course cluster the tab has home, a project path, a scratch path, and `$TMPDIR` for the job. The course cluster has no `/scratch-shared`, `/scratch-node` or `/archive`. `$TMPDIR` is removed when the job ends. A file on the login node's scratch is not the same file as a compute node's scratch. The later episode writes job files inside the job.
 
 ## Read the quota before you fill it
 

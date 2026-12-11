@@ -74,7 +74,7 @@ jobs.add(name="aggregate",
         )
 ```
 
-`job_names` is the list of average names. `after=job_names` is what makes the aggregation wait. This is the first version that has the field.
+`job_names` is the list of average names. `after=job_names` is what makes the aggregation wait. The field first appears in this version.
 
 ## v2
 
@@ -108,7 +108,7 @@ if not succeeded(manager, ids):
     raise RuntimeError('An average task failed; aggregation cannot run')
 ```
 
-The success state in that check is `SUCCEED`. The script writes the selected output names to `selected.json` under a `qcg-averages-*` directory. It then submits `aggregate.py` with that directory as the only argument. There is no `after` field on this aggregate. The wait already happened, and a failed average raises before the aggregate is submitted.
+The success state in that check is `SUCCEED`. The script writes the selected output names to `selected.json` under a `qcg-averages-*` directory. It then submits `aggregate.py` with that directory as the only argument. This aggregate has no `after` field. The wait already happened, and a failed average raises before the aggregate is submitted.
 
 `aggregate.py` reads `selected.json`, requires one finite mean for each selected file, and writes sorted rows to stdout. The aggregate description sets `stdout='result.csv'`. `qcg_job.sh` copies that file to `results/`. The `qcg-averages-*` directory lives under the job's `$TMPDIR`, so it is gone after the job. The archive in `results/log.<job id>.tar.gz` is where the README says `selected.json` remains.
 
@@ -138,7 +138,7 @@ v0's `jobs.add` for `aggregate` has `script`, `stdout`, and `stderr`, and no `af
 
 ## One version, 100 files
 
-`qcg_job.sh` currently calls `qcg_job_v1.py`. On a 2-core node, what command runs 100 files? What do you change to run v0, and what do you change back before v4?
+As shipped, `qcg_job.sh` calls `qcg_job_v1.py`. On a 2-core node, what command runs 100 files? What do you change to run v0, and what do you change back before v4?
 
 ::: solution
 

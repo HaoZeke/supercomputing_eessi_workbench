@@ -20,7 +20,7 @@ title: "Reference"
 
 Each tool does more than one lesson can run.
 This table lists every command of every tool, read from the tools' source, with the episode that runs it.
-Where the lesson does not run a command, the episode named is the one whose problem it extends, and the tool's own reference has the details.
+Where the lesson only names a command, the episode listed is the one whose problem it extends, and the tool's own reference has the details.
 "Runs" means the episode gives the full command as a step to type, most often with its output.
 A command an episode names in passing counts as "extends".
 
@@ -209,7 +209,7 @@ In such a process a load from the base directory of a forwarded module goes to t
 
 package config  
 : A TOML file that a person writes for `eb-stack package plan`, passed with `--package-config`.
-It holds what a foreign recipe cannot carry: names that differ between ecosystems, the easyblock, build options, extra requirements, sanity checks and profiles.
+It records what a foreign recipe cannot carry: names that differ between ecosystems, the easyblock, build options, extra requirements, sanity checks and profiles.
 
 stack file  
 : The TOML file passed to `eb-stack package plan` as `--stack-policy`, such as `stacks/foss-2026.1.toml`.
@@ -264,7 +264,8 @@ delta closure (`--have`)
 : A closure archive generated with `closure have` + `closure export --have` that omits modules whose `tree_sha256` already exists on the destination prefix and validates `delta_required` prerequisites before import.
 
 closure receipt  
-: A JSON record written under `<prefix>/.eb-local/closures/<closure_id>.json` after `closure promote` or `closure import`, enabling idempotent re-imports and post-install integrity checks with `closure verify --installed`.
+: A JSON record written under `<prefix>/.eb-local/closures/<closure_id>.json` after `closure promote` or `closure import`.
+A second import of the same closure reads it and changes nothing, and `closure verify --installed` checks the install against it.
 
 `SSHSIG` (`eb-local-closure-v1`)  
 : OpenSSH Ed25519 detached signature format verified in pure Zig by `eb-local closure verify` and `closure import` against an `allowed_signers` file.

@@ -16,11 +16,11 @@ exercises: 10
 - Read the CPU line from the init script and leave a different CPU name alone.
 :::
 
-## One copy, many people
+## One copy for the whole cluster
 
 If every person compiles their own Python, the disk fills with almost the same files. Nobody can say which copy a paper used. A shared stack is one curated set of builds. You select a build by loading a module. The files stay on a shared file system. Your home directory stays for your own scripts and small inputs.
 
-A cluster serves people from many fields. They need different programs, and often two versions of the same library. They also need builds tuned for the machine, not a binary that was packed for a laptop. Root access is restricted, so a private installer is the wrong tool even before the disk fills up.
+A cluster serves people from many fields. They need different programs, and often two versions of the same library. They also need builds tuned for the cluster's CPUs. Root access is restricted, so a private installer is the wrong tool even before the disk fills up.
 
 Compiling from source, a Conda environment, and a container can each solve one person's problem. None of those is a way to support the whole machine. A local install is hard to patch for everyone, hard to tune once, and hard to name in a second paper. The module system is how the site hands out one supported copy.
 
@@ -38,12 +38,12 @@ Your script asks for a program. The module command points at a build in the EESS
 
 How those builds are produced is not this lesson. EasyBuild is the tool that turns a recipe into the module you load. Read that story in the book at <https://hpceb.rgoswami.me/> and in the sources at <https://github.com/HaoZeke/what-easybuild-is-doing>. This lesson only uses the result.
 
-When you need to layer project builds on top of EESSI, promote or transfer signed relocatable closures with `eb-local closure`, guard heterogeneous Slurm partitions against wrong-CPU reloads, or operate a full software stack safely, continue to [Extending and Operating Stacks with stackhands](https://supersurf.rgoswami.me/stackhands/).
+For project builds on top of EESSI, sharing them, or running a stack on a cluster with mixed CPU types, see [Extending and Operating Stacks with stackhands](https://supersurf.rgoswami.me/stackhands/).
 
 ::: instructor
 ## What to skip
 
-Do not open EasyBuild. Do not build a module from a recipe. Point at the book and move on.
+Do not open EasyBuild. Building a module from a recipe is a different course. Point at the book and move on.
 :::
 
 ## Names for a stack
@@ -60,7 +60,7 @@ The command you type is not the same string on every machine. Read the tab for t
 ::: callout
 ## Type along
 
-Follow the tab for the machine you are on. On a cluster the tab loads the stack with `module load`. In the client container the tab sources the init script, because that container has no module named `2025`.
+Follow the tab for the machine you are on. On a cluster the tab loads the stack with `module load`. The client container has no module named `2025`, so its tab sources the init script.
 :::
 
 ::: sites module-init
@@ -111,7 +111,7 @@ You sourced the 2025.06 init script. It printed a CPU target. A neighbour's note
 ::: solution
 ## Solution
 
-Keep the line your own init script printed. `x86_64/intel/sapphirerapids` is one host's example, not a required value. The path under `/cvmfs/software.eessi.io/versions/2025.06/` contains that CPU directory. The init script chooses it. Pasting a neighbour's CPU directory into `PATH` or into a script points at builds that may not match your machine.
+Keep the line your own init script printed. `x86_64/intel/sapphirerapids` is the value one host printed. Yours can differ. The path under `/cvmfs/software.eessi.io/versions/2025.06/` contains that CPU directory. The init script chooses it. Pasting a neighbour's CPU directory into `PATH` or into a script points at builds that may not match your machine.
 :::
 ::::
 

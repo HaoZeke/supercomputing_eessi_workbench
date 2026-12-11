@@ -26,7 +26,7 @@ The tab says what the variable points at on your machine.
 ::: sites tmpdir
 :::
 
-On Snellius, a compute-node `$TMPDIR` is `/scratch-local/$USER.$SLURM_JOB_ID`. `realpath` prints the GPFS path under `/gpfs/scratch1/nodespecific/<node>/`. Two jobs on the same node get two directories. The job id is in the name. On the course cluster, `$TMPDIR` is on the node's own disk and is deleted when the job ends. There is one login node, so the comparison is the login node's `/tmp` against a job's `$TMPDIR`, not two login nodes.
+On Snellius, a compute-node `$TMPDIR` is `/scratch-local/$USER.$SLURM_JOB_ID`. `realpath` prints the GPFS path under `/gpfs/scratch1/nodespecific/<node>/`. Two jobs on the same node get two directories. The job id is in the name. On the course cluster, `$TMPDIR` is on the node's own disk and is deleted when the job ends. The cluster has one login node, so compare its `/tmp` with a job's `$TMPDIR`.
 
 This script is the check. It prints the node, lists the directory, creates one empty file, lists again, and prints both the variable and `realpath`.
 
@@ -44,7 +44,7 @@ echo $TMPDIR
 realpath $TMPDIR
 ```
 
-`-t 5` asks for five minutes. `-J files` is the job name. The script's partition line is `-p rome`, as published. Leave that line as it is in the file. Submit the file with `sbatch`. Do not run it with `bash` on the login node.
+`-t 5` asks for five minutes. `-J files` is the job name. The script's partition line is `-p rome`, as published. Leave that line as it is in the file. Submit the file with `sbatch`. Running it with `bash` would put the work on the login node.
 
 The source notes recorded two submits that both ran on `tcn386`. The output files were `slurm-4401218.out` and `slurm-4401219.out`.
 
@@ -76,12 +76,12 @@ Scratch-local can still be listed after the job has written the file. It counts 
 ls -ld /gpfs/scratch1/nodespecific/*/scur1448.*
 ```
 
-That printed three directories on `tcn386`, for jobs `4401213`, `4401218`, and `4401219`. Your login replaces `scur1448`. Do not run that `ls` on the course cluster. There is no `/gpfs/scratch1/nodespecific` there.
+That printed three directories on `tcn386`, for jobs `4401213`, `4401218`, and `4401219`. Your login replaces `scur1448`. That `ls` is for Snellius only. That path exists on Snellius only.
 
 ::: caution
 ## Login node
 
-Submit the script. Do not execute it on the login node. A write there uses the shared login node, and the temporary directory you see is not the job's `$TMPDIR`.
+Submit the script. Never start it directly on the login node. A write there uses the shared login node, and the temporary directory you see is not the job's `$TMPDIR`.
 :::
 
 :::: challenge
@@ -118,7 +118,7 @@ The output has six parts:
 
 1. A compute-node hostname, not your login node.
 2. `total 0` from the first `ls -l`, with no filename.
-3. `total 0` and `testfile.foo` from the second `ls -l`. The size is 0 because `touch` creates an empty file.
+3. `total 0` and `testfile.foo` from the second `ls -l`. The size is 0: `touch` creates an empty file.
 4. `echo` printing `$TMPDIR`.
 5. `realpath` printing another absolute path for that same directory.
 
@@ -130,7 +130,7 @@ On the course cluster the path is the one in the `$TMPDIR` tab, on the node's di
 
 ## Scratch-node ends with the job
 
-Scratch-node is the same idea on a faster disk, and only on Snellius. The disk is NVMe on the node. `$TMPDIR` points at your directory on it. The directory is removed when the job ends. There is no quota. Copy results off before the script exits. The node feature is not universal, so the script asks for it.
+Scratch-node is the same idea on a faster disk, and only on Snellius. The disk is NVMe on the node. `$TMPDIR` points at your directory on it. The directory is removed when the job ends. Scratch-node has no quota. Copy results off before the script exits. The node feature is not universal, so the script asks for it.
 
 ::: sites scratch-node
 :::
@@ -269,7 +269,7 @@ du -sh ~/file_transfer_test
 
 On the course cluster the loop is `{1..100}`.
 
-Set `DEST` to `/scratch-shared/$USER` on Snellius, or to the scratch directory from the tab. Do not set `DEST` to `$TMPDIR` in this login shell. The login node's `$TMPDIR` is the wrong disk. On the course cluster, if you want the node disk, put the `cp` lines in a job and let that job expand `$TMPDIR`.
+Set `DEST` to `/scratch-shared/$USER` on Snellius, or to the scratch directory from the tab. Do not set `DEST` to `$TMPDIR` in this login shell. The login node's `$TMPDIR` is the wrong disk. To use the node disk on the course cluster, put the `cp` lines in a job and let that job expand `$TMPDIR`.
 
 ``` bash
 time cp -r ~/file_transfer_test "$DEST/"
@@ -296,11 +296,11 @@ What do you expect from the two `du` sizes, and which `time cp` finishes sooner?
 
 `head -c 1M` writes 1,048,576 bytes. A thousand of those files is about 1000M. `du -sh ~/file_transfer_test` prints a size near `1000M` or `1.0G`. One hundred files, the course-cluster count, is near `100M`.
 
-The archive is about the same size as the directory. The bytes are random. gzip does not compress them. The single file is the win, not a smaller file.
+The archive is about the same size as the directory. The bytes are random. gzip does not compress them. The gain is the single file. The size stays the same.
 
 `time cp` of the archive finishes in less time than `time cp -r` of the loose files. The archive is one create and one stream of bytes. The directory is a thousand creates. That is the metadata server from the first episode.
 
-After the four `rm` commands, `ls ~/file_transfer_test` fails because the directory is gone, and `ls "$DEST/file_transfer_test.tar.gz"` fails for the same reason. Home is back to the size it had before the test.
+After the four `rm` commands, both `ls ~/file_transfer_test` and `ls "$DEST/file_transfer_test.tar.gz"` fail: the files are gone. Home is back to the size it had before the test.
 :::
 ::::::::::::
 

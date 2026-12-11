@@ -11,7 +11,7 @@ This lesson vendors [carpentries-incubator/hpc-intro](https://github.com/carpent
 | Maintainer | Christina Koch |
 | Authors | `AUTHORS` |
 
-The file `UPSTREAM` holds that commit id on one line.
+The file `UPSTREAM` has that commit id on one line.
 
 What this copy changes:
 

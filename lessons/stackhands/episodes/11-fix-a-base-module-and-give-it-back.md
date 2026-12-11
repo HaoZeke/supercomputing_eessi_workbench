@@ -28,7 +28,7 @@ exercises: 20
 
 - `eb-local` 3.11.1, `eb-staged-rebuild` 3.3.0 and `eb-stack` 0.14.0 on `PATH`, installed as [Setup](../learners/setup.md) shows.
 - EESSI 2026.06 mounted, and a scratch prefix on a shared file system that you may write.
-  `/project/mygroup/eb-overlay` stands for it.
+  The commands use `/project/mygroup/eb-overlay` in its place.
   Do not use a tree that other people load modules from.
 - For the GSL steps: a Slurm job for two builds.
   The GSL rebuild took 251 s on 32 cores.
@@ -49,7 +49,8 @@ bash eb-staged-rebuild/docs/examples/forward.sh
 The script needs `eb-staged-rebuild` and a C compiler on `PATH`.
 It works under `~/forward-howto`, prints each command before it runs it, and stops at the first one that does not do what the how-to page says.
 
-Some `demo/1` outputs come from two fixtures made by hand for this lesson, because they need a state that the script does not stop in: a consumer that is still running, a ledger, a base that lacks the fix.
+Some `demo/1` outputs come from two fixtures made by hand for this lesson.
+They need a state the script never stops in: a consumer that is still running, a ledger, a base that lacks the fix.
 The two spoilers show every command that makes them.
 Their outputs have `/home/user` and `/home/alice` in place of the home directories of the runs, and `user` and `alice` in place of the account name.
 
@@ -141,7 +142,7 @@ local/consumer wait > second.out & echo $! > second.pid
 demo 8
 ```
 
-The first consumer started before the take over and holds the base library.
+The first consumer started before the take over and still has the base library mapped.
 The second started after it.
 
 :::
@@ -151,7 +152,7 @@ The second started after it.
 ### The `eb-local` fixture
 
 A base tree that `EESSI_CVMFS_REPO` names, an empty prefix, the same stand-in for `eb`, and a stand-in for the `module` command of EESSI's init script.
-The base holds no EESSI: `eb-local` reads the trees, and the stand-ins answer for Lmod and EasyBuild.
+The base has no EESSI in it: `eb-local` reads the trees, and the stand-ins answer for Lmod and EasyBuild.
 
 ```bash
 F=~/fixture
@@ -246,7 +247,7 @@ demo 7
 
 The GSL steps work by hand so that every step is visible.
 They are not a procedure for a production tree: they keep no record, take no lock, and point a link at a second writable prefix.
-Do not run `eb --rebuild` or `--force` for a forwarded name: EasyBuild cleans an existing install directory by listing through it, so a link to a writable tree gets that tree emptied.
+Never use `eb --rebuild` or `--force` on a forwarded name: EasyBuild cleans an existing install directory by listing through it, so a link to a writable tree gets that tree emptied.
 The tool sections say what a production tree needs on top.
 
 :::
@@ -397,7 +398,7 @@ sed "s|$B|$F|g" "$basemod" > "$T/modules/all/GSL/2.8-GCC-15.2.0.lua"
 `$T` must be the real path of the tree.
 `eb-local` resolves links in the prefix you give it, and `MODULEPATH` carries the resolved spelling.
 
-Lmod now resolves the name to your module file, because the project layer comes before the base on `MODULEPATH`:
+The project layer comes before the base on `MODULEPATH`, so Lmod now resolves the name to your module file:
 
 ```bash
 module --redirect --location show GSL/2.8-GCC-15.2.0
@@ -635,7 +636,7 @@ eb-staged-rebuild: forwarded /home/alice/fixture/prefix/versions/2026.06/softwar
 
 `software/demo/1` in the prefix of the fixture is now a link to the base tree.
 `adopt` runs `eb-staged-rebuild forward --software TREE/software --modules TREE/modules --module NAME/VERSION --to BASE/software/NAME/VERSION --module-file BASE/modules/all/NAME/VERSION.lua --base-root REPOSITORY --reason TEXT`, and adds `--end-condition`, `--dry-run` and `--json` when you give them.
-It refuses, with status 2 and nothing changed, in three cases: the base lacks the module, the layer holds a real directory at that path, or the path is a forwarder already.
+It refuses, with status 2 and nothing changed, in three cases: the base lacks the module, the layer has a real directory at that path, or the path is a forwarder already.
 `eb-local adopt --all-listed` adopts each base module that matches an entry of `forwarders.names` and that an installed tree of the prefix binds to, or that the entry names exactly as `NAME/VERSION`.
 
 ::: spoiler
@@ -731,7 +732,7 @@ Coverage of /project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/a
 | Group | A switch of the link |
 |---|---|
 | `bound by path`, into the forwarder | reaches it: it loads the library through the link |
-| `bypasses the forwarder` | does not reach it: it recorded the base path, and a rebuild is needed to follow the link |
+| `bypasses the forwarder` | misses it: it recorded the base path, and only a rebuild follows the link |
 | `follows the name` | its module file loads whichever provider is active |
 | `built in` | nothing to switch: static linking, header use or a vendored copy; a rebuild takes a fix |
 
@@ -782,7 +783,7 @@ readelf -d "$T/software/fwdleak/1.0-GCC-15.2.0/bin/fwdleak" | grep RPATH | tr ':
 
 A directory under `$T` follows the link.
 A directory under `/cvmfs` is a bypass.
-When both are listed, the first one that holds the soname decides, as it does for the loader.
+When both are listed, the first one that has the soname decides, as it does for the loader.
 The loop misses what `consumers` also reads: script interpreters, text files that name the path, module files, and dependencies an easyconfig declares.
 
 The same two reads in the hand-made `eb-local` fixture, with `/demo/1` and `demo` as the patterns and `app/1.0` as the tree:
@@ -805,14 +806,15 @@ The one binary of the prefix that names `demo/1` is `app`, and the directory it 
 
 ### Keep the base path out of new builds
 
-A build in a prefix that holds a forwarder prints one extra line:
+A build in a prefix with a forwarder prints one extra line:
 
 ```output
 eb-local: 1 forwarded module(s): EASYBUILD_RPATH_FILTER=/lib.*,/usr.*,/cvmfs/software\.eessi\.io/versions/2026\.06/software/linux/x86_64/amd/zen2/software/GSL/2\.8-GCC-15\.2\.0/.*
 ```
 
 The filter matters for a program that asks the library where it lives.
-`gsl-config --libs` prints `-L/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/software/GSL/2.8-GCC-15.2.0/lib`, the base path, because the forwarder shows the base tree's files unchanged.
+`gsl-config --libs` prints `-L/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/software/GSL/2.8-GCC-15.2.0/lib`, the base path.
+The forwarder shows the base tree's files unchanged.
 EasyBuild's wrapper keeps the first path to a directory and drops later ones, so such a consumer records `/cvmfs` and never follows a switch.
 Three builds of one program that takes its flags from `gsl-config`:
 
@@ -896,7 +898,7 @@ libdemo.so.1 in /stacks/new-limits/software/demo/1 changes the size of 1 data sy
 result: /stacks/new-limits/software/demo/1 cannot stand in for /stacks/old/software/demo/1 for 1 consumer: 2 libraries compared, 1 finding
 ```
 
-`demo-solver` holds a copy of `demo_limits`, 64 bytes long, sized when it was linked.
+`demo-solver` has its own copy of `demo_limits`, 64 bytes long, sized when it was linked.
 The new library has 128 bytes there, so a consumer built against the old size breaks.
 A second program imports one function and no data:
 
@@ -970,7 +972,7 @@ eb-local: done. To use the modules in a new shell or job:
   eval "$(eb-local env)"
 ```
 
-`demo-1.eb` stands for the easyconfig of the module you take over, with your fix in it.
+Replace `demo-1.eb` with the easyconfig of the module you take over, with your fix in it.
 The fixture has no such file: its stand-in for EasyBuild takes the name and writes every file of an install.
 For GSL the file is `GSL-2.8-GCC-15.2.0.eb` with a patch added to its `patches` list; the base keeps the unpatched file under `easybuild/` in its install directory.
 
@@ -1052,7 +1054,7 @@ LIVE (MODULE) leads to TARGET
 ```
 
 `WHAT` is `executable`, `working directory`, `root directory`, `open file` or `mapped file`.
-A stale process holds a file under an earlier target and none under the current one: it runs the old copy until it exits.
+A stale process has a file open under an earlier target and none under the current one: it runs the old copy until it exits.
 The last line is `F forwarder(s) checked on this node, S stale process(es)`, and the exit status is 1 while a stale process exists, as it was here, so a script can wait for the old copy to drain.
 The command reads one node, so run it on every node.
 It reads the processes your account may read, and counts the rest as `unreadable`: 78 on the machine of this run.
@@ -1091,7 +1093,7 @@ ls -l /proc/[0-9]*/exe /proc/[0-9]*/cwd 2>/dev/null | grep "$old"
 ```
 
 Each file named by `grep -l` belongs to a process that mapped a file of the old tree: here process 949796, the one `forward --users` listed as stale.
-The second command printed nothing, because no process has its executable or its working directory under that tree.
+The second command printed nothing: no process has its executable or its working directory under that tree.
 The limits of the command apply here too, and nothing tells you which trees the link led to before: you have to remember `$old`.
 After a give back, `$old` is the generation, `local/software/demo/.1.fix` here and `$T/software/GSL/.2.8-GCC-15.2.0.fix` for GSL.
 
@@ -1161,7 +1163,7 @@ ln -s "$new" "$F.next" && mv -T "$F.next" "$F"
 The link reaches the consumers built above it.
 Two more levels reach what names the base path, and neither edits a file of a consumer.
 
-| Level | What it changes | Reaches | Does not reach |
+| Level | What it changes | Reaches | Misses |
 |---|---|---|---|
 | Link | `software/NAME/VERSION` in your prefix is a link | consumers built in your prefix, whose run path names the local path | anything that names the base path |
 | Loader hook | an audit library in each process sends a load from the base directory to the forwarder | a tree that recorded the base path; a library that comes in through a base-built library; plugins | programs that open the base path themselves; setuid programs |
@@ -1348,7 +1350,7 @@ In a job, put `forward-exec` in front of each task:
 srun eb-local forward-exec -- app
 ```
 
-A namespace made around `srun` does not reach the tasks.
+A namespace made around `srun` misses the tasks.
 
 `--share` and `--no-share` decide who is in one namespace, and that matters for MPI.
 Processes in separate user namespaces may not open each other's files under `/proc/PID`, and the shared-memory transport of an MPI library does that between the ranks of a node.
@@ -1546,7 +1548,7 @@ tile log size 6 root 763e78d38d5bcd44c7a3a694004892a2b27a0bed0f53c487ff8a36c74aa
 every link names an earlier record of the same module and target
 ```
 
-The first line says that record 5 is in the signed head, the second that the tile log holds the same lines, and the third is the answer of `--links`.
+The first line says that record 5 is in the signed head, the second that the tile log has the same lines, and the third is the answer of `--links`.
 For a bad link the reference names one line, `link problem: record N FIELD ID PROBLEM`, and exit status 1.
 Run it before you trust a chain of `forward` and `unforward` records.
 
@@ -1568,7 +1570,7 @@ eb-local consumers demo/1 --json
 {"schema_version":1,"kind":"consumers","module":"demo/1","kind_filter":null,"consumers_counted_in":["/home/alice/fixture/prefix"],"providers":[{"root":"/home/alice/fixture/prefix/versions/2026.06/software/linux/x86_64/amd/zen4/software/demo/1","layer":"user","target":"x86_64/amd/zen4","active":true,"present":true,"mtime":1796970147,"identity":"path+module-file-mtime","forwarder":{"link":"/home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/demo/1","target":"/home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/demo/1","target_kind":"base"},"consumers":[{"module":"app/1.0","root":"/home/alice/fixture/prefix/versions/2026.06/software/linux/x86_64/amd/zen4/software/app/1.0","layer":"user","target":"x86_64/amd/zen4","group":"path","label":"bound by path","kinds":[{"kind":"rpath","count":1},{"kind":"needed","count":1}],"source":"cache","record_stale":false,"covered_by_hook":false}]},{"root":"/home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/demo/1","layer":"base","target":"x86_64/amd/zen4","active":false,"present":true,"mtime":1796970147,"identity":"path+module-file-mtime","forwarder":null,"consumers":[]}],"coverage":[{"link":"/home/alice/fixture/prefix/versions/2026.06/software/linux/x86_64/amd/zen4/software/demo/1","target":"x86_64/amd/zen4","through_forwarder":1,"bind_base_directly":0,"follow_name":0,"compiled_in":0,"covered_by_hook":0,"not_determined":"Consumers that load the library as a plugin of another program (Python extensions, MPI components) get the copy the host process loaded first; this scan does not determine them."}],"hook":null}
 ```
 
-Each provider has its `consumers`, each with a `group`, and `coverage` holds the counts of the coverage line.
+Each provider has its `consumers`, each with a `group`, and `coverage` has the counts of the coverage line.
 
 `eb-stack component-reach` and `eb-stack rebuild-set` read that file with `--bindings` and join it with what the easyconfigs declare.
 The example of the `eb-stack` how-to [Which modules carry a component](https://eb-stack.rgoswami.me/howto/component-reach.html) runs against a fixture in its repository, where a library `libfoo/2.1` has a forwarder and seven dependents:
@@ -1656,7 +1658,7 @@ eb-staged-rebuild: forwarded /home/alice/fixture/prefix/versions/2026.06/softwar
 ```
 
 Read the second line.
-The base of the fixture still holds the library that the take over replaced, so this give back removed the fix from every consumer.
+The base of the fixture still has the library that the take over replaced, so this give back removed the fix from every consumer.
 The tool compared the digests of the files under `lib` and `lib64` of the base tree with those it recorded at the take over, found them equal, warned, and went on.
 
 `--expect-lib-change` turns the warning into a refusal:
@@ -1671,7 +1673,7 @@ End condition recorded for demo/1: base 1.1 ships the fix
 eb-staged-rebuild: the libraries of /home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/demo/1 are the bytes recorded when /home/alice/fixture/prefix/versions/2026.06/software/linux/x86_64/amd/zen4/software/demo/1 was taken over (record fix); the base stack does not hold a new library yet; give back after the base stack publishes new library files, or leave out --expect-lib-change
 ```
 
-This is a run of the hand-made `eb-local` fixture after its take over, where the base still holds the library the take over replaced.
+The run in the next block is the hand-made `eb-local` fixture after its take over; its base still has the library the take over replaced.
 The refusal is the last line: it names the base tree and the take over record, `fix`.
 The exit status is 2, and the link still leads to the generation.
 Pass the flag on every give back that is meant to keep a fix.

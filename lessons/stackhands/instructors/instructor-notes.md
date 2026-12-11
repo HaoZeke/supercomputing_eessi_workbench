@@ -30,7 +30,7 @@ Teach Episodes 7 to 11 in a second session, or assign them as reading after the 
 ## Who to route where
 
 - **Researchers building and sharing custom packages** need Episodes 1, 2, 3, and 6 (`eb-local`, `eessi-arch-guard`, and `eb-local closure`).
-- **Site operators and RSEs managing shared trees** need Episodes 1 to 6, especially Episodes 4, 5, and 6 (`eb-stack`, `eb-pipeline`, `eb-staged-rebuild`, `eb-keep-logs`, `rfc9162`, and `eb-local closure`).
+- **Site operators and research software engineers who run shared trees** need Episodes 1 to 6, especially Episodes 4, 5, and 6 (`eb-stack`, `eb-pipeline`, `eb-staged-rebuild`, `eb-keep-logs`, `rfc9162`, and `eb-local closure`).
 - **Advisors who answer install requests** need Episode 8 after Episode 2.
   It is one service-desk request from the first `module avail` to the reply, with a failed job in the middle.
 - **People who package software that has no recipe** need Episode 7.
@@ -40,7 +40,8 @@ Teach Episodes 7 to 11 in a second session, or assign them as reading after the 
   It is for the people who own a shared tree; a researcher with one prefix needs its first three sections and no more.
 - **People on a workstation with no cluster** need Episode 10 and nothing before it.
   It has no Slurm in it, and it can open a class whose audience comes from conda.
-- Keep the balanced trade-off framing from Episode 1 front and center: emphasize when stock EasyBuild or EESSI alone is enough so learners treat `stackhands` as targeted engineering tools rather than mandatory bureaucracy.
+- Say in every episode when stock EasyBuild or EESSI alone is enough.
+  Each `stackhands` tool is for one problem, and learners can skip the rest.
 
 ## Teaching Episodes 7 to 11
 
@@ -50,7 +51,7 @@ Teach Episodes 7 to 11 in a second session, or assign them as reading after the 
   The two exercises need no build.
 - **Episode 8 (30 + 20 minutes).** The successful build takes 1 hour 15 minutes on a 128-core node, so this one is taught from its outputs too.
   Step 4b is the centre: show the failed log, give the room two minutes with the `grep` output, and let them find the job shape before you name it.
-  Steps 1 to 3 and 5 to 7 can be typed live against a prefix that already holds the module.
+  Steps 1 to 3 and 5 to 7 can be typed live against a prefix that already has the module.
 - **Episode 9 (30 + 15 minutes).** `eb-local doctor --cpu-target` takes 0.13 seconds on a login node and needs no job, so run it live for two or three targets and compare each answer with the rule in the episode.
   `audit-isa` on one OpenBLAS tree takes about 16 seconds and also runs live.
   Do not promise a masked build: on many clusters the compute nodes have neither QEMU nor a kernel that can fault `CPUID`, and the episode says so.

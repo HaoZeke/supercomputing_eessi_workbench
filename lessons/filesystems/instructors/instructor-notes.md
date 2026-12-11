@@ -12,7 +12,7 @@ title: "Instructor notes"
 | Permissions and quota | 10 | 20 |
 | Space for a job | 15 | 25 |
 
-Teaching is 70 minutes and exercises are 80 minutes. The first episode is a discussion, not a typing exercise. If the room is short on time, keep that discussion, the survival challenge, `chmod g-r`, and `iend=8 wdir=TMPDIR sbatch run.sh`. Skip scratch-node when the room is on the course cluster. Skip the optional thousand-file challenge whenever disk or time is tight.
+Teaching is 70 minutes and exercises are 80 minutes. The first episode is a discussion, with no typing. If the room is short on time, keep that discussion, the survival challenge, `chmod g-r`, and `iend=8 wdir=TMPDIR sbatch run.sh`. Skip scratch-node when the room is on the course cluster. Skip the optional thousand-file challenge whenever disk or time is tight.
 
 ## Source
 
@@ -24,11 +24,11 @@ Commit: `4709c85d9b7b38b1c943486bb1bf4b328fd48a6e`
 
 The hands-on notes are `course-module-snellius-fs/README.md` at that commit. `episodes/files/ex1/print-n.c` and `episodes/files/ex1/run.sh` are copied from `course-module-snellius-fs/ex1/`. `episodes/files/PROVENANCE.md` records the same branch and commit.
 
-The deck's table is the Snellius lifetime table: home 200 GiB, scratch-shared 14 days, scratch-local 6 days, scratch-node at job end, project and archive at project end. The worked `$TMPDIR` transcript (jobs `4401218` and `4401219` on `tcn386`) is from the README, not from a slide. The slide does not discuss metadata servers. That section is the reason the later file-count exercise is slow, taught here so the command is not the first time learners hear it.
+The deck's table is the Snellius lifetime table: home 200 GiB, scratch-shared 14 days, scratch-local 6 days, scratch-node at job end, project and archive at project end. The worked `$TMPDIR` transcript (jobs `4401218` and `4401219` on `tcn386`) comes from the README. The slide does not discuss metadata servers. That section is the reason the later file-count exercise is slow, taught here so the command is not the first time learners hear it.
 
 ## What to skip
 
-Do not run the full `sbatch run.sh` (10^6 through 10^9 values, default directory home) on a small cluster. The tab has `iend=8 wdir=TMPDIR sbatch run.sh`.
+On a small cluster, skip the full `sbatch run.sh` (10^6 through 10^9 values, default directory home). The tab has `iend=8 wdir=TMPDIR sbatch run.sh`.
 
 Do not ask the course cluster for `--constraint=scratch-node`. The tab says the constraint is absent and `$TMPDIR` is already on the node disk.
 
@@ -53,7 +53,7 @@ Do not generate 1000 files of 1 MB if `df -h` shows little free space. The optio
 - [ ] Home has room for a few small text files. It does not need room for the full `print-n` run.
 - [ ] From `episodes/files/ex1`, `module load 2025` and `module load GCC/14.2.0` succeed in a job shell. If `GCC/14.2.0` is absent, stop and check `module spider GCC`. Do not invent a version in the script during the room.
 - [ ] On Snellius, only if you will run the scratch-node challenge: a node with the `scratch-node` feature is available. Otherwise teach the script and skip the submit.
-- [ ] The optional file-set challenge is a choice you announce, not a default. Check free space first.
+- [ ] Announce the optional file-set challenge if you run it. Check free space first.
 
 ## What to collect
 
