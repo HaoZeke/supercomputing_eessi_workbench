@@ -299,7 +299,7 @@ zstd -dc gmx-plumed.tar.zst | tar -x --no-same-owner -C /project/othergroup/eb-o
 # then the prefix rewrite from the By hand block of Step 2: software, then module files
 ```
 
-By hand the trust gate is a habit: `tar -x` unpacks an archive nobody checked as readily as a signed one. `closure import` exits 2 unless `--expect`, a trusted signer or a ledger proof vouches for the archive. A second hand import also unpacks everything again, over modules that may be in use.
+By hand the trust check is a habit: `tar -x` unpacks an archive nobody checked as readily as a signed one. `closure import` exits 2 unless `--expect`, a trusted signer or a ledger proof vouches for the archive. A second hand import also unpacks everything again, over modules that may be in use.
 
 :::
 

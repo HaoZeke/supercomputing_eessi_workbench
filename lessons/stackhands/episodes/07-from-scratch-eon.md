@@ -354,7 +354,7 @@ shared_scratch = ["/path/of/shared/scratch"]
 allocation_hint = "salloc -p cpu -n 16 -t 02:00:00"
 ```
 
-`%u` is the user name and `%j` the job id, so the first two lines together name each job's own mount. `node_local_mount`, `node_local_fstype` and the partition in `allocation_hint` are the template's defaults; `--set` changes each. `eb-local site show slurm` with the same `--set` options prints the file and writes nothing.
+`%u` stands for your user name and `%j` for the job id, so the first two lines together name each job's own mount. `node_local_mount`, `node_local_fstype` and the partition in `allocation_hint` are the template's defaults; `--set` changes each. `eb-local site show slurm` with the same `--set` options prints the file and writes nothing.
 
 Two things to check on a file you wrote. `eb-local` reads it as a site file when it is a regular file that group and others cannot write, owned by root or by the owner of the `eb-local` program, so `chmod 644 site.toml`. And `eb-local site check site.toml` validates it, after which `eb-local config` shows each value with the file and line it came from.
 

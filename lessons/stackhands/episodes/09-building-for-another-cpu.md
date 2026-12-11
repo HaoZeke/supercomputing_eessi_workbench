@@ -180,7 +180,7 @@ The same `doctor` on the same node for three more targets, last line only:
 grep -m1 'model name' /proc/cpuinfo; uname -r                 # the host CPU and its kernel
 /cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh cpupath | cut -d: -f1   # what EESSI calls this host
 [ -r /dev/kvm ] && [ -w /dev/kvm ] && echo "kvm usable"       # the kvm route needs the device
-command -v qemu-system-x86_64 qemu-x86_64 qemu-aarch64        # and QEMU; the tcg route needs the user-mode emulator
+command -v qemu-system-x86_64 qemu-x86_64 qemu-aarch64        # and QEMU; the tcg route needs QEMU's user-mode emulator
 grep -m1 -o -w avx512f /proc/cpuinfo || echo "no avx512f"     # does this CPU have what the target has
 ```
 

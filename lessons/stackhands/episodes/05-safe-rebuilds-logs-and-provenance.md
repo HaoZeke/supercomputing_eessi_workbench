@@ -84,7 +84,7 @@ eb-staged-rebuild rollback --state-root /software/2026/.eb-staged-rebuild --late
 eb-staged-rebuild gc --state-root /software/2026/.eb-staged-rebuild --dry-run
 ```
 
-`rollback --latest` takes the newest complete run and puts the module file back as it was. `gc` prints one line for each replaced tree, in the form `ACTION: PATH (REASON)`, where the action is `remove`, `keep` or `manual`. Without `--dry-run` it removes the trees whose grace period is over: 144 hours, unless the run recorded another value with `--grace-hours`.
+`rollback --latest` takes the newest finished run and puts the module file back as it was. `gc` prints one line for each replaced tree, in the form `ACTION: PATH (REASON)`, where the action is `remove`, `keep` or `manual`. Without `--dry-run` it removes the trees whose grace period is over: 144 hours, unless the run recorded another value with `--grace-hours`.
 
 ::: spoiler
 

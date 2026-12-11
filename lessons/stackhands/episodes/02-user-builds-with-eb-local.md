@@ -353,7 +353,7 @@ If an archive embeds binaries whose original prefix is shorter than `--dest`, ru
 
 ### By hand
 
-Each of the five steps has a manual counterpart. [The closure episode](06-sharing-and-relocating-closures.md) gives the commands under each of its steps. In short:
+Each of the five steps has a manual counterpart. [The closure episode](06-sharing-and-relocating-closures.md) gives the commands under each of its steps:
 
 | `closure` step | By hand | What that leaves to you |
 | --- | --- | --- |
