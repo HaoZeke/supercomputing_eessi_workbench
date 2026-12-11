@@ -170,6 +170,24 @@ The same `doctor` on the same node for three more targets, last line only:
 | `x86_64/intel/sapphirerapids` | `kvm` route | not possible: Zen 4 has no AVX512-FP16 and no AMX |
 | `aarch64/neoverse_n1` | `tcg` route | possible, slowly, given the QEMU user-mode emulator ([below](#full-emulation-another-architecture)) |
 
+::: spoiler
+
+### By hand
+
+`doctor --cpu-target` asks five questions, and each has a command:
+
+```bash
+grep -m1 'model name' /proc/cpuinfo; uname -r                 # the host CPU and its kernel
+/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh cpupath | cut -d: -f1   # what EESSI calls this host
+[ -r /dev/kvm ] && [ -w /dev/kvm ] && echo "kvm usable"       # the kvm route needs the device
+command -v qemu-system-x86_64 qemu-x86_64 qemu-aarch64        # and QEMU; the tcg route needs the user-mode emulator
+grep -m1 -o -w avx512f /proc/cpuinfo || echo "no avx512f"     # does this CPU have what the target has
+```
+
+The `cpuid` route needs a kernel that can fault `CPUID`: Linux 4.12 on Intel, 6.17 on AMD. Compare `uname -r` with those. The last line is the rule from above for one flag, the one release 3.8.2 names when it refuses Zen 4 on a Zen 2 host. For another pair of CPUs you need the list of flags each target has. That list is the mask profile `doctor` reports on, and by hand it is the vendor's documentation.
+
+:::
+
 ## See what a build would do
 
 `--explain` takes `--cpu-target` like any other option and runs nothing:
@@ -191,6 +209,16 @@ export EB_LOCAL_CPU_TARGET=x86_64/amd/zen2
 These six lines sit in the middle of the script that [the eb-local episode](02-user-builds-with-eb-local.md) walked through; the rest is unchanged.
 
 Two variables carry the target: `EESSI_SOFTWARE_SUBDIR_OVERRIDE`, the label from the trap above, and `EB_LOCAL_CPU_TARGET`, which switches on the checks that make the label true.
+
+::: spoiler
+
+### By hand
+
+One of the two variables has a hand counterpart. `EESSI_SOFTWARE_SUBDIR_OVERRIDE` is EESSI's own. In the hand job script from [the eb-local episode](02-user-builds-with-eb-local.md), export it after the `unset` lines, which clear it, and before the EESSI module loads.
+
+`EB_LOCAL_CPU_TARGET` means nothing to EESSI or EasyBuild. It tells `eb-local` to run the build behind the mask and to make the checks of the next section. By hand those are the virtual machine and the four detector commands in the By hand block [further down](#check-the-result-the-instruction-audit), typed before `eb` starts. The build record, `easybuild/eb-local-build-mode.json`, is a file you would write yourself.
+
+:::
 
 ## What a masked build checks
 
