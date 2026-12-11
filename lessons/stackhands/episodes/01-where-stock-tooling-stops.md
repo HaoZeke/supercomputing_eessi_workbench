@@ -73,6 +73,33 @@ The Slurm-to-EESSI boundary failed: `sbatch` exported the login node's `EESSI_*`
 :::
 ::::
 
+:::: challenge
+## Which gaps are left?
+
+A site serves its stack from CernVM-FS. Every job script its users run starts with `module purge` and loads its own modules. Which rows of the table are covered by those two facts, and which can still cost the site a ticket?
+
+::: solution
+## Solution
+
+Two rows are covered. The live-rebuild row does not apply: on CernVM-FS a transaction already swaps a rebuilt package in atomically, and `eb-staged-rebuild` is for stacks on NFS, Lustre or GPFS. The heterogeneous-CPU row is covered for batch jobs, because each script loads modules on the node it runs on. One part of that row is left: an interactive `srun` from a login shell with modules loaded has no script to put `module purge` in.
+
+The other rows do not depend on either fact. They apply as soon as somebody installs on top of the stack (project builds, sharing them, a build for another CPU type, a failed build's logs), builds many packages under a scratch quota (sharding, a site runner), or is asked for a record of what was built from what (provenance).
+:::
+::::
+
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
+- [`eessi-arch-guard` command reference](https://stackhands.github.io/eessi-arch-guard/reference/cli.html)
+- [`eb-stack` command reference](https://eb-stack.rgoswami.me/reference/cli.html)
+- [`eb-pipeline` command reference](https://stackhands.github.io/eb-pipeline/reference/cli.html)
+- [`easybuild-workflow-template` reference](https://stackhands.github.io/easybuild-workflow-template/reference/index.html)
+- [`eb-staged-rebuild` command reference](https://stackhands.github.io/eb-staged-rebuild/reference/cli.html)
+- [`eb-keep-logs` command reference](https://stackhands.github.io/eb-keep-logs/reference/cli.html)
+- [`rfc9162-sidecar` reference](https://stackhands.github.io/rfc9162/reference/sidecar.html)
+- [`zig-common` reference](https://stackhands.github.io/zig-common/reference/index.html)
+
 ::: keypoints
 - Stock EasyBuild, EESSI, and Slurm each solve one layer; failures cluster at the handoffs between them.
 - `stackhands` provides nine independent, composable tools rather than one monolithic replacement.

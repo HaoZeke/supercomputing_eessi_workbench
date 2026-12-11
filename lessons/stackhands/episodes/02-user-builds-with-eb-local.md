@@ -60,6 +60,22 @@ storage.shared_scratch       /scratch-local   [site /etc/eb-local/site.toml:13]
 
 The bracket after each value names its source: a default, an option, or a line of the site file. The `storage` lines are the site saying once where Slurm mounts a job's own disk, so that no user has to know. (The listing is shortened; the full one has 38 lines.)
 
+::: spoiler
+
+### By hand
+
+A setting takes the last value among the built-in default, the site file, your own file, an `EB_LOCAL_*` variable and an option. Read them in that order:
+
+```bash
+cat /etc/eb-local/site.toml                                              # the site file the brackets name
+cat "${XDG_CONFIG_HOME:-$HOME/.config}/eb-local/config.toml" 2>/dev/null # your own file, if you have one
+env | grep '^EB_LOCAL_'                                                  # a variable overrides both files
+```
+
+`--project` on the command line overrides all three. Reading leaves two things to you. The defaults are in no file. A profile, chosen with `--profile`, `EB_LOCAL_PROFILE` or a `default_profile` line, changes settings from inside either file. When a script needs one resolved value, `eb-local config --get KEY` prints it.
+
+:::
+
 `eb-local doctor` reads the shell you are in and says what would get in the way of a build:
 
 ```bash
@@ -83,6 +99,31 @@ Nothing above stops a build.
 ```
 
 Read the two `warn` lines about the shell. A host `PKG_CONFIG_PATH` entry and a site-wide `LMOD_EXACT_MATCH=yes` are both things that make a hand-run `eb` behave differently from the documentation, and both are invisible until something fails. This is real output from a production login node, not a constructed example.
+
+::: spoiler
+
+### By hand
+
+Each line of the report is a check that takes one command:
+
+```bash
+# install variables left in the shell; a build clears these twelve
+env | grep -E '^(EESSI_(CVMFS|SITE|USER|PROJECT)_INSTALL|EESSI_SITE_SOFTWARE_PREFIX|EESSI_SOFTWARE_SUBDIR_OVERRIDE|EESSI_ACCELERATOR_TARGET_OVERRIDE|EESSI_OVERRIDE_GPU_CHECK|EASYBUILD_INSTALLPATH(_SOFTWARE|_MODULES)?|EASYBUILD_PREFIX)='
+# loader variables, which a build drops
+env | grep -E '^(LD_LIBRARY_PATH|LD_PRELOAD|LD_AUDIT)='
+# the project directory: an "s" in the group column is the setgid bit
+ls -ld /project/mygroup/eb-overlay
+# search-path entries from outside EESSI and the prefix
+echo "${PKG_CONFIG_PATH-}" | tr ':' '\n'
+# the site-wide Lmod setting that breaks a bare module load
+echo "LMOD_EXACT_MATCH=${LMOD_EXACT_MATCH-unset}"
+# inside a job or not
+echo "SLURM_JOB_ID=${SLURM_JOB_ID-unset}"
+```
+
+For the first two, a `grep` that prints nothing is the good answer. `doctor` reads more search paths than `PKG_CONFIG_PATH`: `PERL5LIB`, `PYTHONPATH`, `R_LIBS*`, `CMAKE_PREFIX_PATH` and the compiler-wrapper variables are on its list too. By hand you check what you remember to check. The report makes the same checks every time and exits 1 when a line says `FAIL`.
+
+:::
 
 ## What a build runs: `--explain`
 
@@ -128,6 +169,8 @@ unset EESSI_SITE_SOFTWARE_PREFIX
 unset EESSI_SOFTWARE_SUBDIR_OVERRIDE EESSI_ACCELERATOR_TARGET_OVERRIDE EESSI_OVERRIDE_GPU_CHECK
 unset EASYBUILD_INSTALLPATH EASYBUILD_INSTALLPATH_SOFTWARE EASYBUILD_INSTALLPATH_MODULES EASYBUILD_PREFIX
 ```
+
+These four lines are part of the script. `unset` prints nothing, there or typed in a shell.
 
 **What is set.** Exactly one install variable (`EESSI_PROJECT_INSTALL` here, `EESSI_USER_INSTALL` without `--project`), and the ten paths above. Build tree, temporary files and caches go to `W`, a private directory on the job's own disk. Sources and logs go under the prefix, so they survive the job.
 
@@ -306,6 +349,22 @@ eb-local --project /opt/team-eb closure verify --installed
 
 If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec --sig my-tool-closure.tar.zst.sig --allowed-signers ./allowed_signers my-tool-closure.tar.zst -- my-tool --version` (options go before the archive: everything after it is the command) (or export with `--include-sources` and rebuild with `--mode rebuild`). See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html) for the full hands-on workflow covering delta archives (`closure have`), trust gates, licence boundaries, and exit codes.
 
+::: spoiler
+
+### By hand
+
+Each of the five steps has a manual counterpart. [The closure episode](06-sharing-and-relocating-closures.md) gives the commands under each of its steps:
+
+| `closure` step | By hand | What that leaves to you |
+| --- | --- | --- |
+| `plan` | `module show` for what the module loads, `readelf -d` on each binary for run paths and needed libraries | sorting the dependencies into those under your prefix and those in EESSI |
+| `promote` | `cp -a` the software directory, then the module file, into the project tree | the old prefix in every script, `.pc` file and run path; group permissions; a second person copying at the same time |
+| `export` | `tar` piped to `zstd`, then `ssh-keygen -Y sign -n eb-local-closure-v1` | leaving out what EESSI has; build logs with a token in them |
+| `verify` | `sha256sum --check`, then `ssh-keygen -Y verify -n eb-local-closure-v1` | a digest for each file inside the archive |
+| `import` | `tar -x` into the new prefix, then the same rewriting as for `promote` | a new prefix longer than the one the binaries were built with; refusing an archive nobody checked |
+
+:::
+
 :::: challenge
 ## Separate a project build from personal experiments
 
@@ -318,6 +377,29 @@ Your lab shares `/project/chem-sim` across eight researchers who run jobs on bot
 2. Modifying `~/.bashrc` leaks modules into Slurm jobs before compute-node EESSI initialization. Calling `eval "$(eb-local --project /project/chem-sim/eb-overlay env)"` inside the batch script activates the exact overlay for the node executing the job.
 :::
 ::::
+
+:::: challenge
+## One install variable
+
+You run `eb-local --explain my-tool-1.2.3-foss-2026.1.eb --robot` twice: once with `--project /project/mygroup/eb-overlay` and once without. Which install variable does the printed script set each time? What happens to the other install variables, and which check after loading catches a wrong result?
+
+::: solution
+## Solution
+
+With `--project` the script sets `EESSI_PROJECT_INSTALL`. Without it the script sets `EESSI_USER_INSTALL`. It is exactly one of the two, and it is set before EESSI-extend loads, because EESSI-extend picks the install path as it loads.
+
+Before that, the script unsets every variable that could redirect the install: the four `EESSI_*_INSTALL` variables, `EESSI_SITE_SOFTWARE_PREFIX`, the three EESSI overrides and the four `EASYBUILD_INSTALLPATH*` and `EASYBUILD_PREFIX` variables.
+
+After EESSI-extend has loaded, the script refuses to build unless `EASYBUILD_INSTALLPATH` is inside `<prefix>/versions/`. A site hook or a leftover variable that moved the install path stops the build there.
+:::
+::::
+
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
+- [`eb-local` configuration files](https://stackhands.github.io/eb-local/reference/configuration.html) and [environment variables](https://stackhands.github.io/eb-local/reference/environment.html)
+- [`eb-local closure` archive and command reference](https://stackhands.github.io/eb-local/reference/closure.html)
 
 ::: keypoints
 - `eb-local` replaces ad-hoc `eb --prefix` directories with deterministic per-architecture overlays layered over EESSI.

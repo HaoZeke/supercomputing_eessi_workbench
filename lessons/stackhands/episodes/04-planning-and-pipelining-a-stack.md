@@ -103,6 +103,14 @@ What that leaves open is everything concurrent. Twelve jobs that start in the sa
 
 A global cap on array concurrency (`--array=0-11%2`) avoids the overrun without any of this. It also makes the ten light builds wait for the two heavy ones.
 
+`stack shard` has no stock equivalent: EasyBuild has no command that splits a build list. A person does it in three passes.
+
+1. For each line of the list, ask EasyBuild what it would build, with EESSI-extend loaded: `eb LINE.eb --robot --missing-modules`.
+2. Compare the answers. A module that two or more lines need is built first, in a job of its own; `stack shard` calls that set the prelude and writes it to `prelude.list`. Lines that need each other stay in one job, the needed one first.
+3. Write one list file for each remaining job, and give each a footprint.
+
+The third pass is where the hand version runs out. No stock tool records how many inodes a build tree reaches. Without measurements `stack shard` uses a table of its own: 350,000 for CP2K, 150,000 for LAMMPS, PyTorch, SeisSol, NVHPC and the Intel compilers, 60,000 for any other package, plus 1,000 for each line. By hand the number comes from `find BUILDDIR | wc -l` while a build of each heavy package runs.
+
 :::
 
 ## Step 2: Drive site builds declaratively with `eb-pipeline`
@@ -143,6 +151,28 @@ eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 
 `eb-pipeline` records structured run results (`plan.json`, `result.json`, and `summary.json`/`summary.html` per run), and the bundled `eb-junit --result result.json --out junit.xml` converts them to JUnit XML, so CI dashboards and site operators see exact pass/fail counts, elapsed timings, and failing easyconfig names immediately. When `[closure] enabled = true` and the section sets `ledger_log`, `ledger_key` and `ledger_head`, `closure publish` wraps `eb-local closure export`, appends an `action = "closure"` record to that `eb-stack` ledger, and writes a detached `<out>.ledger-proof.json` packet via `eb-stack ledger prove` (see [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html)).
 
+::: spoiler
+
+### By hand
+
+`eb-pipeline` has no stock equivalent. The stock answer is the script each site writes and maintains. `eb-pipeline run --dry-run` prints each command of the plan and starts nothing, and that printout is the hand version of a run. A run goes through nine phases in a fixed order: `preflight`, `licences`, `shard`, `sources`, `admission`, `build`, `checks`, `caches` and `logs`. The phases a person can type:
+
+| Phase or step | What a person types |
+| --- | --- |
+| `shard` | `eb-stack stack shard`, or the three passes under Step 1 |
+| `sources` | `eb LINE.eb --robot --stop=fetch` for each line, on a node with network access |
+| `admission` | the subtraction under Step 1, before each job starts |
+| `build` | one `eb LINE.eb --robot` for each line of a unit, in list order, inside a job; after a failed line, copy its logs as in [the log episode](05-safe-rebuilds-logs-and-provenance.md) and start the next |
+| `checks` | the site's own test command, once, after a build with no failure |
+| `closure publish` | `eb-local closure export --sign KEY`, then `eb-stack ledger append` for the record and `eb-stack ledger prove` for the proof packet |
+| `closure verify` | `eb-local closure verify` with `--allowed-signers` and `--ledger-pubkey` |
+
+Three steps have nothing a person can type in their place. `check` validates the site file, which by hand is reading it. `verify` recomputes a record of the inputs and checks its inclusion proof with `rfc9162-sidecar verify-proof`; without the attestation log there is nothing to check against. `eb-junit` writes XML from `result.json`, and a hand run has no `result.json`.
+
+What the hand version loses first is the single answer at the end. `run` exits 1 when a line or a phase failed, else 78 when something was refused, else 75 when a step is pending, else 0, and `result.json` holds the status and the log of every line. A hand run of 150 lines ends with 150 Slurm job states to read.
+
+:::
+
 ## Step 3: Reproducible single-recipe workflows with `easybuild-workflow-template`
 
 The template wraps one EasyBuild recipe with a content-addressed installation, a fresh-shell smoke test, and optional closure export. Its Snakemake DAG is the workflow, not EasyBuild's dependency graph. The locked Pixi environment supplies the coordinator; the Slurm profile itself does not submit jobs.
@@ -171,6 +201,32 @@ Your site has a 1,000,000-inode scratch quota per build account. Submitting 12 p
 `eb-stack stack shard --inode-quota` computes per-shard inode footprints and `max_concurrent_shards`, and `eb-stack stack admit` checks live quota plus active reservations before admitting each job (exiting `78` when headroom is insufficient). That paces heavy unpackers (LLVM, GCC, Boost) below the filesystem quota while still allowing lightweight pure-Python or small C libraries to run at full shard concurrency. Hard-capping the entire Slurm array to 2 wastes wall time across all lightweight packages in the stack.
 :::
 ::::
+
+:::: challenge
+## Do the admission arithmetic
+
+An account has a quota of 1,000,000 inodes and 700,000 are in use. The reservations directory is empty, and the margin is the default 100,000. Does `eb-stack stack admit --reservations res` admit a job with a footprint of 351,000? One with 20,000? What is the largest footprint it admits, and what does each call exit with?
+
+::: solution
+## Solution
+
+1,000,000 minus 700,000 leaves 300,000 available. A job is admitted when the available inodes cover its footprint plus the margin.
+
+- Footprint 351,000: 300,000 - 351,000 - 100,000 = -151,000. Refused, 151,000 inodes short, exit 78. Nothing is reserved.
+- Footprint 20,000: 300,000 - 20,000 - 100,000 = 180,000 of headroom. Admitted, exit 0, and a reservation file for the job is written.
+- The largest footprint that fits is 300,000 - 100,000 = 200,000.
+
+After the second call the reservation counts against the next job, so the largest footprint that fits drops to 180,000 while that reservation stands.
+:::
+::::
+
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-stack` command reference](https://eb-stack.rgoswami.me/reference/cli.html)
+- [`eb-pipeline` command reference](https://stackhands.github.io/eb-pipeline/reference/cli.html)
+- [`eb-junit` reference](https://stackhands.github.io/eb-pipeline/reference/junit.html)
+- [`easybuild-workflow-template` reference](https://stackhands.github.io/easybuild-workflow-template/reference/index.html)
 
 ::: keypoints
 - Separate dependency solving and inode budgeting (`eb-stack stack shard` + `stack admit`) from cluster execution (`eb-pipeline` or Snakemake).

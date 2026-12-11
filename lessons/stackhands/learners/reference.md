@@ -18,7 +18,7 @@ title: "Reference"
 
 ## Every command, and the episode it belongs to
 
-Each tool does more than one lesson can run. This table lists every command of every tool, read from the tools' source, with the episode that runs it. Where the lesson does not run a command, the episode named is the one whose problem it extends, and the tool's own reference has the details. "Runs" means the episode shows the command with its output.
+Each tool does more than one lesson can run. This table lists every command of every tool, read from the tools' source, with the episode that runs it. Where the lesson does not run a command, the episode named is the one whose problem it extends, and the tool's own reference has the details. "Runs" means the episode gives the full command as a step to type, most often with its output. A command an episode names in passing counts as "extends".
 
 ### `eb-local` ([reference](https://stackhands.github.io/eb-local/))
 
@@ -32,14 +32,14 @@ Each tool does more than one lesson can run. This table lists every command of e
 | `--project DIR`, `--profile NAME`, `--config FILE`, `--workstation` | Choose the install tree, a named profile, a site file, or local storage | runs (`--project`): [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [8](../episodes/08-user-request-gromacs-plumed.md) |
 | `eb-local eb [eb options]` | Load EESSI-extend and run `eb` itself, with the configured prefix and no Slurm job | extends [2](../episodes/02-user-builds-with-eb-local.md) |
 | `eb-local env` | Print the shell lines that load EESSI and your modules, for a job script | runs: [8](../episodes/08-user-request-gromacs-plumed.md) |
-| `eb-local dev [MODULE...]` | Print environment lines plus a build environment for compiling by hand against the stack | runs: [7](../episodes/07-from-scratch-eon.md), [10](../episodes/10-on-your-own-machine.md) |
+| `eb-local dev [MODULE...]` | Print environment lines plus a build environment for compiling by hand against the stack | runs: [10](../episodes/10-on-your-own-machine.md); extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-local leave` | Print the lines that undo `dev --replace` | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-local rpath-wrappers` | Write compiler wrappers that add run paths, and print the `PATH` lines | extends [7](../episodes/07-from-scratch-eon.md) |
-| `eb-local check` | Audit a binary or module for its loader, run paths and libraries | extends [6](../episodes/06-sharing-and-relocating-closures.md) |
+| `eb-local check` | Audit a binary or module for its loader, run paths and libraries | runs: [8](../episodes/08-user-request-gromacs-plumed.md), [10](../episodes/10-on-your-own-machine.md) |
 | `eb-local doctor [--cpu-target T]` | Report what would stop a build here | runs: [2](../episodes/02-user-builds-with-eb-local.md), [9](../episodes/09-building-for-another-cpu.md) |
 | `eb-local config --check / --env / --get KEY` | Print each setting and where it came from | runs: [2](../episodes/02-user-builds-with-eb-local.md) |
 | `eb-local profiles` | List the profiles the site file defines | extends [2](../episodes/02-user-builds-with-eb-local.md) |
-| `eb-local list [--missing]` | Show your modules per CPU target, and which targets lack one | extends [3](../episodes/03-guarding-heterogeneous-jobs.md) |
+| `eb-local list [--missing]` | Show your modules per CPU target, and which targets lack one | runs (`list`): [2](../episodes/02-user-builds-with-eb-local.md), [8](../episodes/08-user-request-gromacs-plumed.md) |
 | `eb-local submit` | One batch job per configured node type (deprecated; the lesson writes the job script instead) | extends [2](../episodes/02-user-builds-with-eb-local.md) |
 | `eb-local clean` | Remove old logs, sources and workspaces | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-local uninstall / restore` | Move an install to a trash directory and back | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
@@ -72,14 +72,14 @@ Each tool does more than one lesson can run. This table lists every command of e
 | `eb-stack recipe check` | Validate metadata, checksums, easyblock and dependencies of an easyconfig | runs: [7](../episodes/07-from-scratch-eon.md) |
 | `eb-stack recipe lint / format` | Style and review findings; wrap long lines | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-stack recipe easyblock / templates / hierarchy` | Print the easyblock, template constants or toolchain hierarchy a recipe resolves to | extends [7](../episodes/07-from-scratch-eon.md) |
-| `eb-stack stack order` | Order the builds for a set of roots, less what is installed | runs: [6](../episodes/06-sharing-and-relocating-closures.md), [7](../episodes/07-from-scratch-eon.md) |
+| `eb-stack stack order` | Order the builds for a set of roots, less what is installed | runs: [7](../episodes/07-from-scratch-eon.md); extends [6](../episodes/06-sharing-and-relocating-closures.md) |
 | `eb-stack stack shard` | Split a build list into shards under an inode cap | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack admit` | Admit or refuse one job under the scratch inode quota (exit 78 on refusal) | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack solve / sbom / easystack` | Solve a stack into a lock; write CycloneDX or an easystack from it | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack gap / buildenv / provided / shadow` | What a site layer lacks, duplicates or shadows relative to its base | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack capacity / footprints / oom` | Read scheduler capacity; record inode footprints; plan around memory limits | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack batch / sections / from-commit / generation / arch / files / cuda-cc / known-failures / bot-classify` | Checks and plans for pull requests to a software layer | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
-| `eb-stack ledger prove` | Export a standalone inclusion proof for one record | runs: [2](../episodes/02-user-builds-with-eb-local.md), [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack ledger prove` | Export a standalone inclusion proof for one record | extends [4](../episodes/04-planning-and-pipelining-a-stack.md), [6](../episodes/06-sharing-and-relocating-closures.md) |
 | `eb-stack ledger append / head / find / show / verify / tiles` | Write to and read the signed ledger | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-stack ledger backfill / anchor / verify-anchors / project / ingest-bot / move` | Ledger maintenance and imports | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-stack target list / doctor` | Resolve build targets from layered files and probe one | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
@@ -93,7 +93,7 @@ Each tool does more than one lesson can run. This table lists every command of e
 | Command | What it does | Episode |
 | --- | --- | --- |
 | `eb-pipeline check / plan / run / verify` | Validate the site file, compute the phases, execute them, and check the recorded inputs against the ledger | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
-| `eb-pipeline closure publish / verify` | Export, sign and record a closure; check one | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md), [6](../episodes/06-sharing-and-relocating-closures.md) |
+| `eb-pipeline closure publish / verify` | Export, sign and record a closure; check one | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md); extends [6](../episodes/06-sharing-and-relocating-closures.md) |
 | `eb-junit` | Companion program: JUnit XML from result files | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-pipeline init / schema / explain / targets` | Start a site file from a template and inspect how it resolves | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-pipeline status / metrics` | The last runs from `summary.json`; Prometheus text from a result | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
@@ -107,7 +107,8 @@ Each tool does more than one lesson can run. This table lists every command of e
 | `eb-staged-rebuild probe` | Report the sandbox, directory exchange and EasyBuild support of this machine and file system | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-staged-rebuild run` | Build into a new generation and swap it in for the live directory | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-staged-rebuild rollback` | Swap the previous generation back | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md), [7](../episodes/07-from-scratch-eon.md) |
-| `eb-staged-rebuild resume / gc` | Continue a crashed run; remove expired generations | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-staged-rebuild gc` | Remove the replaced trees whose grace period is over | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-staged-rebuild resume` | Continue a run after a failed build or a crash | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-staged-rebuild status / list / verify` | Print run journals; list installs and generations; check a built stage | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-staged-rebuild retire` | Move a module file out of the tree, with a reason and a ledger record | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-staged-rebuild resolve` | Name the install root a module file points at | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
@@ -131,7 +132,7 @@ Each tool does more than one lesson can run. This table lists every command of e
 | --- | --- | --- |
 | `rfc9162-sidecar init / sync / snapshot` | Create the log beside a directory, record its changes, sign a checkpoint | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `rfc9162-sidecar prove / verify-proof` | Export an inclusion proof for one path and check it offline | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
-| `rfc9162-sidecar verify` | Check the stored checkpoint, and one path's inclusion | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `rfc9162-sidecar verify` | Check the stored checkpoint, and one path's inclusion | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `rfc9162-sidecar history / tree / diff / blob` | Changes to one path; the tree at a size; changes between two sizes; a stored file's bytes | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `rfc9162-sidecar include` | Record another log's checkpoint in this one | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 

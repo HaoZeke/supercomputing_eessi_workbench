@@ -46,7 +46,7 @@ ok   installs go to /home/you/eessi: a user install, prefix from default
 ok   no other EESSI or EasyBuild install variable is set in this shell
 ok   `eb-local eb` sources /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
 ok   `eb-local eb` exports EESSI_USER_INSTALL=/home/you/eessi, the prefix selected by configuration
-info timezone target /usr/share/zoneinfo/Europe/Amsterdam
+info timezone target /usr/share/zoneinfo/Region/City
 info no runtime-injected host library directory was found
 ok   workstation build space /home/you/.cache/eb-local/work: 233617956864 free bytes; this file system does not count inodes
 info EESSI is not loaded in this shell; eval "$(eb-local env)" loads it with your modules
@@ -58,7 +58,23 @@ ok   rtrash is on PATH: clean and uninstall move files to the trash
 Nothing above stops a build.
 ```
 
-No site file, no Slurm, no module command installed on the machine: the report says where each of those comes from instead. If `/cvmfs/software.eessi.io` is not mounted, the fifth line is a `FAIL` that names the missing file, and [the EESSI installation page](https://www.eessi.io/docs/getting_access/native_installation/) has the two packages to install.
+No site file, no Slurm, no module command installed on the machine: the report says where each of those comes from instead. The home directory and the time zone are placeholders. If `/cvmfs/software.eessi.io` is not mounted, the fifth line is a `FAIL` that names the missing file, and [the EESSI installation page](https://www.eessi.io/docs/getting_access/native_installation/) has the two packages to install.
+
+::: spoiler
+
+### By hand
+
+```bash
+ls /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash   # EESSI is mounted; this is the file a build sources
+command -v sbatch || echo "no Slurm here"                     # so builds run in local storage
+env | grep -E '^(EESSI_|EASYBUILD_)'                          # nothing left over from another session
+type module 2>/dev/null || echo "no module command"           # then EESSI's own Lmod is used
+df -h "${XDG_CACHE_HOME:-$HOME/.cache}"                       # room for a build workspace
+```
+
+Five of the fourteen lines, and the five that decide whether anything works. The rest of the report says where each default comes from, which by hand is reading the `eb-local` reference.
+
+:::
 
 ## `conda activate`, without an environment to create
 
@@ -167,6 +183,20 @@ eb-local check: no problems
 
 The `gcc` here is a wrapper that records the library paths in the binary. `check` reads the result: the loader and the C library both come from EESSI, not from the laptop's operating system. That binary runs unchanged on any machine that mounts EESSI and has a CPU of this family or newer, whatever Linux distribution it runs, which is the property people usually reach for a container to get.
 
+::: spoiler
+
+### By hand
+
+```bash
+readelf -l ./hello | grep 'program interpreter'
+readelf -d ./hello | grep -E 'RPATH|RUNPATH|NEEDED'
+env -u LD_LIBRARY_PATH ldd ./hello
+```
+
+The interpreter, the run path and every library `ldd` resolves have to start with `/cvmfs/software.eessi.io`; the `linux-vdso` line comes from the kernel and has no path. A loader under `/lib64` is the laptop's own, and a binary with it depends on this distribution's C library. `check` makes the same three reads, ignores `LD_LIBRARY_PATH` as the `env -u` does, and names each problem on a line of its own.
+
+:::
+
 ## `conda install` for what EESSI lacks
 
 Software that EESSI does not have is built from an EasyBuild recipe into a directory you own. `--explain` prints what a build would run, without running it:
@@ -221,6 +251,25 @@ python -m venv --system-site-packages .venv
 Commit `eb-local.lock`, `.envrc` and a `requirements.txt` with the one PyPI package pinned. Do not commit `.venv`. `--system-site-packages` lets the virtual environment see NumPy, SciPy and mpi4py from the modules, so `pip` installs the one package and nothing else. `mpi4py` here is built against the Open MPI that the cluster uses, which is the reason to take it from a module and not from PyPI.
 :::
 ::::
+
+:::: challenge
+## The same two commands on a cluster node
+
+You log in to a cluster node with an AMD Zen 4 CPU, where EESSI detects `x86_64/amd/zen4`, and run the same `eval "$(eb-local env)"` and `module load SciPy-bundle/2026.05-gfbf-2026.1`. Which part of the `command -v python` path is different from the laptop's, and what does the `LD_LIBRARY_PATH` line print? You then run `eval "$(eb-local dev --locked)"` in a copy of the project whose `eb-local.lock` was written on the laptop. What happens?
+
+::: solution
+## Solution
+
+The CPU target in the path changes from `x86_64/intel/haswell` to `x86_64/amd/zen4`. The rest stays: the same repository, the same EESSI version, the same `Python/3.14.2-GCCcore-15.2.0`. EESSI looked at the CPU and chose the build made for its family. The last line still prints `LD_LIBRARY_PATH=unset`, because each binary records where its libraries are.
+
+The lock does not load. It records `"cpu_target":"x86_64/intel/haswell"`, and `--locked` checks that against the shell's target: the lines it prints say that the targets differ and load none of the lock's modules. The same names would mean other builds here. Run `eb-local dev --lock` with the same two modules on the Zen 4 node to write a lock for it.
+:::
+::::
+
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
 
 ::: keypoints
 - `eb-local` needs no cluster: with no Slurm it works in workstation mode, with nothing configured.

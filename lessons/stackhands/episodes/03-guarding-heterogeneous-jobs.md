@@ -42,7 +42,7 @@ module purge
 module load EESSI/2026.06
 ```
 
-and in a script that inherits a loaded environment, `module reload` re-runs the detection. If every job script on your cluster starts with `module purge`, and nobody runs `srun` from a login shell with modules loaded, you do not need this episode's tool. Say so to your users and stop here.
+`module purge` prints nothing, and the load prints at most one line that confirms the module. `echo $EESSI_SOFTWARE_SUBDIR` afterwards shows the target it chose. In a script that inherits a loaded environment, `module reload` re-runs the detection. If every job script on your cluster starts with `module purge`, and nobody runs `srun` from a login shell with modules loaded, you do not need this episode's tool. Say so to your users and stop here.
 
 Two cases remain. The first is an interactive `srun` from a login shell, where there is no script to put `module purge` in. The second is a site that layers its own module on top of EESSI, where a reload may not re-detect. Measure before you decide. This is one `srun` step, started from a `zen2` login shell with the site's stack module loaded, running on a `zen4` node:
 
@@ -135,6 +135,43 @@ fi
 
 Never write `eval "$(eessi-arch-guard --shell --strict)"`: `eval` returns the status of the evaluated text, so the guard's exit 78 is discarded and the workload continues, even under `set -e`.
 
+::: spoiler
+
+### By hand
+
+`--dry-run` prints `key: value` lines, or one line of JSON with `--json`, and changes nothing. The decision in it compares two values, and both are one command away:
+
+```bash
+echo "loaded:   ${EESSI_SOFTWARE_SUBDIR-none}"
+echo "detected: $(/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh cpupath | cut -d: -f1)"
+/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh accelpath   # the GPU target, where the node has one
+```
+
+`--check-submit --target T` reads `LOADEDMODULES` and looks for each module in the module tree of target `T`. With EESSI loaded, the same loop is:
+
+```bash
+target=x86_64/amd/zen4
+tree=$EESSI_PREFIX/software/$EESSI_OS_TYPE/$target/modules/all
+for m in ${LOADEDMODULES//:/ }; do
+    case $m in EESSI/*) continue ;; esac
+    [ -e "$tree/$m.lua" ] || echo "loaded module absent from $target: $m"
+done
+```
+
+The guard makes the comparison through `eb-stack stack arch`, so it needs `eb-stack` on `PATH`. It also counts modules installed with EESSI-extend, under `versions/$EESSI_VERSION/software/$EESSI_OS_TYPE/$target/modules/all` of `EESSI_USER_INSTALL` and `EESSI_PROJECT_INSTALL`. It exits 0 when every loaded module is there, 1 when one is missing and 2 on bad input, so a wrapper can stop before `sbatch`. The loop reads the EESSI tree alone and exits 0 either way.
+
+The `TaskProlog` wiring is site work, done once as root:
+
+```bash
+install -m 755 eessi-arch-guard-VERSION-x86_64-linux-musl /usr/local/sbin/eessi-arch-guard   # same path on every compute node
+# then one line in slurm.conf, and have slurmd on every node read the file again:
+#   TaskProlog=/usr/local/sbin/eessi-arch-guard
+```
+
+Slurm starts a task prolog with no arguments. The guard then runs with its defaults and is fail-open: after a failed reload it exits 0 and the task starts with the environment it was submitted with. The hand version is a script of your own at that path. Slurm applies each `export NAME=value` and `unset NAME` line the script prints and takes nothing else from it. The script therefore has to run the reload in a subshell and print the difference between the two environments.
+
+:::
+
 Inside a Slurm batch script targeting heterogeneous nodes (when the site has not already wired `TaskProlog=/usr/local/sbin/eessi-arch-guard`), evaluate `--shell --strict` inside each step before loading compute modules:
 
 ``` bash
@@ -184,6 +221,36 @@ You log into a `zen2` head node, run `module load EESSI/2026.06`, and submit a j
 - On a `zen2` compute node, the inherited target matches the hardware; the guard confirms it in about 2 ms including process start, prints nothing to evaluate, and Lmod is never started.
 :::
 ::::
+
+:::: challenge
+## Why `set -e` does not save you
+
+A job script starts with `set -e` and then runs `eval "$(eessi-arch-guard --shell --strict)"`. On the compute node the guard cannot load the target and exits 78. Why does the job go on, and what is the form that stops it?
+
+::: solution
+## Solution
+
+The command substitution keeps the guard's output and drops its status. `eval` then returns the status of the text it evaluated. With `--shell`, the guard's diagnostic goes to stderr, outside the text that `eval` gets. Whatever that text holds, `eval` reports how running it went, and the guard's 78 is gone by then. `set -e` sees 0 and the workload starts with the wrong stack.
+
+The form from this episode tests the guard's own status:
+
+```bash
+if delta="$(eessi-arch-guard --shell --strict)"; then
+  eval "$delta"
+else
+  exit "$?"
+fi
+```
+
+An assignment returns the status of its command substitution, so the `if` sees the 78 and the step ends with it. Slurm then records `ExitCode=78:0`.
+:::
+::::
+
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eessi-arch-guard` command reference](https://stackhands.github.io/eessi-arch-guard/reference/cli.html)
+- [`eessi-arch-guard --check-submit` inputs and statuses](https://stackhands.github.io/eessi-arch-guard/reference/check-submit.html)
 
 ::: keypoints
 - Slurm's default `--export=ALL` copies login-node `EESSI_*` variables onto compute nodes of different architectures.

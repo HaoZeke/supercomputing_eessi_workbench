@@ -66,13 +66,25 @@ user-namespace sandbox: usable
 RENAME_EXCHANGE: no on gpfs
   Invalid argument
 EasyBuild: eb was not found on PATH. Install EasyBuild and put eb on PATH, as https://docs.easybuild.io/installation/ describes, or pass --eb with its path
-filesystem: gpfs /gpfs/scratch1
+filesystem: gpfs /path/of/shared/scratch
 lock: local flock lock plus POSIX record lock; cross-node coherence unmeasured
 ```
 
-Read the fifth line before anything else in this section. This is a production GPFS file system, and it refused the directory exchange. The one-call atomic swap described above exists on ext4 and XFS; here it does not. On such a file system `run` publishes with three renames instead, and for the moment between two of them the install path is missing. A run killed in that moment leaves it missing until `eb-staged-rebuild resume` puts the names back from the journal. With `--require-exchange`, as in the command above, the run refuses before it builds anything.
+The path on the `filesystem` line is a placeholder; the rest is as printed. Read the fifth line before anything else in this section. This is a production GPFS file system, and it refused the directory exchange. The one-call atomic swap described above exists on ext4 and XFS; here it does not. On such a file system `run` publishes with three renames instead, and for the moment between two of them the install path is missing. A run killed in that moment leaves it missing until `eb-staged-rebuild resume` puts the names back from the journal. With `--require-exchange`, as in the command above, the run refuses before it builds anything.
 
 So on GPFS the tool does not give you an atomic swap. It gives you the rest: the build happens off the live path, the stage is verified before it is published, the window is three renames wide and not a whole build wide, a crash is recoverable from a journal, and the old tree is kept for rollback. Whether that is enough is a site decision, and `probe` is how you find out which case you are in before you promise anybody anything.
+
+After a run has published, two more commands finish the job. Both take the state root:
+
+```bash
+# put the previous installation back under the stable path
+eb-staged-rebuild rollback --state-root /software/2026/.eb-staged-rebuild --latest
+
+# list the replaced trees and what would happen to each; remove nothing
+eb-staged-rebuild gc --state-root /software/2026/.eb-staged-rebuild --dry-run
+```
+
+`rollback --latest` takes the newest finished run and puts the module file back as it was. `gc` prints one line for each replaced tree, in the form `ACTION: PATH (REASON)`, where the action is `remove`, `keep` or `manual`. Without `--dry-run` it removes the trees whose grace period is over: 144 hours, unless the run recorded another value with `--grace-hours`.
 
 ::: spoiler
 
@@ -108,6 +120,29 @@ PY
 Each step has a trap. Step 1 without a separate install path is the in-place rebuild you were trying to avoid. Step 2 is where hand rebuilds go wrong: a `sed` over binaries corrupts them, and a missed file leaves a path into a directory you are about to delete. Step 3 fails on file systems without `RENAME_EXCHANGE`, and the fallback of two `mv` calls has a moment with no directory at all. After a crash between steps you need to know which step you were in, which is what the tool's journal and `resume` are for. And the old tree must stay until the last job that opened it has ended, which is `gc` with a grace period.
 
 None of this is beyond a careful administrator. It is a procedure that has to be executed perfectly on the one day something is on fire.
+
+The check before the swap, the rollback and the cleanup by hand, with the variables from the block above:
+
+```bash
+# --verify, between steps 2 and 3. The tool makes four checks: elf, references, modules, access.
+new=$stage/software/GROMACS/2026.4-foss-2026.1
+find "$new" -type f -exec sh -c 'file -b "$1" | grep -q ELF && ldd "$1" 2>/dev/null | grep "not found"' _ {} \;
+grep -rIlE "$HOME/.local/easybuild/build|/tmp/eb-[a-z0-9_]{8}" "$new" --exclude-dir=easybuild
+module use "$stage/modules/all" && module load GROMACS/2026.4-foss-2026.1 && [ -d "$EBROOTGROMACS" ]
+#   after step 2 EBROOTGROMACS names the live path, so this shows that the module file loads and no more
+ls -ld "$new" "$live"      # same owner, group and mode
+
+# rollback: the exchange from step 3 once more, with the tree the tool kept
+old=/software/2026/software/GROMACS/.2026.4-foss-2026.1.RUN_ID
+#   the python3 call from step 3, given "$old" and "$live"; then copy the old module file back
+
+# gc: once the longest job that could have opened the old tree has ended
+rm -rf "$old"
+```
+
+The first two `find` and `grep` lines should print nothing. The tool looks for a build directory in four places and for an EasyBuild temporary directory in four more; the `grep` above covers one of each, so add the `--buildpath` and `--tmpdir` you built with. `run --verify` leaves a stage that fails unpublished and exits 2.
+
+The hand rollback depends on two things nobody wrote down: where the old tree went, and what the module file held before. The tool keeps the tree at `software/NAME/.VERSION.RUN_ID`, and it keeps the module file's earlier bytes. It also refuses a rollback when a later run has replaced the same installation, where the hand exchange would swap in the wrong tree without a message.
 
 :::
 
@@ -237,6 +272,28 @@ rfc9162-sidecar verify-proof \
 
 Because `prove` embeds the signed checkpoint note, exact entry bytes, hex inclusion path, and blob SHA-256 digest, `verify-proof` continues verifying offline even after later snapshots advance the log. The next episode ([Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html)) combines these same `zig-common` swap primitives and `eb-stack` RFC 9162 inclusion proofs to move verified user and project builds across prefixes and clusters.
 
+::: spoiler
+
+### By hand
+
+There is no stock equivalent of the proof. The nearest thing with ordinary tools is a signed list of digests:
+
+```bash
+cd /software/2026/provenance
+find . -type f ! -path './.sidecar/*' -print0 | sort -z | xargs -0 sha256sum > ~/stack-2026a.sha256
+ssh-keygen -Y sign -f ~/.ssh/id_ed25519 -n file ~/stack-2026a.sha256
+
+# auditor, for one module file:
+ssh-keygen -Y verify -f allowed_signers -I site@hpc.example.org -n file \
+    -s stack-2026a.sha256.sig < stack-2026a.sha256
+grep ' ./modules/GROMACS-2026.4.lua$' stack-2026a.sha256
+sha256sum modules/GROMACS-2026.4.lua       # compare with the line above by eye
+```
+
+That shows the file is in a list the site signed. It cannot show that the list was never rewritten: a new list with one line changed and a fresh signature verifies as well as the old one did. The log is append-only, and a later checkpoint can be checked against an earlier one, so a rewritten history fails. The hand version also sends the auditor every line of the list to check one file. A proof from `prove` carries one entry, the hashes on its path to the root, and the signed checkpoint.
+
+:::
+
 :::: challenge
 ## Trace an end-to-end production incident
 
@@ -250,6 +307,30 @@ A site operator needs to patch an OpenSSL vulnerability inside an active 2026 st
 3. `rfc9162` (`rfc9162-sidecar snapshot` + `prove`) signs the append-only Merkle checkpoint and produces a standalone JSON proof the auditor checks offline with `verify-proof`.
 :::
 ::::
+
+:::: challenge
+## The variable that was not exported
+
+A colleague's build script runs the same `eb hello-fail-1.0.eb --tmp-logdir "$TMPDIR/eb-logs"` and the same `eb-keep-logs failed` line as above, without the `export EASYBUILD_TMPDIR=$TMPDIR/eb-tmp` line. The build fails in `configure`. What does `eb-keep-logs failed` print, which file is missing from the log directory, and what does the missing file cost?
+
+::: solution
+## Solution
+
+It prints two lines. The first names the kept session log, `hello-fail-1.0.failed.ebout.log`. The second is `Failed command output not kept: EASYBUILD_TMPDIR is not set.`
+
+The file `hello-fail-1.0.failed.command-out.txt` is missing. EasyBuild writes a command's output below `EASYBUILD_TMPDIR`, and `eb-keep-logs` copies it from there and from nowhere else.
+
+That file was the 122-byte answer, the `configure: error: libfrobnicate 2.0 or newer is required` line. The saved standard output says that `configure` failed and does not say why. The fix is the one `export` line before `eb`.
+:::
+::::
+
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-staged-rebuild` command reference](https://stackhands.github.io/eb-staged-rebuild/reference/cli.html)
+- [`eb-staged-rebuild`: the checks before publication](https://stackhands.github.io/eb-staged-rebuild/reference/verify.html)
+- [`eb-keep-logs` command reference](https://stackhands.github.io/eb-keep-logs/reference/cli.html)
+- [`rfc9162-sidecar` reference](https://stackhands.github.io/rfc9162/reference/sidecar.html)
 
 ::: keypoints
 - `eb-staged-rebuild run` turns an in-place rebuild into a staged build, a verified stage and a short swap with `rollback`. Run `probe` first: the swap is one atomic call on ext4 and XFS, and three renames on the GPFS measured here.

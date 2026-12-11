@@ -38,7 +38,7 @@ export EESSI_SOFTWARE_SUBDIR_OVERRIDE=x86_64/amd/zen2
 module load EESSI/2026.06
 ```
 
-On a node with a Zen 4 CPU (AMD EPYC 9654), that gives:
+The `export` prints nothing, and the load prints at most a one-line confirmation. On a node with a Zen 4 CPU (AMD EPYC 9654), three checks show what changed:
 
 ```bash
 env | grep '^EESSI_SOFTWARE_SUBDIR='
@@ -98,7 +98,7 @@ eb-local doctor --cpu-target zen4
 ```
 
 ```output
-info host: x86_64, AMD EPYC 7F72 24-Core Processor, kernel 5.14.0-687.69.1.el9_8.x86_64
+info host: x86_64, AMD EPYC 7F72 24-Core Processor, kernel 5.14.0-...
 info EESSI detects this host as x86_64/amd/zen2
 info CPUID faulting is not available (AMD CPUs need Linux 6.17 or later); the cpuid route is out
 ok   /dev/kvm is usable: the kvm route can run a CPU model of this architecture
@@ -115,7 +115,7 @@ ok   --mask auto builds x86_64/amd/zen4 by the kvm route
 Nothing above stops a build.
 ```
 
-Read that against the rule above. The first three `info` lines are right: this is a Zen 2 machine, and its kernel is too old to fault `CPUID` on AMD. The last `ok` line is wrong. A Zen 2 CPU has no AVX-512, and a KVM guest runs on the host CPU, so no Zen 4 guest can start here. `eb-local` 3.8.0 chose the route from `/dev/kvm` alone. The build would have been refused later, by QEMU, after the job had queued and started.
+The kernel string on the first line is cut after its version number, here and in the next `doctor` output. Read the report against the rule above. The first three `info` lines are right: this is a Zen 2 machine, and its kernel is too old to fault `CPUID` on AMD. The last `ok` line is wrong. A Zen 2 CPU has no AVX-512, and a KVM guest runs on the host CPU, so no Zen 4 guest can start here. `eb-local` 3.8.0 chose the route from `/dev/kvm` alone. The build would have been refused later, by QEMU, after the job had queued and started.
 
 This lesson found that while it was being written, and `eb-local` 3.8.2 has the fix: the `kvm` route checks the target's instructions against the host, as the `cpuid` route already did. The same command with 3.8.2, last lines:
 
@@ -135,7 +135,7 @@ eb-local doctor --cpu-target zen2
 ```
 
 ```output
-info host: x86_64, AMD EPYC 9654 96-Core Processor, kernel 5.14.0-687.69.1.el9_8.x86_64
+info host: x86_64, AMD EPYC 9654 96-Core Processor, kernel 5.14.0-...
 info EESSI detects this host as x86_64/amd/zen4
 info CPUID faulting is not available (AMD CPUs need Linux 6.17 or later); the cpuid route is out
 ok   /dev/kvm is usable: the kvm route can run a CPU model of this architecture
@@ -170,6 +170,24 @@ The same `doctor` on the same node for three more targets, last line only:
 | `x86_64/intel/sapphirerapids` | `kvm` route | not possible: Zen 4 has no AVX512-FP16 and no AMX |
 | `aarch64/neoverse_n1` | `tcg` route | possible, slowly, given the QEMU user-mode emulator ([below](#full-emulation-another-architecture)) |
 
+::: spoiler
+
+### By hand
+
+`doctor --cpu-target` asks five questions, and each has a command:
+
+```bash
+grep -m1 'model name' /proc/cpuinfo; uname -r                 # the host CPU and its kernel
+/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh cpupath | cut -d: -f1   # what EESSI calls this host
+[ -r /dev/kvm ] && [ -w /dev/kvm ] && echo "kvm usable"       # the kvm route needs the device
+command -v qemu-system-x86_64 qemu-x86_64 qemu-aarch64        # and QEMU; the tcg route needs QEMU's user-mode emulator
+grep -m1 -o -w avx512f /proc/cpuinfo || echo "no avx512f"     # does this CPU have what the target has
+```
+
+The `cpuid` route needs a kernel that can fault `CPUID`: Linux 4.12 on Intel, 6.17 on AMD. Compare `uname -r` with those. The last line is the rule from above for one flag, the one release 3.8.2 names when it refuses Zen 4 on a Zen 2 host. For another pair of CPUs you need the list of flags each target has. That list is the mask profile `doctor` reports on, and by hand it is the vendor's documentation.
+
+:::
+
 ## See what a build would do
 
 `--explain` takes `--cpu-target` like any other option and runs nothing:
@@ -191,6 +209,16 @@ export EB_LOCAL_CPU_TARGET=x86_64/amd/zen2
 These six lines sit in the middle of the script that [the eb-local episode](02-user-builds-with-eb-local.md) walked through; the rest is unchanged.
 
 Two variables carry the target: `EESSI_SOFTWARE_SUBDIR_OVERRIDE`, the label from the trap above, and `EB_LOCAL_CPU_TARGET`, which switches on the checks that make the label true.
+
+::: spoiler
+
+### By hand
+
+One of the two variables has a hand counterpart. `EESSI_SOFTWARE_SUBDIR_OVERRIDE` is EESSI's own. In the hand job script from [the eb-local episode](02-user-builds-with-eb-local.md), export it after the `unset` lines, which clear it, and before the EESSI module loads.
+
+`EB_LOCAL_CPU_TARGET` means nothing to EESSI or EasyBuild. It tells `eb-local` to run the build behind the mask and to make the checks of the next section. By hand those are the virtual machine and the four detector commands in the By hand block [further down](#check-the-result-the-instruction-audit), typed before `eb` starts. The build record, `easybuild/eb-local-build-mode.json`, is a file you would write yourself.
+
+:::
 
 ## What a masked build checks
 
@@ -430,6 +458,11 @@ eb-local audit-isa "$EBROOTNAME" --target TARGET_OF_THE_FAILING_PARTITION
 It names the file, the instruction and the CPU feature. If the tree has `easybuild/eb-local-build-mode.json`, read it: `route` and `host_cpu` say where it was built. If there is no such file and the audit shows instructions beyond the target, the likely history is the trap from the top of this episode: the override was set and the build ran on a newer CPU.
 :::
 ::::
+
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
 
 ::: keypoints
 - `EESSI_SOFTWARE_SUBDIR_OVERRIDE` changes where a build is filed, not what the compiler targets.

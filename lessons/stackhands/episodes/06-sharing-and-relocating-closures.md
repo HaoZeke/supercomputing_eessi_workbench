@@ -78,6 +78,26 @@ closure plan for /project/mygroup/eb-overlay
 
 One module goes into the archive (`+`). The six it depends on stay in EESSI (`~`): the receiver has them already, at the same path, which is why the archive is 127 MB of GROMACS and not a toolchain. `bin_refs=yes` says 15 ELF files embed the install prefix; that decides how an import to a different path can proceed.
 
+::: spoiler
+
+### By hand
+
+`plan` reads three graphs, and each has a stock reader:
+
+```bash
+m=GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+module load "$m"
+module show "$m" 2>&1 | grep -E 'depends_on|load\('              # what the module file loads
+grep -A12 '^dependencies' "$EBROOTGROMACS"/easybuild/*.eb         # what the recipe declared
+find "$EBROOTGROMACS" -type f -exec sh -c \
+    'readelf -d "$1" 2>/dev/null | grep -E "RUNPATH|RPATH|NEEDED"' _ {} \; | sort | uniq -c
+grep -rIl /project/mygroup/eb-overlay "$EBROOTGROMACS" | wc -l    # text files that embed the prefix
+```
+
+Then sort what they print. A dependency whose path starts with `/cvmfs/software.eessi.io` stays behind. One under your prefix goes into the archive, and its own dependencies need the same four commands. The `+` and `~` lines above are that sorting, done for every module at once.
+
+:::
+
 ## Step 2: Promote into a shared project tree on the same cluster
 
 When you have tested a build in your personal prefix (`~/eessi`) and want your group to load it from `/project/mygroup/eb-overlay`, run `closure promote`:
@@ -99,6 +119,33 @@ eb-local closure promote my-tool/1.2.3-foss-2026.1 \
 - Stages onto the destination filesystem, rewrites prefixes using `zig-common`'s ELF-aware relocator (inspecting `.dynamic` and `SHT_DYNSYM` offsets and dropping stale `__pycache__` bytecode), and checks every relocated ELF binary with `elfcheck`.
 - Commits software directories before modulefiles with group-readable/writable permissions (using atomic `renameat2(RENAME_EXCHANGE)` when replacing an existing module with `--force`).
 - Invalidates stale Lmod spider caches and writes a receipt under `/project/mygroup/eb-overlay/.eb-local/closures/<closure_id>.json`.
+
+::: spoiler
+
+### By hand
+
+```bash
+t=versions/2026.06/software/linux/x86_64/amd/zen2
+src=$HOME/eessi/$t
+dst=/project/mygroup/eb-overlay/$t
+umask 002
+mkdir -p "$dst/software/my-tool" "$dst/modules/all/my-tool"
+
+# software first
+cp -a "$src/software/my-tool/1.2.3-foss-2026.1" "$dst/software/my-tool/"
+grep -rIl "$HOME/eessi" "$dst/software/my-tool/1.2.3-foss-2026.1" \
+    | xargs -r sed -i "s#$HOME/eessi#/project/mygroup/eb-overlay#g"
+find "$dst/software/my-tool/1.2.3-foss-2026.1" -name __pycache__ -prune -exec rm -rf {} +
+#   and for every ELF file: patchelf --set-rpath with the new prefix, where the new string fits
+
+# module file last
+sed "s#$HOME/eessi#/project/mygroup/eb-overlay#g" "$src/modules/all/my-tool/1.2.3-foss-2026.1.lua" \
+    > "$dst/modules/all/my-tool/1.2.3-foss-2026.1.lua"
+```
+
+That is the copy, the rewrite and the ordering from the list above, without the checks around them. No lock stops a colleague who promotes at the same moment. Nothing checks afterwards that each relocated binary finds its libraries. With `--force` on an existing module, the hand copy overwrites files under running jobs where the tool exchanges two directories. And Lmod's spider cache still describes the tree as it was, so `module spider` does not show the new module until the cache is rebuilt.
+
+:::
 
 ## Step 3: Export, sign, and transfer across clusters
 
@@ -151,11 +198,13 @@ Packing and checking by hand is four commands, and they are fine as far as they 
 cd /project/mygroup/eb-overlay
 tar --sort=name --mtime=@0 --owner=0 --group=0 -cf - versions | zstd -19 -o ~/gmx-plumed.tar.zst
 sha256sum ~/gmx-plumed.tar.zst > ~/gmx-plumed.tar.zst.sha256
-ssh-keygen -Y sign -f ~/.ssh/id_ed25519 -n file ~/gmx-plumed.tar.zst
+ssh-keygen -Y sign -f ~/.ssh/id_ed25519 -n eb-local-closure-v1 ~/gmx-plumed.tar.zst
 # receiver:
-ssh-keygen -Y verify -f allowed_signers -I alice@example.org -n file \
+ssh-keygen -Y verify -f allowed_signers -I alice@example.org -n eb-local-closure-v1 \
     -s gmx-plumed.tar.zst.sig < gmx-plumed.tar.zst
 ```
+
+`-n` is the signature namespace, and it has to be the same on both sides. `eb-local-closure-v1` is the one `closure export --sign` writes and `closure verify` checks, over the bytes of the archive file. With it, the `ssh-keygen -Y verify` line above also checks a `.sig` that `eb-local` wrote. A signature made with another namespace, such as `-n file`, fails `closure verify`.
 
 The archive is then authentic and intact. It is still an archive of paths that only exist on your cluster. The receiver has to rewrite the prefix in every modulefile, script, `.pc` file and `.pyc` cache, run `patchelf --set-rpath` on every ELF file with a path that fits the slot, and check that every library each binary needs resolves at the new place. They also get your whole prefix, including modules they already have and any build log with a token in it. `closure export` and `closure import` are that list, with the refusal when a path does not fit.
 
@@ -177,6 +226,20 @@ eb-local closure export my-tool/1.2.3-foss-2026.1 \
 ```
 
 During import, `eb-local` checks every omitted prerequisite in `delta_required` against the destination prefix and refuses with exit code `2` before modifying anything if a prerequisite is missing or mismatched.
+
+::: spoiler
+
+### By hand
+
+```bash
+# destination: the modules that are there
+ls -d /projects/dest/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/modules/all/*/* > dest-modules.txt
+# source: read the list, and tar the software directories and module files it does not name
+```
+
+A name in that list says a module of that name exists on the other side. It does not say the build is the same one. `closure have` records a SHA-256 digest of each module's tree, and `export --have` leaves a module out when the digest matches. To get as far by hand, both sides agree on one recipe, such as `find DIR -type f -exec sha256sum {} + | sort -k2 | sha256sum`, and compare the results for each module.
+
+:::
 
 ## Step 4: Verify and import with a mandatory trust gate
 
@@ -221,6 +284,25 @@ The exit status is 2. The message carries the full `closure_id`, so the sender c
 
 Importing the same `closure_id` a second time is idempotent and skips already-installed modules cleanly.
 
+::: spoiler
+
+### By hand
+
+With the archive, checksum file and signature from the By hand block of Step 3:
+
+```bash
+sha256sum --check gmx-plumed.tar.zst.sha256
+ssh-keygen -Y verify -f allowed_signers -I alice@example.org -n eb-local-closure-v1 \
+    -s gmx-plumed.tar.zst.sig < gmx-plumed.tar.zst
+mkdir -p /project/othergroup/eb-overlay
+zstd -dc gmx-plumed.tar.zst | tar -x --no-same-owner -C /project/othergroup/eb-overlay
+# then the prefix rewrite from the By hand block of Step 2: software, then module files
+```
+
+By hand the trust check is a habit: `tar -x` unpacks an archive nobody checked as readily as a signed one. `closure import` exits 2 unless `--expect`, a trusted signer or a ledger proof vouches for the archive. A second hand import also unpacks everything again, over modules that may be in use.
+
+:::
+
 For automated CI publication, `eb-pipeline closure publish --site site.toml --out ...` wraps `eb-local closure export` and, when `[closure]` sets `ledger_log`/`ledger_key`/`ledger_head`, records an `action = "closure"` leaf in the site's `eb-stack` RFC 9162 ledger and writes the detached `.ledger-proof.json` packet for `eb-pipeline closure verify` or `eb-local closure verify`.
 
 ## Longer destination prefixes and licence boundaries
@@ -237,6 +319,24 @@ eb-local closure exec \
 ```
 
 Options for `closure exec` must come before `ARCHIVE`; everything after the archive is the command.
+
+::: spoiler
+
+### By hand
+
+`closure exec` unpacks the archive into a temporary directory and runs the command in a user and mount namespace of its own, with that directory mounted read-only at the original prefix. With the hand-made archive from Step 3, which holds `versions/`:
+
+```bash
+d=$(mktemp -d)
+zstd -dc my-tool.tar.zst | tar -x -C "$d"
+bin=/home/u1/eessi/versions/2026.06/software/linux/x86_64/amd/zen2/software/my-tool/1.2.3-foss-2026.1/bin
+unshare --user --map-root-user --mount sh -c \
+    'mount --bind "$1" /home/u1/eessi && shift && exec "$@"' _ "$d" "$bin/my-tool" --version
+```
+
+This needs a kernel and a site that let an unprivileged user create a user namespace, and it needs the directory `/home/u1/eessi` to exist on the receiving machine as a mount point. Where it does not exist, the mount point has to be made inside a new root assembled from bind mounts, which is a script of its own. The command is named by its full path because no module was loaded. Inside the namespace your user id reads as 0, and files of your other groups read as owned by nobody.
+
+:::
 
 2. **Rebuild into the longer prefix from bundled sources:** export with `--include-sources` and import with `eb-local closure import my-tool-1.2.3.tar.zst --mode rebuild ...`.
 
@@ -287,6 +387,14 @@ Two supported options:
 2. Re-export with `--include-sources` on the source machine and rebuild into the longer path with `eb-local closure import --mode rebuild`.
 :::
 ::::
+
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-local closure` archive and command reference](https://stackhands.github.io/eb-local/reference/closure.html)
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
+- [`eb-pipeline` command reference](https://stackhands.github.io/eb-pipeline/reference/cli.html)
+- [`eb-stack` command reference](https://eb-stack.rgoswami.me/reference/cli.html)
 
 ::: keypoints
 - Plain `tar` or `rsync` breaks ELF `DT_RUNPATH` entries, risks `.dynstr` corruption and stale `.pyc` bytecode, and exposes half-copied modules.

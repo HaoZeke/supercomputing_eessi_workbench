@@ -218,6 +218,7 @@ eb-stack recipe check \
 ```
 
 ```output
+...
     "runtime:quill-11.1.0 (foss-2026.1)",
     "build:CMake-4.2.1 (GCCcore-15.2.0)",
     "build:Rust-1.94.1 (GCCcore-15.2.0)",
@@ -278,6 +279,16 @@ eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --missing-modules
 
 This prints the missing modules. It does not write an easystack, it does not give you a digest to compare between two runs, and it needs the EasyBuild environment loaded, so it cannot run in CI on a machine without EESSI.
 
+`eb-stack recipe check` refuses a recipe that is not valid Python, and fails on invalid metadata, checksum structure or robot dependencies. In the same loaded environment, the stock commands for those three are:
+
+```bash
+python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' eOn-3.7.1-foss-2026.1.eb
+eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --dry-run
+eb --check-contrib eOn-3.7.1-foss-2026.1.eb
+```
+
+The first prints nothing for valid Python. The second fails when a dependency has no recipe, where `recipe check` lists each dependency with its role. The third is the style and checksum check that EasyBuild's maintainers run on a contribution.
+
 :::
 
 ## Step 3: build in an owned prefix
@@ -324,12 +335,39 @@ eb-local site install slurm \
 export EB_LOCAL_CONFIG=$PWD/site.toml
 ```
 
+`site install` prints one line that names the file it wrote, and the `export` prints nothing.
+
+::: spoiler
+
+### By hand
+
+The site file is a short TOML file, and `site install` fills in a template. Written by hand it is:
+
+```toml
+[storage]
+node_local_root = "/path/where/slurm/mounts/local/disks"
+node_local_mount = "%u.%j"
+node_local_fstype = "xfs"
+shared_scratch = ["/path/of/shared/scratch"]
+
+[build]
+allocation_hint = "salloc -p cpu -n 16 -t 02:00:00"
+```
+
+`%u` stands for your user name and `%j` for the job id, so the first two lines together name each job's own mount. `node_local_mount`, `node_local_fstype` and the partition in `allocation_hint` are the template's defaults; `--set` changes each. `eb-local site show slurm` with the same `--set` options prints the file and writes nothing.
+
+Two things to check on a file you wrote. `eb-local` reads it as a site file when it is a regular file that group and others cannot write, owned by root or by the owner of the `eb-local` program, so `chmod 644 site.toml`. And `eb-local site check site.toml` validates it, after which `eb-local config` shows each value with the file and line it came from.
+
+:::
+
 Then submit the coordinator. It is a one-core batch job that runs Snakemake; Snakemake submits the build as a second job on the partition named in `config.local.yaml`, waits for it, and submits the check as a third:
 
 ```bash
 WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
 ```
+
+`sbatch` prints one `Submitted batch job` line with the job number and returns at once. Nothing else appears in the terminal; the jobs do the work.
 
 Nothing long-lived runs on the login node, and nothing compiles there. Put the checkout on project or scratch storage, not in a home directory with a file-count quota: the workflow state, the Pixi environment and the install prefix all live under it.
 
@@ -483,6 +521,8 @@ WORKFLOW_CONFIG="config.local.yaml examples/eon/metatomic.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
 ```
 
+As before, `sbatch` prints the one `Submitted batch job` line and nothing else.
+
 The workflow hashes the recipe, every dependency recipe under `robot_paths`, the target and the tool version into the name of the install prefix. The two variants therefore land in two prefixes and never overwrite each other. Editing one line of one dependency recipe gives a third.
 
 ::: spoiler
@@ -589,6 +629,8 @@ The node can reach the network, so the failure is the certificate path. EESSI's 
 export SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt
 export CARGO_HTTP_CAINFO=$SSL_CERT_FILE
 ```
+
+The two `export` lines print nothing. They take effect in the next build the script starts.
 
 The prefix did not change, so this run rebuilt only eOn: the four dependencies were already installed in it.
 
@@ -772,7 +814,7 @@ WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=01:00:00 coordinator.sbatch ledger
 ```
 
-The step appends one entry for the archive to the log at `ledger.log` and writes the proof `eon.tar.zst.ledger-proof.json` beside the archive; its own output goes to `ledger.log` in the run directory. Send the proof and `ledger.pub` with the archive.
+`sbatch` again prints its one `Submitted batch job` line. The step appends one entry for the archive to the log at `ledger.log` and writes the proof `eon.tar.zst.ledger-proof.json` beside the archive; its own output goes to `ledger.log` in the run directory. Send the proof and `ledger.pub` with the archive.
 
 The receiver checks the archive against the proof and the public key before importing it:
 
@@ -810,6 +852,8 @@ publish:
 WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
     sbatch --partition=YOUR_SERVICE_PARTITION --time=04:00:00 coordinator.sbatch publish
 ```
+
+Here too the terminal shows the one `Submitted batch job` line and nothing more.
 
 The first time, the module is not in the project tree yet, and the rule copies the verified build there with `eb-local closure promote`. Nothing is rebuilt.
 
@@ -872,6 +916,57 @@ Everything above is one package and its dependencies. A site keeps hundreds. `eb
 | Publish | `eb-local closure promote`, `eb-staged-rebuild` | journal under the tree's state root |
 
 Every line in the right-hand column is a file someone can read in a review. That is the difference from the manual route, which in each step produces the same software and leaves the reasons in somebody's shell history.
+
+:::: challenge
+## Which digests change?
+
+After the first failed build you add `sanity_check_paths` to the quill recipe through its package config and run `eb-stack stack order` again with `--hashes-out eon.hashes`. Which of the five lines in `eon.hashes` have a new digest? How many packages does the workflow then build, and why are the two numbers different?
+
+::: solution
+## Solution
+
+Two digests change: quill's and eOn's. A digest covers the recipe and the digests of everything it depends on. The quill recipe changed, and eOn lists `('quill', '11.1.0')` among its dependencies. inih, Highway and CapnProto are `GCCcore` builds, which cannot depend on a `foss` build such as quill, so their lines stay as they were.
+
+The workflow builds all five again. It names the install prefix by a hash over the recipe, every dependency recipe under `robot_paths`, the target and the tool version. One edited dependency recipe gives a new prefix, and a new prefix is empty. The failed prefix stays where it was, with its logs.
+
+The digests say what has to be rebuilt in a tree that is kept. The prefix identity says which tree a build belongs to.
+:::
+::::
+
+:::: challenge
+## Which file gets the fix?
+
+The first build stops with `Sanity check failed: no (non-empty) directory found at 'bin'` for quill. A colleague opens the generated `quill-11.1.0-foss-2026.1.eb` under `bundles/eon-core/easyconfigs/` and starts to type `sanity_check_paths` into it. Which file do you edit instead, where does the content of the fix come from, and what do you run next?
+
+::: solution
+## Solution
+
+Edit `examples/eon/packages/quill.toml`, and make sure the catalog has an entry that applies it:
+
+```toml
+[build.easyconfig_parameters.sanity_check_paths]
+files = ["include/quill/Frontend.h", "include/quill/Backend.h"]
+dirs = ["include/quill"]
+```
+
+The easyconfig under `bundles/` is generated output, and the next plan writes it again. A fix there is lost at the next run and leaves no record of why the check has that value. The package config is the file a person writes and keeps.
+
+The content comes from the conda-forge recipe, whose test already runs `test -f ${PREFIX}/include/quill/Frontend.h`: quill is a header-only library, so there is no `bin/` to find.
+
+Then run `plan.sh` again. The regenerated recipe carries the check, and the next coordinator job builds into a new prefix.
+:::
+::::
+
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-stack` command reference](https://eb-stack.rgoswami.me/reference/cli.html)
+- [`eb-stack` package bundles](https://eb-stack.rgoswami.me/reference/package-bundles.html)
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
+- [`easybuild-workflow-template` reference](https://stackhands.github.io/easybuild-workflow-template/reference/index.html)
+- [`eb-keep-logs` command reference](https://stackhands.github.io/eb-keep-logs/reference/cli.html)
+- [`eessi-arch-guard` command reference](https://stackhands.github.io/eessi-arch-guard/reference/cli.html)
+- [`eb-staged-rebuild` command reference](https://stackhands.github.io/eb-staged-rebuild/reference/cli.html)
 
 ::: keypoints
 - A foreign recipe is ported from facts it records; the decisions it cannot carry go in a package config that a person writes and keeps.
