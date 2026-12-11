@@ -5,7 +5,7 @@ exercises: 15
 ---
 
 ::: questions
-- The jobs run on one CPU type and the only free node is another. Can you still build for them?
+- The jobs run on one CPU type and the one free node is another. Can you still build for them?
 - Why is setting `EESSI_SOFTWARE_SUBDIR_OVERRIDE` not enough?
 - When does a masked CPU, a virtual machine, or an emulator do the job, and what does each cost?
 :::
@@ -18,18 +18,18 @@ exercises: 15
 - Do the same build by hand, and list what the hand version leaves unchecked.
 :::
 
-Every episode so far built on the node type that runs the software. That is the right default, and [the eb-local episode](02-user-builds-with-eb-local.md) makes it a rule: build in a job, on the partition the jobs run on. This episode is for the days when that is not possible. The partition is full for a week. The cluster of the new CPU type has not arrived yet. The build service runs on one machine and the stack serves five CPU types.
+Every episode so far built on the node type that runs the software. That is the right default, and [the eb-local episode](02-user-builds-with-eb-local.md) makes it a rule: build in a job, on the partition the jobs run on. This episode is for the days when that cannot be done. The partition is full for a week. The cluster of the new CPU type has not arrived yet. The build service runs on one machine and the stack serves five CPU types.
 
 ## Try the stock answers first
 
 - **Wait and build natively.** No masked build is as well tested as a build on the real CPU. If a node of the right type is free tomorrow, use it.
 - **Use the target EESSI already has.** EESSI has a tree per CPU type. A package that is in EESSI for `zen4` needs no build from you.
-- **Build generic.** `x86_64/generic` runs everywhere. For a tool that spends no time in vector code, that is the whole answer and it needs no mask.
+- **Build generic.** `x86_64/generic` runs everywhere. For a tool that spends no time in vector code, that is the full answer and it needs no mask.
 - **Use the EESSI build bot.** If the package belongs in EESSI, the bot has builders for each target.
 
 What is left is a site or project build that has to be tuned for one CPU type and built on another.
 
-## The trap: the override alone only changes the label
+## The trap: the override alone changes the label and nothing else
 
 EESSI has a variable for this, and it is the first thing to reach for:
 
@@ -67,7 +67,7 @@ objdump -d znver2.o | grep -c '%zmm'
 0
 ```
 
-The directory the software installs into now says one CPU. The compiler, asked for `-march=native`, still looks at the CPU it runs on and builds for that one. So does archspec, which several EasyBuild easyblocks consult, and so does every `configure` script that reads `/proc/cpuinfo`. A toolchain that passes an explicit `-march=znver2` is safe from the first of these and not from the other two. The result is a tree labelled for the old CPU that contains instructions only the new CPU has. A job on the old CPU loads it without complaint and dies with `Illegal instruction` somewhere inside a hot loop.
+The directory the software installs into now says one CPU. The compiler, asked for `-march=native`, still looks at the CPU it runs on and builds for that one. So does archspec, which several EasyBuild easyblocks consult, and so does every `configure` script that reads `/proc/cpuinfo`. A toolchain that passes an explicit `-march=znver2` is safe from the first of these and not from the other two. The result is a tree labelled for the old CPU that contains instructions the old CPU lacks. A job on the old CPU loads it without complaint and dies with `Illegal instruction` somewhere inside a hot loop.
 
 The override changes where the build is filed. To change what the build is, every place that detects the CPU has to see the target.
 
@@ -77,7 +77,7 @@ One rule decides everything, and no tool gets around it:
 
 > A build can be shown a CPU with fewer instructions than the machine has. It cannot be shown one with more and stay fast.
 
-A newer machine can pretend to be an older one, because the older CPU's instructions are a subset of its own. An older machine cannot run AVX-512 code however it is asked. Only a full emulator supplies instructions the hardware lacks, at 16 to 28 times the compile time, and QEMU's emulator has no AVX-512 at all.
+A newer machine can pretend to be an older one, because the older CPU's instructions are a subset of its own. An older machine cannot run AVX-512 code however it is asked. Nothing short of a full emulator supplies instructions the hardware lacks, at 16 to 28 times the compile time, and QEMU's emulator has no AVX-512 at all.
 
 `eb-local` has three ways to present a target, and it calls them routes:
 
@@ -146,7 +146,7 @@ ok   a mask profile exists for x86_64/amd/zen2
 ok   --mask auto builds x86_64/amd/zen2 by the kvm route
 ```
 
-Zen 4 has everything Zen 2 has, so the direction is right this time. Is the `ok` true? Run the helper the route would call, with a command that does nothing:
+Zen 4 has everything Zen 2 has, so the direction is right this time. Can the `ok` be trusted? Run the helper the route would call, with a command that does nothing:
 
 ```bash
 eb-local __vm-run --mode kvm --cpu-target x86_64/amd/zen2 -- true; echo "status $?"
@@ -161,14 +161,14 @@ status 2
 
 So on this cluster, today, the answer to "can I build the Zen 2 tree on a Zen 4 compute node" is no, for a reason that has nothing to do with CPUs: the compute nodes carry no QEMU, and their kernel predates `CPUID` faulting on AMD. It took two commands and no build to find out. The site's choices are to install QEMU on a build node, to wait for a newer kernel, or to keep building natively.
 
-The same `doctor` on the same node for three more targets, last line only:
+The same `doctor` on the same node for three more targets, showing the last line of each:
 
 | Target | 3.8.0 says | By the rule |
 |---|---|---|
-| `x86_64/amd/zen3` | `kvm` route | possible, given QEMU |
-| `x86_64/intel/icelake` | `kvm` route | possible, given QEMU; the guest needs an Intel vendor string |
-| `x86_64/intel/sapphirerapids` | `kvm` route | not possible: Zen 4 has no AVX512-FP16 and no AMX |
-| `aarch64/neoverse_n1` | `tcg` route | possible, slowly, given the QEMU user-mode emulator ([below](#full-emulation-another-architecture)) |
+| `x86_64/amd/zen3` | `kvm` route | works, given QEMU |
+| `x86_64/intel/icelake` | `kvm` route | works, given QEMU; the guest needs an Intel vendor string |
+| `x86_64/intel/sapphirerapids` | `kvm` route | cannot work: Zen 4 has no AVX512-FP16 and no AMX |
+| `aarch64/neoverse_n1` | `tcg` route | works, slowly, given the QEMU user-mode emulator ([below](#full-emulation-another-architecture)) |
 
 ::: spoiler
 
@@ -208,7 +208,7 @@ export EB_LOCAL_CPU_TARGET=x86_64/amd/zen2
 
 These six lines sit in the middle of the script that [the eb-local episode](02-user-builds-with-eb-local.md) walked through; the rest is unchanged.
 
-Two variables carry the target: `EESSI_SOFTWARE_SUBDIR_OVERRIDE`, the label from the trap above, and `EB_LOCAL_CPU_TARGET`, which switches on the checks that make the label true.
+Two variables carry the target: `EESSI_SOFTWARE_SUBDIR_OVERRIDE`, the label from the trap above, and `EB_LOCAL_CPU_TARGET`, which switches on the checks that make the label accurate.
 
 ::: spoiler
 
@@ -303,7 +303,7 @@ objdump -d lib/libopenblas.so | grep -c '%zmm'
 
 On the same two libraries this prints `39016` for the Zen 4 build and `0` for the Zen 2 build.
 
-A count above zero means 512-bit registers, which Zen 2 and Zen 3 do not have. It is a fair first look, and here it gives the right verdict. It also misses things. AVX-512 has 256-bit and 128-bit forms that never name `zmm`: the `vpternlogq xmm4,xmm0,...` above is one, and a library built with the narrower forms only would count zero and still crash on Zen 2. Other extensions have no register of their own to grep for. And some libraries carry code for several CPUs and pick at run time, so a hit there is not a bug. `audit-isa` decodes each instruction against a table of what each target has, and keeps a list of packages that dispatch at run time.
+A count above zero means 512-bit registers, which Zen 2 and Zen 3 do not have. It is a fair first look, and here it gives the right verdict. It also misses things. AVX-512 has 256-bit and 128-bit forms that never name `zmm`: the `vpternlogq xmm4,xmm0,...` above is one, and a library built with nothing but the narrower forms would count zero and still crash on Zen 2. Other extensions have no register of their own to grep for. And some libraries carry code for several CPUs and pick at run time, so a hit there is not a bug. `audit-isa` decodes each instruction against a table of what each target has, and keeps a list of packages that dispatch at run time.
 
 The build by hand is a virtual machine you start yourself:
 
@@ -362,7 +362,7 @@ hello from 14.3.1 20260604
 hello: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
 ```
 
-The laptop compiled an Arm binary with the Arm GCC from the EESSI compatibility layer and ran it. The whole command took 23 seconds, including the checks reported in the second line; the compile alone took 4.9 seconds against 0.19 seconds natively, a factor of 26.
+The laptop compiled an Arm binary with the Arm GCC from the EESSI compatibility layer and ran it. The full command took 23 seconds, including the checks reported in the second line; the compile alone took 4.9 seconds against 0.19 seconds natively, a factor of 26.
 
 Read the first line too. Without `--allow-archspec-mismatch` the helper refuses:
 
@@ -370,7 +370,7 @@ Read the first line too. Without `--allow-archspec-mismatch` the helper refuses:
 eb-local: vm-run: refused: archspec reads 'aarch64', aarch64/neoverse_n1 needs 'neoverse_n1'
 ```
 
-QEMU's user mode writes a `/proc/cpuinfo` that EESSI and GCC read as Neoverse N1 and archspec does not, because one feature flag archspec requires is missing from it. The option accepts that for a command which does not use archspec's answer. An easyblock that asks archspec would see a generic Arm CPU, so read the easyblock before trusting a whole build made this way.
+QEMU's user mode writes a `/proc/cpuinfo` that EESSI and GCC read as Neoverse N1 and archspec does not, because one feature flag archspec requires is missing from it. The option accepts that for a command which does not use archspec's answer. An easyblock that asks archspec would see a generic Arm CPU, so read the easyblock before trusting a full build made this way.
 
 A full build is the same route through the front door:
 
@@ -379,9 +379,9 @@ eb-local --project /project/mygroup/eb-overlay --cpu-target aarch64/neoverse_n1 
     --mask-allow-archspec-mismatch RECIPE.eb
 ```
 
-The eb-local documentation measures whole bzip2 builds this way at 191 to 283 seconds, against 66 to 71 seconds in a KVM guest.
+The eb-local documentation measures full bzip2 builds this way at 191 to 283 seconds, against 66 to 71 seconds in a KVM guest.
 
-The run above used `eb-local` 3.8.2. Older releases look for the emulator as `qemu-aarch64` only, while Arch Linux, Debian and Fedora package the static build as `qemu-aarch64-static`, and their `doctor` judges this route by `qemu-system-aarch64`, a program the route never starts. Both were found while writing this section.
+The run above used `eb-local` 3.8.2. Older releases look for the emulator under the name `qemu-aarch64` alone, while Arch Linux, Debian and Fedora package the static build as `qemu-aarch64-static`, and their `doctor` judges this route by `qemu-system-aarch64`, a program the route never starts. Both were found while writing this section.
 
 Limits specific to emulation:
 
@@ -424,7 +424,7 @@ Measured for this lesson on a production cluster, unless a row says otherwise:
 | A compile under the `cpuid` route | none measurable (eb-local documentation) |
 | A compile under the `kvm` route | 1.45 to 2.3 times native (eb-local documentation, Zen 5 workstation) |
 | A compile under the `tcg` route | 16 to 28 times native (eb-local documentation) |
-| One compile of a C file as an Arm Neoverse N1 on an Intel laptop | 4.9 s against 0.19 s native, a factor of 26; 23 s for the whole command with its checks |
+| One compile of a C file as an Arm Neoverse N1 on an Intel laptop | 4.9 s against 0.19 s native, a factor of 26; 23 s for the full command with its checks |
 | Finding out that neither route runs on these compute nodes | two commands; the compute-node job ran 53 seconds |
 
 The last row is the one this episode was worth writing for. The alternative way to learn it is a queued build that fails at its first step.
