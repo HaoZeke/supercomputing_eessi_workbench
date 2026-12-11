@@ -60,6 +60,22 @@ Nothing above stops a build.
 
 No site file, no Slurm, no module command installed on the machine: the report says where each of those comes from instead. If `/cvmfs/software.eessi.io` is not mounted, the fifth line is a `FAIL` that names the missing file, and [the EESSI installation page](https://www.eessi.io/docs/getting_access/native_installation/) has the two packages to install.
 
+::: spoiler
+
+### By hand
+
+```bash
+ls /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash   # EESSI is mounted; this is the file a build sources
+command -v sbatch || echo "no Slurm here"                     # so builds run in local storage
+env | grep -E '^(EESSI_|EASYBUILD_)'                          # nothing left over from another session
+type module 2>/dev/null || echo "no module command"           # then EESSI's own Lmod is used
+df -h "${XDG_CACHE_HOME:-$HOME/.cache}"                       # room for a build workspace
+```
+
+Five of the fourteen lines, and the five that decide whether anything works. The rest of the report says where each default comes from, which by hand is reading the `eb-local` reference.
+
+:::
+
 ## `conda activate`, without an environment to create
 
 ```bash
@@ -166,6 +182,20 @@ eb-local check: no problems
 ```
 
 The `gcc` here is a wrapper that records the library paths in the binary. `check` reads the result: the loader and the C library both come from EESSI, not from the laptop's operating system. That binary runs unchanged on any machine that mounts EESSI and has a CPU of this family or newer, whatever Linux distribution it runs, which is the property people usually reach for a container to get.
+
+::: spoiler
+
+### By hand
+
+```bash
+readelf -l ./hello | grep 'program interpreter'
+readelf -d ./hello | grep -E 'RPATH|RUNPATH|NEEDED'
+env -u LD_LIBRARY_PATH ldd ./hello
+```
+
+The interpreter, the run path and every library `ldd` resolves have to start with `/cvmfs/software.eessi.io`; the `linux-vdso` line comes from the kernel and has no path. A loader under `/lib64` is the laptop's own, and a binary with it depends on this distribution's C library. `check` makes the same three reads, ignores `LD_LIBRARY_PATH` as the `env -u` does, and names each problem on a line of its own.
+
+:::
 
 ## `conda install` for what EESSI lacks
 
