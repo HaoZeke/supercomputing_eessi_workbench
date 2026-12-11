@@ -20,6 +20,15 @@ exercises: 15
 
 Every episode so far built on the node type that runs the software. That is the right default, and [the eb-local episode](02-user-builds-with-eb-local.md) makes it a rule: build in a job, on the partition the jobs run on. This episode is for the days when that cannot be done. The partition is full for a week. The cluster of the new CPU type has not arrived yet. The build service runs on one machine and the stack serves five CPU types.
 
+## What you need
+
+- `eb-local` 3.11.0 on `PATH` ([Setup](../learners/setup.md)).
+- A Linux machine with EESSI 2026.06 mounted. The first two sections need nothing more than a compute node and `module load GCC/15.2.0`.
+- For a masked build: `/dev/kvm`, or a kernel that can fault `CPUID` (Linux 4.12 on Intel, 6.17 on AMD). `eb-local doctor --cpu-target TARGET` reports which you have.
+- For the last section: `qemu-system-aarch64` on `PATH`.
+- Two C files of a few lines each, `saxpy.c` and `hello.c`, which you write. This episode shows both.
+- The variant recipe of [the GROMACS episode](08-user-request-gromacs-plumed.md), for the one `--explain` command that names it. Step 2 of that episode makes it; any other [easyconfig](../learners/reference.md#glossary) serves as well.
+
 ## Try the stock answers first
 
 - **Wait and build natively.** No masked build is as well tested as a build on the real CPU. If a node of the right type is free tomorrow, use it.
@@ -55,6 +64,18 @@ znver4
 
 EESSI now says Zen 2, and so does its detection script, which follows the override. The compiler says `znver4`. Compile a five-line loop both ways and count the 512-bit register uses:
 
+`saxpy.c` is a file you write. The one behind the recorded counts is not in a repository. A loop of this shape does the same job:
+
+```c
+void saxpy(long n, float a, const float *x, float *y)
+{
+    for (long i = 0; i < n; i++)
+        y[i] = a * x[i] + y[i];
+}
+```
+
+With another loop the first count differs. The second is 0 for any source, because Zen 2 has no 512-bit registers for the compiler to use.
+
 ```bash
 gcc -O3 -march=native -mprefer-vector-width=512 -c saxpy.c -o native.o
 gcc -O3 -march=znver2 -c saxpy.c -o znver2.o
@@ -67,7 +88,7 @@ objdump -d znver2.o | grep -c '%zmm'
 0
 ```
 
-The directory the software installs into now says one CPU. The compiler, asked for `-march=native`, still looks at the CPU it runs on and builds for that one. So does archspec, which several EasyBuild easyblocks consult, and so does every `configure` script that reads `/proc/cpuinfo`. A toolchain that passes an explicit `-march=znver2` is safe from the first of these and not from the other two. The result is a tree labelled for the old CPU that contains instructions the old CPU lacks. A job on the old CPU loads it without complaint and dies with `Illegal instruction` somewhere inside a hot loop.
+The directory the software installs into now says one CPU. The compiler, asked for `-march=native`, still looks at the CPU it runs on and builds for that one. So does archspec, which several EasyBuild [easyblocks](../learners/reference.md#glossary) consult, and so does every `configure` script that reads `/proc/cpuinfo`. A [toolchain](../learners/reference.md#glossary) that passes an explicit `-march=znver2` is safe from the first of these and not from the other two. The result is a tree labelled for the old CPU that contains instructions the old CPU lacks. A job on the old CPU loads it without complaint and dies with `Illegal instruction` somewhere inside a hot loop.
 
 The override changes where the build is filed. To change what the build is, every place that detects the CPU has to see the target.
 
@@ -127,6 +148,24 @@ warn x86_64/amd/zen4 cannot be built here: cannot present x86_64/amd/zen4 here: 
 ```
 
 Two things to take from it. A tool's `ok` is a claim, and the rule above is how you check it. And a refusal before the job is worth more than one inside it.
+
+The "mask profile" of the last lines is an entry in `share/eb-local/mask/profiles.conf`, a file in the `eb-local` repository that a script generates and that you do not edit. The start of the entry for Zen 2:
+
+```ini
+[x86_64/amd/zen2]
+arch = x86_64
+vendor = AuthenticAMD
+family = 23
+model = 49
+model_name = AMD EPYC-Rome (eb-local mask)
+gcc_march = znver2
+host_vendors = AuthenticAMD
+needs = 
+```
+
+Source: [`share/eb-local/mask/profiles.conf`](https://github.com/stackhands/eb-local/blob/main/share/eb-local/mask/profiles.conf) in `eb-local`, lines 3-11.
+
+`family`, `model` and `model_name` are what the masked build reports in place of the host's. `gcc_march` is what `gcc -march=native` has to answer inside the mask. `host_vendors` says which hosts can present this target at all. The lines after these list the CPU flags to hide and the `CPUID` values to rewrite.
 
 The other direction is the one that works. On a node with the newer CPU:
 
@@ -238,6 +277,8 @@ Each line is one of the places the trap section named. The first looks odd and i
 
 After the build, each installed directory gets a record of how it was made:
 
+The file is `easybuild/eb-local-build-mode.json` in the install directory. `isa_audit` is `pass`, `fail` or `skipped`. The copy here is the one in the eb-local how-to, from release 3.6.0:
+
 ```json
 {
   "cpu_target": "x86_64/amd/zen4",
@@ -342,6 +383,18 @@ All four have to name the target. What this leaves to you:
 The two routes above present a CPU the hardware could be. The third presents one it is not: an Arm CPU on an x86-64 machine. Every instruction of the target is translated in software, so it needs no `/dev/kvm`, no kernel feature and no matching vendor. It needs two things: the QEMU user-mode emulator for the target (`qemu-aarch64`), and the EESSI compatibility layer for that architecture, which CernVM-FS already serves.
 
 When is this worth 16 to 28 times the compile time? When there is no Arm machine to log in to and the question is small: does this easyconfig configure on Arm, does the patch apply, does the test suite of a small package pass. It is the wrong tool for GROMACS.
+
+`hello.c` in the next command is yours to write too. The recorded one is not in a repository; its output line is the compiler's version string, which this file prints:
+
+```c
+#include <stdio.h>
+
+int main(void)
+{
+    printf("hello from %s\n", __VERSION__);
+    return 0;
+}
+```
 
 The helper runs one command as the target. On an Intel laptop, as an Arm Neoverse N1:
 
