@@ -24,26 +24,21 @@ Each step shows the stackhands command first. A collapsed block under it shows t
 
 ## Step 0: a workspace with the tools in it
 
-The [easybuild-workflow-template](https://github.com/stackhands/easybuild-workflow-template) repository is the workspace. It carries a Snakemake workflow, a Pixi lockfile for Snakemake itself, and a script that installs the stackhands tools at pinned versions.
+The [easybuild-workflow-template](https://github.com/stackhands/easybuild-workflow-template) repository is the workspace. It carries a Snakemake workflow, a Pixi lockfile for Snakemake itself, and `tools.yaml`, which pins each stackhands tool by release and SHA-256.
 
 ```bash
 git clone https://github.com/stackhands/easybuild-workflow-template.git eon-stack
 cd eon-stack
 pixi install --locked
-bash scripts/batteries.sh
+pixi run tools
 ```
 
 ```output
-installed eb-local
-installed eessi-arch-guard
-installed eb-keep-logs
-installed eb-staged-rebuild
-installed eb-stack
-installed eb-pipeline
+TOOLS_OUTPUT
 tools: /home/you/eon-stack/.tools/bin
 ```
 
-`scripts/batteries.sh` checks the SHA-256 of every download against a value committed in the script. The workflow puts `.tools/bin` first on `PATH` inside each job, so a different `eb-local` in your login environment does not change what a run uses.
+`pixi run tools` downloads each release `tools.yaml` names, refuses one whose SHA-256 differs from the pinned value, and prints what each installed binary reports as its version. It needs the network, so run it where you log in; jobs only read `.tools/bin`. Every rule of the workflow puts that directory first on `PATH`, so a different `eb-local` in your login environment does not change what a run uses.
 
 ::: spoiler
 
@@ -58,7 +53,7 @@ sha256sum --check --ignore-missing SHA256SUMS
 install -m 755 eb-local-3.9.0-x86_64-linux-musl ~/.local/bin/eb-local
 ```
 
-Repeat for the other five tools. The cost is not the typing. It is that the versions now live in your shell history, and the next person who repeats the build has to guess them.
+Repeat for the other four tools. The cost is not the typing. It is that the versions now live in your shell history, and the next person who repeats the build has to guess them.
 
 :::
 
@@ -107,7 +102,7 @@ config_options = [
 
 Every line is a decision a person made and can defend. None of it is a checksum, a URL or a version number: those come from the conda-forge recipe.
 
-`examples/eon/plan.sh` fetches the conda-forge recipes at pinned commits and the EasyBuild easyconfig tree at the release EESSI-extend uses, then runs the plan:
+`pixi run maintain eon_plan --config variant=core` fetches the conda-forge recipes at the commits `examples/eon/plan.yaml` pins and the EasyBuild easyconfig tree at the release EESSI-extend uses, then runs the plan:
 
 ```bash
 eb-stack package plan \
@@ -127,7 +122,7 @@ The first run stops:
 error: no package source for quill (>=11.1.0,<12): scanned easybuild-easyconfigs/easybuild/easyconfigs, feedstocks but found no compatible recipe. Pass another --easyconfigs, or --easybuild-source, pointing at an upstream easybuild-easyconfigs tree (the easybuild/easyconfigs directory from scripts/fetch-upstream-trees.sh); 1 quill recipe(s) in those trees do not satisfy the requirement
 ```
 
-eOn asks for quill 11.1.x. EasyBuild has no quill recipe, and the conda-forge quill feedstock had moved on to 14.0.0. The tool names the requirement and where it looked, and does not pick a version. The fix is an input, not an edit to generated output: check out the quill feedstock at the commit that packaged 11.1.0 (`plan.sh` pins it). The second run succeeds:
+eOn asks for quill 11.1.x. EasyBuild has no quill recipe, and the conda-forge quill feedstock had moved on to 14.0.0. The tool names the requirement and where it looked, and does not pick a version. The fix is an input, not an edit to generated output: check out the quill feedstock at the commit that packaged 11.1.0 (`plan.yaml` pins it). The second run succeeds:
 
 ```output
 closure_plan=bundles/eon-core/closure.plan.json
@@ -285,7 +280,6 @@ This prints the missing modules. It does not write an easystack, it does not giv
 The build itself goes through the template's Snakemake workflow. Site settings live in `config.local.yaml`, which Git ignores:
 
 ```yaml
-modules: [EESSI/2026.06]
 target: x86_64/amd/zen2
 install_root: "~/eessi-workflow-installs"
 slurm:
@@ -294,7 +288,7 @@ slurm:
   constraint: YOUR_LOCAL_DISK_FEATURE
 ```
 
-`target` is the value of `EESSI_SOFTWARE_SUBDIR` on the compute nodes you build for. The package settings live in a second file, `examples/eon/core.yaml`, layered on top:
+`target` is the value of `EESSI_SOFTWARE_SUBDIR` on the compute nodes you build for. `eb-local` loads EESSI for that target itself, builds natively on a node of that target and behind a CPU mask elsewhere, and checks the instructions of every installed binary against it, so the workflow loads no modules. The package settings live in a second file, `examples/eon/core.yaml`, layered on top:
 
 ```yaml
 recipe: examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb
@@ -327,9 +321,11 @@ export EB_LOCAL_CONFIG=$PWD/site.toml
 Then submit the coordinator. It is a one-core batch job that runs Snakemake; Snakemake submits the build as a second job on the partition named in `config.local.yaml`, waits for it, and submits the check as a third:
 
 ```bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
-    sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
+sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=05:00:00 \
+    --wrap "pixi run submit --configfile config.local.yaml examples/eon/core.yaml site-threads.yaml"
 ```
+
+`pixi run submit` is Snakemake with the template's Slurm-executor profile. Targets go right after the task name, before `--configfile`, which takes every word after it as a config file.
 
 Nothing long-lived runs on the login node, and nothing compiles there. Put the checkout on project or scratch storage, not in a home directory with a file-count quota: the workflow state, the Pixi environment and the install prefix all live under it.
 
@@ -340,9 +336,10 @@ Nothing long-lived runs on the login node, and nothing compiles there. Put the c
 On a workstation or a single build host with EESSI mounted, set `workstation: true` in `config.local.yaml` and run the same workflow directly:
 
 ```bash
-pixi run snakemake --profile profiles/slurm \
-    --configfile config.local.yaml examples/eon/core.yaml
+pixi run build --configfile config.local.yaml examples/eon/core.yaml
 ```
+
+`pixi run build` runs every rule in the one process on the cores it may use. Inside an allocation you already hold, the same command is the whole job: `sbatch ... --wrap "pixi run build ..."`.
 
 The prefix identity, the build and the check are the same. Only the scheduler is absent.
 
@@ -454,7 +451,7 @@ name = "Rust"
 roles = ["build"]
 ```
 
-With the catalog and the companion directory passed to the plan (`examples/eon/plan.sh metatomic` does both), it succeeds and writes four more easyconfigs:
+With the catalog and the companion directory passed to the plan (`pixi run maintain eon_plan --config variant=metatomic` does both), it succeeds and writes four more easyconfigs:
 
 ```output
 easyconfig=bundles/eon-metatomic/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1-metatomic.eb
@@ -479,8 +476,8 @@ dependencies = [
 On the workflow side the variant is one more small file, `examples/eon/metatomic.yaml`, which names the other recipe and module. The site settings do not change:
 
 ```bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/metatomic.yaml" \
-    sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
+sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=05:00:00 \
+    --wrap "pixi run submit --configfile config.local.yaml examples/eon/metatomic.yaml site-threads.yaml"
 ```
 
 The workflow hashes the recipe, every dependency recipe under `robot_paths`, the target and the tool version into the name of the install prefix. The two variants therefore land in two prefixes and never overwrite each other. Editing one line of one dependency recipe gives a third.
@@ -497,13 +494,14 @@ The copy is the lasting cost. From this point two eOn easyconfigs share fifty li
 
 ## Step 5: when a build fails
 
-Builds of this size fail, and the first question is always which command failed and why. EasyBuild keeps a session log, but `eb-local` builds on the node-local disk of the job, and that disk is wiped when the job ends. The workflow writes the build's own output to `.work/<identity>/logs/` and, when the build fails, runs `eb-keep-logs` before the job exits:
+Builds of this size fail, and the first question is always which command failed and why. EasyBuild keeps a session log, but `eb-local` builds on the node-local disk of the job, and that disk is wiped when the job ends. The workflow's install rule runs the build under `eb-keep-logs`:
 
 ```bash
-eb-keep-logs failed "$status" eOn-3.7.1-foss-2026.1 .work/<identity>/logs
+eb-keep-logs run --name eOn-3.7.1-foss-2026.1 --log-dir .work/<identity>/logs \
+    --tmp-logdir <prefix>/.eb-local/logs -- eb-local --cpu-target x86_64/amd/zen2 eOn-3.7.1-foss-2026.1.eb ...
 ```
 
-That copies the EasyBuild session log, the output of the failing command and, for Meson, the test log next to `eOn-3.7.1-foss-2026.1.stdout.log`. To read them:
+`run` writes the build's output to `eOn-3.7.1-foss-2026.1.stdout.log` while it passes it through. When the build fails, it copies the EasyBuild session log, the output of the failing command and, for Meson, the test log next to it before the job ends, and exits with the build's status. To read them:
 
 ```bash
 eb-keep-logs why --root .work/<identity>/logs --latest --package eOn
@@ -534,7 +532,7 @@ files = ["include/quill/Frontend.h", "include/quill/Backend.h"]
 dirs = ["include/quill"]
 ```
 
-Run `plan.sh` again and the regenerated recipe carries the check. Every recipe under `robot_paths` is part of the prefix identity, so the rerun builds into a new prefix, all five packages again. The failed prefix stays as it was, with its logs, until you remove it; nothing a user loads ever pointed at it.
+Run `pixi run maintain eon_plan --config variant=core` again and the regenerated recipe carries the check. Every recipe under `robot_paths` is part of the prefix identity, so the rerun builds into a new prefix, all five packages again. The failed prefix stays as it was, with its logs, until you remove it; nothing a user loads ever pointed at it.
 
 The second run got past quill and stopped in eOn's own configure step:
 
@@ -561,7 +559,7 @@ sed -i 's/^directory = rginstanton-0.1.0$/directory = rginstanton/' rginstanton.
 # then: diff -ruN original copy > eOn-3.7.1_expand-subprojects.patch
 ```
 
-The package config names it, with its checksum, and `plan.sh` copies it beside the generated recipe:
+The package config names it, with its checksum, and the plan copies it beside the generated recipe:
 
 ```toml
 [[build.patches]]
@@ -683,7 +681,7 @@ Add `--tmp-logdir` to the `eb` command so the session log lands on shared storag
 
 ## Step 6: check the build as a user would
 
-The check rule starts a fresh shell, loads the module the way a user would, and runs `eonclient --features`. Two things must hold: the executable on `PATH` resolves inside the new prefix, not to some other `eonclient` already installed, and its output matches `expected_output` exactly. `eonclient --version` would be the obvious choice, but it prints the date eOn was compiled, so no fixed `expected_output` matches the next build. The feature list is fixed by the recipe, and it is what tells the core build from the metatomic one.
+The check rule asks `eb-local dev --json` for the environment the module sets when a user loads it, applies it, and runs `eonclient --features` in it. Two things must hold: the executable on `PATH` resolves inside the new prefix, not to some other `eonclient` already installed, and its output matches `expected_output` exactly. `eonclient --version` would be the obvious choice, but it prints the date eOn was compiled, so no fixed `expected_output` matches the next build. The feature list is fixed by the recipe, and it is what tells the core build from the metatomic one.
 
 When the check passes, the rule writes what the command printed to `.work/<identity>/verified.txt`:
 
@@ -724,7 +722,7 @@ Compile-time features:
 
 Metatomic is disabled and the LI-NEB solver is enabled, as the core variant's recipe asks. `eonclient` colours this list even when it is not writing to a terminal, so the `expected_output` in `examples/eon/core.yaml` carries the colour escapes too.
 
-A job that runs eOn on a node of another CPU type needs the stack for that CPU. `eessi-arch-guard` reloads EESSI for the node the job landed on when the inherited environment was loaded for a different one. The workflow's jobs call it before they check the target. In your own job scripts, keep the exit status:
+A job that runs eOn on a node of another CPU type needs the stack for that CPU. `eessi-arch-guard` reloads EESSI for the node the job landed on when the inherited environment was loaded for a different one. `eb-local` consults it before every build, so a build job never compiles against the wrong stack. In your own job scripts, keep the exit status:
 
 ```bash
 if guard=$(eessi-arch-guard --shell --strict); then
@@ -768,8 +766,8 @@ ledger:
 ```
 
 ```bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
-    sbatch --partition=YOUR_SERVICE_PARTITION --time=01:00:00 coordinator.sbatch ledger
+sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=01:00:00 \
+    --wrap "pixi run submit ledger --configfile config.local.yaml examples/eon/core.yaml site-threads.yaml"
 ```
 
 ```output
@@ -815,8 +813,8 @@ publish:
 ```
 
 ```bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
-    sbatch --partition=YOUR_SERVICE_PARTITION --time=04:00:00 coordinator.sbatch publish
+sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=04:00:00 \
+    --wrap "pixi run submit publish --configfile config.local.yaml examples/eon/core.yaml site-threads.yaml"
 ```
 
 The first time, the module is not in the project tree yet, and the rule copies the verified build there with `eb-local closure promote`. Nothing is rebuilt.
