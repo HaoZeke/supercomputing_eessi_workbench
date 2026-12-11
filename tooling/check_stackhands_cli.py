@@ -52,6 +52,9 @@ SUBCOMMANDS: dict[str, frozenset[str]] = {
         "submit", "list", "doctor", "lmod-cache", "modulerc", "clean", "config",
         "profiles", "uninstall", "restore", "site", "overlay", "mirror", "closure", "help",
         "providers", "consumers",
+        # Forwarders: the three commands that run eb-staged-rebuild, the loader
+        # hook's table, and the mount namespace.
+        "adopt", "takeover", "giveback", "forward-map", "forward-exec",
         # The helper the kvm and tcg routes call; the build-under-qemu how-to documents it.
         "__vm-run",
     }),
@@ -62,7 +65,8 @@ SUBCOMMANDS: dict[str, frozenset[str]] = {
         "publish",
     }),
     "eb-staged-rebuild": frozenset({
-        "probe", "run", "resume", "verify", "rollback", "gc", "retire", "forward", "status", "list", "resolve",
+        "probe", "run", "resume", "verify", "rollback", "gc", "retire", "forward", "abi", "status", "list",
+        "resolve",
     }),
     "eb-keep-logs": frozenset({
         "failed", "rotate", "why", "history", "failures", "loads", "used", "usage",
