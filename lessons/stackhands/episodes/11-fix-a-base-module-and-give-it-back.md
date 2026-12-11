@@ -26,8 +26,7 @@ exercises: 20
 
 ## What you need
 
-- `eb-local` 3.11.0, `eb-staged-rebuild` 3.3.0 and `eb-stack` 0.14.0 on `PATH`, installed as [Setup](../learners/setup.md) shows.
-  The Setup table lists `eb-staged-rebuild` 3.2.1; write 3.3.0 in the two download lines.
+- `eb-local` 3.11.1, `eb-staged-rebuild` 3.3.0 and `eb-stack` 0.14.0 on `PATH`, installed as [Setup](../learners/setup.md) shows.
 - EESSI 2026.06 mounted, and a scratch prefix on a shared file system that you may write.
   `/project/mygroup/eb-overlay` stands for it.
   Do not use a tree that other people load modules from.

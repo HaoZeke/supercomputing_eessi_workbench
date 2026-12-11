@@ -23,7 +23,7 @@ exercises: 15
 
 ## What you need
 
-- `eb-staged-rebuild` 3.2.1 and `eb-keep-logs` 0.5.0 on `PATH`, installed as [Setup](../learners/setup.md) shows.
+- `eb-staged-rebuild` 3.3.0 and `eb-keep-logs` 0.5.0 on `PATH`, installed as [Setup](../learners/setup.md) shows.
   `eb-staged-rebuild probe` runs on any Linux machine and changes nothing.
 - For the rebuild commands: a software tree on a shared file system that you may write, and EasyBuild on `PATH`.
   `/software/2026` stands for the tree.
