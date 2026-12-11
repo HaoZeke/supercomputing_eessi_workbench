@@ -356,7 +356,7 @@ If an archive embeds binaries whose original prefix is shorter than `--dest`, ru
 Each of the five steps has a manual counterpart. [The closure episode](06-sharing-and-relocating-closures.md) gives the commands under each of its steps:
 
 | `closure` step | By hand | What that leaves to you |
-| --- | --- | --- |
+|---|---|---|
 | `plan` | `module show` for what the module loads, `readelf -d` on each binary for run paths and needed libraries | sorting the dependencies into those under your prefix and those in EESSI |
 | `promote` | `cp -a` the software directory, then the module file, into the project tree | the old prefix in every script, `.pc` file and run path; group permissions; a second person copying at the same time |
 | `export` | `tar` piped to `zstd`, then `ssh-keygen -Y sign -n eb-local-closure-v1` | leaving out what EESSI has; build logs with a token in them |

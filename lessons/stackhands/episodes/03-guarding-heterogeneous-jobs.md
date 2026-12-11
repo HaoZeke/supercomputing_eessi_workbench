@@ -65,7 +65,7 @@ The step inherited the login node's `zen2` tree on a `zen4` CPU. On this site `m
 A check that runs before every task has to be cheap. The same step timed both, on the `zen4` node, once the environment already matched:
 
 | Check | Time per call | How measured |
-| --- | --- | --- |
+|---|---|---|
 | `eessi-arch-guard --shell`, target already right | 2.1 ms | 50 calls from bash, binary on a shared file system, process start included |
 | `module reload` | 1127 ms | 5 calls, each in a subshell |
 | Python prolog importing `archspec` | 46 ms cold, 38 ms warm | 50 runs on a workstation; from the tool's `tests/measure_noop.py` |
@@ -76,7 +76,7 @@ At 192 tasks on a node, a per-task `module reload` costs about 216 s of CPU per 
 [`eessi-arch-guard`](https://stackhands.github.io/eessi-arch-guard/) is one static binary built on [`zig-common`](https://stackhands.github.io/zig-common/). It needs no interpreter and no module to be loaded first.
 
 | | Stock Slurm + EESSI | `module reload` in the script | `eessi-arch-guard` |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | Batch script that purges and loads | Correct already | Not needed | Not needed |
 | Batch script that inherits modules | Wrong tree, silently | Correct with plain EESSI; check on a site-layered stack | Correct |
 | Interactive `srun` from a loaded login shell | Wrong tree, silently | Nowhere to put it | Correct, as a `TaskProlog` |

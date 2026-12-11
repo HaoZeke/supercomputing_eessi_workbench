@@ -39,7 +39,7 @@ An `eb-local` installation layered over EESSI splits cleanly into two parts: the
 ## Choosing the right sharing workflow
 
 | Situation | Recommended workflow |
-| --- | --- |
+|---|---|
 | Colleagues on the same cluster building together from the start | Install directly into one setgid project tree with `eb-local --project DIR` |
 | Moving a verified personal build into a group tree on the same cluster | `eb-local closure promote MODULE --project /project/team/eb-overlay` |
 | Moving a build to another cluster or air-gapped node (shorter or equal prefix) | `closure export --sign` -> `closure verify` -> `closure import` |
@@ -347,7 +347,7 @@ Packages listed in site-only `closure.restricted_packages`, or whose archived ea
 ## Exit-code contract
 
 | Exit code | Meaning |
-| --- | --- |
+|---|---|
 | `0` | Success |
 | `1` | Verification, I/O, ELF, signature, or RFC 9162 ledger check failed |
 | `2` | Refused before modifying state (missing trust gate, restricted package without grant, longer destination prefix, collision without `--force`, missing delta prerequisite, or unsafe project directory permissions) |

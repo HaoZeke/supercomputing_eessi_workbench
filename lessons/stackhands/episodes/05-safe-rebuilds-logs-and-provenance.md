@@ -34,7 +34,7 @@ When a security patch or compiler bug requires rebuilding a deployed module (`Op
 3. **Rollback or retire:** Because the previous directory stays intact as the retired sibling until `eb-staged-rebuild gc` prunes it after the grace period, rolling back a broken update is another single atomic exchange (`eb-staged-rebuild rollback`).
 
 | Operation | Stock `eb --rebuild` / `--force` | `eb-staged-rebuild` |
-| --- | --- | --- |
+|---|---|---|
 | Live prefix state during compile | Partially deleted / half-written | Untouched; compile runs in a staging directory under the state root |
 | Cutover mechanism | Non-atomic file overwrite | One `renameat2(RENAME_EXCHANGE)` call where the file system has it; three journalled renames where it does not (`probe` says which) |
 | Rollback after regression | Recompile old recipe from scratch | One atomic swap back to retired sibling (`eb-staged-rebuild rollback`) |

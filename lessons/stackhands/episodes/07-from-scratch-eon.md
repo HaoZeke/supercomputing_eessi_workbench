@@ -69,7 +69,7 @@ conda-forge already maintains an eOn recipe. It records the sources with their c
 The example directory `examples/eon/` holds the three inputs:
 
 | File | What it holds |
-| --- | --- |
+|---|---|
 | `packages/common.toml` | Names that differ between ecosystems: `eigen` is `Eigen`, `libinih` is `inih`, `numpy` comes from `SciPy-bundle`. |
 | `packages/eon-core.toml` | Decisions about this package: the easyblock, the Meson options, which dependencies to leave out, the sanity checks. |
 | `stacks/foss-2026.1.toml` | Decisions about the stack: when two versions of a dependency exist, which one this toolchain generation uses. |
@@ -906,7 +906,7 @@ Everything above is one package and its dependencies. A site keeps hundreds. `eb
 ## What you have now
 
 | Step | Tool | Kept in the repository |
-| --- | --- | --- |
+|---|---|---|
 | Port | `eb-stack package plan` | package config, stack policy, catalog, generated easyconfigs, lock |
 | Order | `eb-stack stack order` | build order and input hashes |
 | Build and check | workflow template, `eb-local` | site settings, variant files, prefix identity |

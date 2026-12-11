@@ -28,7 +28,7 @@ Compiling three packages interactively with `eb --robot` works smoothly. Buildin
 ## Three focused layers in `stackhands`
 
 | Need | Stock EasyBuild / EESSI-bot | `stackhands` component |
-| --- | --- | --- |
+|---|---|---|
 | Solve dependency graph, shard waves, gate scratch inodes | Flat `eb --easystack`; no inode admission control | [`eb-stack`](https://eb-stack.rgoswami.me/) solves the full graph, partitions independent shards (`stack shard --inode-quota`), and gates live jobs (`stack admit`, exit `0` or `78`) |
 | Drive site builds from one config with JUnit & checks | Custom Jenkins / bash wrappers tied to GitHub webhooks | [`eb-pipeline`](https://stackhands.github.io/eb-pipeline/) reads one site file, invokes `eb-stack`, launches each phase through `srun`, verifies outputs, and records attestations; its companion `eb-junit` turns run results into JUnit XML |
 | Run resumable single-recipe workflows in a locked coordinator env | Ad-hoc build scripts that overwrite prefixes | [`easybuild-workflow-template`](https://stackhands.github.io/easybuild-workflow-template/) uses Snakemake + Pixi for a content-addressed install, smoke test and optional closure export |
@@ -158,7 +158,7 @@ eb-pipeline closure verify --site site.toml /srv/closures/my-tool.tar.zst
 `eb-pipeline` has no stock equivalent. The stock answer is the script each site writes and maintains. `eb-pipeline run --dry-run` prints each command of the plan and starts nothing, and that printout is the hand version of a run. A run goes through nine phases in a fixed order: `preflight`, `licences`, `shard`, `sources`, `admission`, `build`, `checks`, `caches` and `logs`. The phases a person can type:
 
 | Phase or step | What a person types |
-| --- | --- |
+|---|---|
 | `shard` | `eb-stack stack shard`, or the three passes under Step 1 |
 | `sources` | `eb LINE.eb --robot --stop=fetch` for each line, on a node with network access |
 | `admission` | the subtraction under Step 1, before each job starts |

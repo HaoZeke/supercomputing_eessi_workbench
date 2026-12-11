@@ -43,7 +43,7 @@ install -m 755 eb_stack-x86_64-unknown-linux-musl/eb-stack ~/.local/bin/
 The [easybuild-workflow-template](https://github.com/stackhands/easybuild-workflow-template) repository has `scripts/batteries.sh`, which does this for all six command-line tools at pinned versions with the checksums committed in the script. [From scratch](../episodes/07-from-scratch-eon.md) uses it.
 
 | Component | Version used here | Language | Documentation |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `eb-local` | 3.8.2 | Zig | <https://stackhands.github.io/eb-local/> |
 | `eessi-arch-guard` | 0.5.0 | Zig | <https://stackhands.github.io/eessi-arch-guard/> |
 | `eb-staged-rebuild` | 3.1.1 | Zig | <https://stackhands.github.io/eb-staged-rebuild/> |

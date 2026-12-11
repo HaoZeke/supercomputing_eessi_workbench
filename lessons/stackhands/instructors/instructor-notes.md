@@ -5,7 +5,7 @@ title: "Instructor notes"
 ## Timing
 
 | Episode | Teaching | Exercises |
-| --- | --- | --- |
+|---|---|---|
 | Where stock EasyBuild, EESSI, and Slurm stop | 20 | 15 |
 | Project and personal builds with eb-local | 20 | 15 |
 | Guarding heterogeneous jobs with eessi-arch-guard | 20 | 15 |

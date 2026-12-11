@@ -26,7 +26,7 @@ Each tool does its own job well. Problems arise where those three tools meet und
 ## Nine gaps where stock tooling breaks down
 
 | Operational problem | What stock EasyBuild / EESSI / Slurm does | What `stackhands` adds |
-| --- | --- | --- |
+|---|---|---|
 | Heterogeneous login and compute CPUs (`zen2` login -> `zen4` or GPU compute) | Slurm exports login `EESSI_*` variables verbatim; tasks run wrong-architecture binaries or crash with `SIGILL`. `module purge` at the top of a script fixes a batch job; nothing in a script fixes an interactive `srun` | [`eessi-arch-guard`](https://stackhands.github.io/eessi-arch-guard/) compares the loaded target with the node's CPU before each task and reloads on a mismatch: about 2 ms per task measured, against about 1 s for `module reload` |
 | Rebuilding a live module while jobs run | `eb --rebuild` or `eb --force` deletes and rewrites the live prefix in place, breaking active jobs with `SIGBUS` or missing shared objects | [`eb-staged-rebuild`](https://stackhands.github.io/eb-staged-rebuild/) compiles into a parallel staged prefix and performs an atomic `renameat2(RENAME_EXCHANGE)` swap with instant rollback |
 | Personal or project builds on top of EESSI | `EESSI-extend` installs correctly from a clean shell on the right node; it does not check either condition, and its build tree goes to `/tmp/$USER` | [`eb-local`](https://stackhands.github.io/eb-local/) creates deterministic per-architecture overlays layered cleanly over EESSI (2026.06 by default; `EB_LOCAL_STACK_MODULE` or `stack.module` selects the version) |
