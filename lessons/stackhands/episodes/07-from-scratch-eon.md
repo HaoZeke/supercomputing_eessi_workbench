@@ -117,8 +117,20 @@ It carries a Snakemake workflow, a Pixi lockfile for Snakemake itself, and a rul
 git clone https://github.com/stackhands/easybuild-workflow-template.git eon-stack
 cd eon-stack
 pixi install --locked
-bash scripts/batteries.sh
+pixi run tools
 ```
+
+`pixi run tools` is the task `tools = "snakemake --snakefile tools.smk --cores 1"` in the template's `pixi.toml`.
+The rule `tools` in `tools.smk` downloads each release file that `tools.yaml` pins for this machine's architecture, compares its SHA-256 with the pinned value, and copies the programs into `.tools/bin`.
+It needs the network, so run it on a login node.
+
+::: caution
+
+### Recorded with an earlier script
+
+The output under this note was recorded with the script that `pixi run tools` replaced, and a new recording will take its place: the task prints the `--version` line of each program where this block has `installed` lines, and it installs no `eb-pipeline`.
+
+:::
 
 ```output
 installed eb-local
@@ -130,19 +142,10 @@ installed eb-pipeline
 tools: /home/you/eon-stack/.tools/bin
 ```
 
-The install step checks the SHA-256 of every download against a committed value.
+`tools.yaml`, which [Setup](../learners/setup.md) shows in full, pins five tools: `eb-local` 3.11.0, `eessi-arch-guard` 0.5.0, `eb-keep-logs` 0.5.0, `eb-staged-rebuild` 3.2.1 and `eb-stack` 0.14.0.
+`eb-pipeline` is not in that file, and no rule of the workflow runs it.
+Step 9 is the one step that names it; to try it there, install its release file by hand as Setup describes.
 The workflow puts `.tools/bin` first on `PATH` inside each job, so a different `eb-local` in your login environment does not change what a run uses.
-
-::: caution
-
-### `pixi run tools` at `main`
-
-The block above was recorded with a script, `scripts/batteries.sh`, that the template's `main` branch no longer has.
-There the fourth line is `pixi run tools`.
-It reads the releases and checksums from `tools.yaml`, which [Setup](../learners/setup.md) shows in full, and prints the `--version` line of each tool it installed in place of the `installed` lines.
-`tools.yaml` pins five tools; `eb-pipeline` is not among them, and Step 9 is the one step that names it.
-
-:::
 
 ::: spoiler
 
@@ -548,6 +551,7 @@ The four `sha256` values at the end of the full file belong to patches that this
 
 The rule `eon_plan` in `maintain.smk` fetches the conda-forge recipes at pinned commits and the EasyBuild [easyconfig](../learners/reference.md#glossary) tree at the release EESSI-extend uses, then runs the plan.
 `pixi run maintain eon_plan --config variant=core` starts it.
+The task `maintain` is `snakemake --snakefile maintain.smk --cores 1`, and the words after the task name go to Snakemake: the rule to run and its `variant` setting.
 The pins are in `examples/eon/plan.yaml`:
 
 ```yaml
@@ -578,7 +582,7 @@ Source: [`examples/eon/plan.yaml`](https://github.com/stackhands/easybuild-workf
 
 `feedstocks` gives each conda-forge recipe repository with the commit to use, and `easybuild` the release of EasyBuild's easyconfigs.
 The rule clones both into `~/.cache/eon-plan` (or `EON_PLAN_CACHE`).
-The command it runs, with the paths written relative to that directory:
+The command it runs for the core variant, with the paths written relative to that directory and without the two options that Step 4 adds:
 
 ```bash
 eb-stack package plan \
@@ -1225,8 +1229,8 @@ The build itself goes through the template's Snakemake workflow.
 Site settings live in `config.local.yaml`, which Git ignores:
 
 ```yaml
-modules: [EESSI/2026.06]
 target: x86_64/amd/zen2
+eb_local_version: "3.11.0"
 install_root: "~/eessi-workflow-installs"
 slurm:
   partition: YOUR_PARTITION
@@ -1238,7 +1242,9 @@ You write this file.
 Start from a copy of `config.yaml`, which [Setup](../learners/setup.md) shows in full, and change four things: `target`, `install_root`, and the `partition` and `constraint` under `slurm`.
 `target` is the value of `EESSI_SOFTWARE_SUBDIR` on the compute nodes you build for.
 `runtime` is the time limit of the build job in minutes.
-With the template at `main`, keep the line `eb_local_version: "3.11.0"` from `config.yaml` and leave `modules` out: `eb-local` loads EESSI for `target`, and the workflow reads no `modules` key.
+`eb_local_version` stays as `config.yaml` has it: the workflow refuses an `eb-local` whose `--version` differs.
+The file has no `modules` key.
+`eb-local` loads EESSI for `target`, and the Snakefile prints `warning: modules is not used` when a config file sets one.
 
 The package settings live in a second file, `examples/eon/core.yaml`, layered on top:
 
@@ -1349,19 +1355,17 @@ Then submit the coordinator.
 It is a one-core batch job that runs Snakemake; Snakemake submits the build as a second job on the partition named in `config.local.yaml`, waits for it, and submits the check as a third:
 
 ```bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
-    sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
+sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=05:00:00 \
+    --wrap "pixi run submit --configfile config.local.yaml examples/eon/core.yaml site-threads.yaml"
 ```
 
 `sbatch` prints one `Submitted batch job` line with the job number and returns at once.
 Nothing else appears in the terminal; the jobs do the work.
 
-::: caution
-
-### The coordinator at `main`
-
-The commands in this episode that end in `coordinator.sbatch` were recorded with a wrapper script that the template's `main` branch no longer has.
-There the coordinator is a Pixi task, `submit`, which runs Snakemake with the profile `profiles/submit`:
+`pixi run submit` is the task `submit = "snakemake --configfile config.local.yaml --profile profiles/submit"` in `pixi.toml`, and `--wrap` makes that one line the batch script.
+The words after the task name go to Snakemake.
+`--configfile` takes every word after it as a config file, read in order, and the template's how-to starts that list with `config.local.yaml` again.
+The profile is what makes this Snakemake a coordinator:
 
 ```yaml
 # Snakemake submits each build and check as its own Slurm job.
@@ -1384,17 +1388,9 @@ latency-wait: 60
 
 Source: [`profiles/submit/config.yaml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/profiles/submit/config.yaml) in `easybuild-workflow-template`.
 
-The same submission with that checkout, from the template's README, with the config files of this step:
-
-```bash
-sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=05:00:00 \
-    --wrap "pixi run submit --configfile config.local.yaml examples/eon/core.yaml site-threads.yaml"
-```
-
-A target such as `ledger` or `publish` goes after the task name: `pixi run submit ledger --configfile ...`.
-Read each later `coordinator.sbatch` line the same way: the files in `WORKFLOW_CONFIG` go after `--configfile`, and the last word goes after `submit`.
-
-:::
+`executor: slurm` has Snakemake call `sbatch` for each rule, and `jobs: 1` keeps it to one job at a time.
+The partition, the time limit and the constraint of those jobs come from the `slurm` mapping in `config.local.yaml`.
+A target such as `ledger` or `publish` goes directly after the task name, before `--configfile`: `pixi run submit ledger --configfile ...`.
 
 Nothing long-lived runs on the login node, and nothing compiles there.
 Put the checkout on project or scratch storage, not in a home directory with a file-count quota: the workflow state, the Pixi environment and the install prefix all live under it.
@@ -1406,9 +1402,10 @@ Put the checkout on project or scratch storage, not in a home directory with a f
 On a workstation or a single build machine with EESSI mounted, set `workstation: true` in `config.local.yaml` and run the same workflow directly:
 
 ```bash
-pixi run snakemake --profile profiles/slurm \
-    --configfile config.local.yaml examples/eon/core.yaml
+pixi run build --configfile config.local.yaml examples/eon/core.yaml
 ```
+
+`pixi run build` is the task `build = "snakemake --configfile config.local.yaml --profile profiles/slurm"`: every rule runs in this process, on the cores it may use.
 
 The prefix identity, the build and the check are the same.
 The scheduler alone is absent.
@@ -1846,13 +1843,14 @@ expected_output: "PLACEHOLDER"
 
 Source: [`examples/eon/metatomic.yaml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/metatomic.yaml) in `easybuild-workflow-template`.
 
-Its `expected_output` is the word `PLACEHOLDER` at `main`.
-Before the check of Step 6 can pass for this variant, replace it with the feature list that your build's `eonclient --features` prints.
+The metatomic variant is not finished in the template.
+At `main` its `expected_output` is the word `PLACEHOLDER`, and the check of Step 6 compares the output of `eonclient --features` with that value exactly, so the check fails for this variant after the build itself has succeeded.
+To finish it in your checkout, replace the word with the feature list that your build's `eonclient --features` prints.
 The site settings do not change:
 
 ```bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/metatomic.yaml" \
-    sbatch --partition=YOUR_SERVICE_PARTITION --time=05:00:00 coordinator.sbatch
+sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=05:00:00 \
+    --wrap "pixi run submit --configfile config.local.yaml examples/eon/metatomic.yaml"
 ```
 
 As before, `sbatch` prints the one `Submitted batch job` line and nothing else.
@@ -2236,8 +2234,8 @@ ledger:
 ```
 
 ```bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
-    sbatch --partition=YOUR_SERVICE_PARTITION --time=01:00:00 coordinator.sbatch ledger
+sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=01:00:00 \
+    --wrap "pixi run submit ledger --configfile config.local.yaml examples/eon/core.yaml site-threads.yaml"
 ```
 
 <!-- vale rgoswami.ReviewRegister = NO -->
@@ -2304,8 +2302,8 @@ publish:
 ```
 
 ```bash
-WORKFLOW_CONFIG="config.local.yaml examples/eon/core.yaml site-threads.yaml" \
-    sbatch --partition=YOUR_SERVICE_PARTITION --time=04:00:00 coordinator.sbatch publish
+sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=04:00:00 \
+    --wrap "pixi run submit publish --configfile config.local.yaml examples/eon/core.yaml site-threads.yaml"
 ```
 
 Here too the terminal shows the one `Submitted batch job` line and nothing more.
