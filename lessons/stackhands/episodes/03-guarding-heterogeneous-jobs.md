@@ -78,7 +78,7 @@ MODULEPATH=/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/z
 When that job runs on a `zen4` or GPU node, two bad outcomes happen:
 
 - **Going older -> newer (`zen2` -> `zen4`):** The job runs `zen2` binaries on `zen4` silicon and gives up AVX-512 vectorization and GPU-enabled builds without a message.
-- **Going newer -> older (`zen4` -> `zen2` or `sapphirerapids` -> `haswell`):** Processes crash immediately with `SIGILL` (`Illegal instruction`) when hitting instructions absent from the compute CPU.
+- **From a newer to an older CPU (`zen4` to `zen2`, or `sapphirerapids` to `haswell`):** Processes crash with `SIGILL` (`Illegal instruction`) at the first instruction the compute CPU lacks.
 
 ## Try the stock fix first
 
@@ -137,10 +137,11 @@ Change one thing if `eessi-arch-guard` is not on the `PATH` that the step inheri
 Load your stack module in the login shell before the `srun`, so the step has something to inherit.
 
 The step inherited the login node's `zen2` tree on a `zen4` CPU.
-On this site `module reload` left it there, because the site module pins what it loaded; with a plain EESSI init a reload does re-detect.
+On this site `module reload` left it there: the site module pins what it loaded.
+With a plain EESSI init, a reload does re-detect.
 `eessi-arch-guard` compared the loaded target with the CPU it runs on and reloaded for `zen4`.
-The lesson is not that one always works and the other never does.
-It is that you find out with a five-minute job, not from a ticket.
+Either can work on a given site.
+Test yours with a five-minute job before a user files a ticket.
 
 ## What the check costs per task
 
@@ -400,7 +401,7 @@ When the inherited `EESSI_SOFTWARE_SUBDIR` already matches the compute node, the
 When they differ, what it prints is ordinary shell: `export` and `unset` lines for the reloaded environment.
 This is the start of the 35 lines from the measured step above (site paths shortened):
 
-`run_simulation.py` in the job script stands for your own program.
+Replace `run_simulation.py` in the job script with your own program.
 Change the partition, the module and that line; keep the `if` block as it is.
 
 ```output
@@ -450,7 +451,7 @@ Why does the job go on, and what is the form that stops it?
 The command substitution keeps the guard's output and drops its status.
 `eval` then returns the status of the text it evaluated.
 With `--shell`, the guard's diagnostic goes to stderr, outside the text that `eval` gets.
-Whatever that text holds, `eval` reports how running it went, and the guard's 78 is gone by then.
+Whatever that text contains, `eval` reports how running it went, and the guard's 78 is gone by then.
 `set -e` sees 0 and the workload starts with the wrong stack.
 
 The form from this episode tests the guard's own status:
@@ -480,6 +481,6 @@ Slurm then records `ExitCode=78:0`.
 - Slurm's default `--export=ALL` copies login-node `EESSI_*` variables onto compute nodes of different architectures.
 - A script that starts with `module purge` and loads EESSI itself needs no guard; test `module reload` on your own site before relying on it.
 - `eessi-arch-guard` covers what a script cannot: interactive `srun` through a `TaskProlog`, accelerator targets, and a per-task cost of about 2 ms where `module reload` costs about 1 s.
-- Non-recoverable target mismatches under `--strict` exit cleanly with code 78 (`EX_CONFIG`) for unambiguous `sacct` triage.
+- Under `--strict`, a mismatch the guard cannot fix exits with code 78 (`EX_CONFIG`), and `sacct` shows that code.
 
 :::

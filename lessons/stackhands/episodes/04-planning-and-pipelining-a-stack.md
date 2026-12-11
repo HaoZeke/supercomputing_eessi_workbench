@@ -5,7 +5,7 @@ exercises: 15
 ---
 
 ::: questions
-- Why do monolithic `eb --easystack` loops fail on large HPC software releases?
+- Why does one `eb --easystack` job fail on a large software release?
 - How do `eb-stack`, `eb-pipeline`, and `easybuild-workflow-template` separate dependency solving, inode admission, and cluster execution?
 
 :::
@@ -64,7 +64,7 @@ docs/orgmode/howto/write-a-site-file/
 ## Why monolithic `eb --easystack` runs hit operational walls
 
 This episode is for people who build a full stack.
-If you install a handful of packages for users, `eb --robot` in one job is the right tool and [the eb-local episode](02-user-builds-with-eb-local.md) is all you need.
+If you install under ten packages for users, `eb --robot` in one job is the right tool and [the eb-local episode](02-user-builds-with-eb-local.md) is all you need.
 If your stack is built and published by the EESSI bot onto CernVM-FS, the bot already shards by pull request and publishes by transaction; what follows is for a site tree on a shared POSIX file system with a quota.
 
 Compiling three packages interactively with `eb --robot` works smoothly.
@@ -128,7 +128,7 @@ For your site, replace the four names with your own and drop the two options, wh
 `stack shard` writes its results into `--out-dir`.
 This lesson has no recorded run of the command above, so the files are described here from the `eb-stack` sharding how-to, which runs the fixture list:
 
-| File | What it holds |
+| File | Contents |
 |---|---|
 | `prelude.list` | the modules that two or more shards need and that are no line of their own, in dependency order; build it first |
 | `shard-NN.list` | the input lines of one shard, kept as written; a line that another line of the shard needs comes first |
@@ -314,7 +314,7 @@ Source: [`docs/orgmode/howto/write-a-site-file/site.toml`](https://github.com/st
 
 For your site, change every value: the account and group under `[site]`, the `srun` options of each role under `[phase_defaults]`, the target name and its build lists, and the six paths under `[filesystems]`.
 The file has one target, `zen4`, which is the name the commands above pass as `--target`; `cpu` in this file is the partition its `srun` options name.
-`stack-2026a.yaml` stands for your build list or easystack.
+Replace `stack-2026a.yaml` with your build list or easystack.
 The `[closure]` and `[attest]` tables that the comments above mention are not in this file; [the site file reference](https://stackhands.github.io/eb-pipeline/reference/site-file.html) lists their keys.
 
 `plan.json` and `result.json` are written by `plan --out` and `run --result`.
@@ -360,7 +360,7 @@ Three steps have nothing a person can type in their place.
 <!-- vale rgoswami.ReviewRegister = YES -->
 
 What the hand version loses first is the single answer at the end.
-`run` exits 1 when a line or a phase failed, else 78 when something was refused, else 75 when a step is pending, else 0, and `result.json` holds the status and the log of every line.
+`run` exits 1 when a line or a phase failed, else 78 when something was refused, else 75 when a step is pending, else 0, and `result.json` records the status and the log of every line.
 A hand run of 150 lines ends with 150 Slurm job states to read.
 
 :::
@@ -386,7 +386,7 @@ sbatch --partition=YOUR_PARTITION --cpus-per-task=2 --time=00:10:00 --wrap "pixi
 Replace `YOUR_PARTITION` with the matching site partition and adjust time and resource requests for the selected recipe.
 The workflow refuses an `eb-local` whose `--version` is not `eb_local_version`, builds for `target`, and retains install and verification logs and a verified marker under `.work/<identity>/`.
 
-`pixi run tools` and `pixi run build` are tasks in the template's `pixi.toml`, and each stands for one `snakemake` line:
+`pixi run tools` and `pixi run build` are tasks in the template's `pixi.toml`, and each runs one `snakemake` line:
 
 ```toml
 [tasks]
@@ -448,7 +448,7 @@ A job is admitted when the available inodes cover its footprint plus the margin.
   Admitted, exit 0, and a reservation file for the job is written.
 - The largest footprint that fits is 300,000 - 100,000 = 200,000.
 
-After the second call the reservation counts against the next job, so the largest footprint that fits drops to 180,000 while that reservation stands.
+After the second call the reservation counts against the next job, so the largest footprint that fits drops to 180,000 while that reservation lasts.
 
 :::
 
@@ -464,7 +464,8 @@ After the second call the reservation counts against the next job, so the larges
 
 ::: keypoints
 - Separate dependency solving and inode budgeting (`eb-stack stack shard` + `stack admit`) from cluster execution (`eb-pipeline` or Snakemake).
-- Declarative site files (`eb-pipeline check`, `plan`, `run`, `verify`) replace brittle cluster-specific shell and Jenkins glue with repeatable plans and run results that `eb-junit` turns into JUnit.
+- One site file (`eb-pipeline check`, `plan`, `run`, `verify`) replaces per-cluster shell and Jenkins scripts.
+  It gives a plan you can rerun and results that `eb-junit` turns into JUnit.
 - Locked Pixi + Snakemake workflows (`easybuild-workflow-template`) make a single-recipe install and smoke test resumable, with optional closure export.
 
 :::

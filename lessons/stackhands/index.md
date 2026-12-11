@@ -5,9 +5,10 @@ site: sandpaper::sandpaper_site
 Stock EasyBuild compiles one easyconfig into a module file.
 Stock EESSI serves one software stack over CVMFS that no user can write to.
 Stock Slurm exports login-node environment variables into batch jobs.
-Real HPC sites and research groups hit operational failures at the boundaries between all three: mismatched CPU targets on heterogeneous partitions, live rebuilds clobbering running jobs, scratch inode exhaustion during parallel builds, lost failure logs in `/tmp`, drifting personal prefixes that cannot be relocated cleanly, and unauthenticated build histories.
+Where the three meet, sites hit six failures: a job loads builds for the wrong CPU, a rebuild breaks running jobs, a parallel build runs out of scratch inodes, failure logs vanish with `/tmp`, a personal prefix cannot move, and nobody can show who built what.
 
-This lesson walks through the nine composable tools in [stackhands](https://github.com/stackhands), one focused binary or crate per boundary, and shows when stock EasyBuild or EESSI alone is enough and when each `stackhands` component pays for itself.
+The lesson covers the nine tools in [stackhands](https://github.com/stackhands), one binary or crate per failure.
+Each episode starts with the stock way and says when that is enough.
 
 ::: prereq
 

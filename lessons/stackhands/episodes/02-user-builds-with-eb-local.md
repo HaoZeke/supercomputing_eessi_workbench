@@ -25,20 +25,20 @@ exercises: 15
 - `eb-local` 3.11.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
   The outputs here were recorded with 3.8.0, which the first line of the `doctor` output names.
 - A project directory that your group can write.
-  `/project/mygroup/eb-overlay` stands for it in every command.
+  Every command uses `/project/mygroup/eb-overlay` in its place.
   Make it once with `mkdir -p /project/mygroup/eb-overlay` and `chmod g+s /project/mygroup/eb-overlay`.
 - A site file for your cluster, which says where Slurm mounts a job's own disk.
   The site writes it once.
   This episode shows one, and [the eOn episode](07-from-scratch-eon.md) writes one with `eb-local site install`.
 - An [easyconfig](../learners/reference.md#glossary) to build.
-  `my-tool-1.2.3-foss-2026.1.eb` stands for it.
+  The commands use `my-tool-1.2.3-foss-2026.1.eb` in its place.
   `eb-local eb -- --search NAME` lists the ones EasyBuild has, and you name one of those by its file name alone.
 - Two values from your site's documentation: a partition name for `YOUR_PARTITION` and the node feature that marks nodes with a local disk for `YOUR_LOCAL_DISK_FEATURE`.
 - No result of an earlier episode.
   One output further down comes from the build of [the GROMACS episode](08-user-request-gromacs-plumed.md); the job script in its Step 4 recreates it.
 
 Two files of this episode are in public repositories.
-You do not need a clone to read on, because both files are shown in full:
+Both files are shown in full, so you can read on without a clone:
 
 ```bash
 git clone https://github.com/stackhands/eb-local.git
@@ -109,7 +109,7 @@ Three of them come up in tickets:
 2. **A shell that already has something set.** `EESSI_PROJECT_INSTALL`, `EASYBUILD_INSTALLPATH` or `EASYBUILD_PREFIX` left over from an earlier session changes where the next build goes, and nothing says so.
 3. **A build tree on the shared file system.** EESSI-extend's default work directory is `/tmp/$USER`.
    On a login node that is the wrong place to compile.
-   In a job it may or may not be the node's own disk.
+   In a job, whether it is the node's own disk depends on the site.
 
 ## What eb-local decides, and where it says so
 
@@ -246,7 +246,7 @@ Nothing above stops a build.
 
 Read the two `warn` lines about the shell.
 A host `PKG_CONFIG_PATH` entry and a site-wide `LMOD_EXACT_MATCH=yes` are both things that make a hand-run `eb` behave differently from the documentation, and both are invisible until something fails.
-The output comes from a production login node, not from a constructed example.
+The output comes from a production login node.
 
 ::: spoiler
 
@@ -426,10 +426,10 @@ rm -rf "$W"
 ```
 
 Forty lines against one.
-Each numbered block is there because leaving it out has produced a ticket:
+Each numbered block has produced a ticket when someone left it out:
 
 1. Without the `unset` lines, a variable exported in `~/.bashrc` two years ago decides where the software goes.
-2. Without the workspace lines, the build tree of a large package goes to the parallel file system, where unpacking and compiling tens of thousands of small files is slow and counts against an inode quota.
+2. Without the workspace lines, the build tree of a large package goes to the parallel file system, where extracting and compiling tens of thousands of small files is slow and counts against an inode quota.
 3. With the install variable set after the module loads, EESSI-extend has already chosen a different path.
 4. Without the check, all of the above fail without a message: the build succeeds and the module is somewhere nobody looks.
 
@@ -441,7 +441,7 @@ The script is also specific to one site (`/scratch-node/$USER.$SLURM_JOB_ID`) an
 ## See and use what was built
 
 A build ends by printing the line that loads its modules.
-`list` shows what a prefix holds, by CPU target, and `env` prints the shell lines that put it on `MODULEPATH`.
+`list` shows what is in a prefix, by CPU target, and `env` prints the shell lines that put it on `MODULEPATH`.
 The output here is from the project prefix after [the GROMACS episode](08-user-request-gromacs-plumed.md)'s build:
 
 ```bash
@@ -584,7 +584,8 @@ What happens to the other install variables, and which check after loading catch
 
 With `--project` the script sets `EESSI_PROJECT_INSTALL`.
 Without it the script sets `EESSI_USER_INSTALL`.
-It is exactly one of the two, and it is set before EESSI-extend loads, because EESSI-extend picks the install path as it loads.
+It is exactly one of the two, set before EESSI-extend loads.
+EESSI-extend picks the install path as it loads.
 
 Before that, the script unsets every variable that could redirect the install: the four `EESSI_*_INSTALL` variables, `EESSI_SITE_SOFTWARE_PREFIX`, the three EESSI overrides and the four `EASYBUILD_INSTALLPATH*` and `EASYBUILD_PREFIX` variables.
 
@@ -603,7 +604,7 @@ A site hook or a leftover variable that moved the install path stops the build t
 - [`eb-local closure` archive and command reference](https://stackhands.github.io/eb-local/reference/closure.html)
 
 ::: keypoints
-- `eb-local` replaces ad-hoc `eb --prefix` directories with deterministic per-architecture overlays layered over EESSI.
+- `eb-local` builds into one project prefix per CPU target on top of EESSI, in place of ad hoc `eb --prefix` directories.
 - Reusing EESSI dependencies with `--robot` avoids recompiling compilers and MPI stacks into personal quotas.
 - Activate overlays dynamically inside job scripts instead of hardcoding microarchitecture paths in `~/.bashrc`.
 - Promote or export signed, relocatable module [closures](../learners/reference.md#glossary) with `eb-local closure` (`plan`, `promote`, `export`, `verify`, `import`, `exec`) instead of copying prefixes by hand.
