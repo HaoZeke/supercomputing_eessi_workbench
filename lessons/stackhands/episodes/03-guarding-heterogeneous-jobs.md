@@ -13,7 +13,7 @@ exercises: 15
 - Diagnose inherited `EESSI_SOFTWARE_SUBDIR` mismatches between login nodes and compute partitions.
 - Measure what the check costs per task: `eessi-arch-guard`, `module reload`, and a Python prolog.
 - Write the same check by hand, and say what the hand-written version leaves open.
-- Configure `eessi-arch-guard` in batch scripts (`--shell --strict`), pre-submit checks (`--check-submit`), or the Slurm `TaskProlog` (fail-open: a failed reload is reported and the task still starts), and know that only `--strict` fails fast with exit code 78.
+- Configure `eessi-arch-guard` in batch scripts (`--shell --strict`), pre-submit checks (`--check-submit`), or the Slurm `TaskProlog` (fail-open: a failed reload is reported and the task still starts), and know that `--strict` alone fails fast with exit code 78.
 :::
 
 ## The silent heterogeneous cluster trap
@@ -30,7 +30,7 @@ MODULEPATH=/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/z
 
 When that job runs on a `zen4` or GPU node, two bad outcomes happen:
 
-- **Going older -> newer (`zen2` -> `zen4`):** The job runs `zen2` binaries on `zen4` silicon, silently forfeiting AVX-512 vectorization and GPU-enabled builds.
+- **Going older -> newer (`zen2` -> `zen4`):** The job runs `zen2` binaries on `zen4` silicon and gives up AVX-512 vectorization and GPU-enabled builds without a message.
 - **Going newer -> older (`zen4` -> `zen2` or `sapphirerapids` -> `haswell`):** Processes crash immediately with `SIGILL` (`Illegal instruction`) when hitting instructions absent from the compute CPU.
 
 ## Try the stock fix first
@@ -77,9 +77,9 @@ At 192 tasks on a node, a per-task `module reload` costs about 216 s of CPU per 
 
 | | Stock Slurm + EESSI | `module reload` in the script | `eessi-arch-guard` |
 |---|---|---|---|
-| Batch script that purges and loads | Correct already | Not needed | Not needed |
-| Batch script that inherits modules | Wrong tree, silently | Correct with plain EESSI; check on a site-layered stack | Correct |
-| Interactive `srun` from a loaded login shell | Wrong tree, silently | Nowhere to put it | Correct, as a `TaskProlog` |
+| Batch script that purges and loads | Right tree already | Not needed | Not needed |
+| Batch script that inherits modules | Wrong tree, no message | Right tree with plain EESSI; check on a site-layered stack | Right tree |
+| Interactive `srun` from a loaded login shell | Wrong tree, no message | Nowhere to put it | Right tree, as a `TaskProlog` |
 | Target that cannot be loaded | Opaque error or silent fallback | Lmod error text | Exit 78 with `--strict`, one line on stderr |
 
 ::: spoiler
@@ -102,9 +102,9 @@ fi
 
 This works, and for one group's scripts it may be all you want. What it leaves to you:
 
-- It never runs for an interactive `srun`, which has no script. Only a `TaskProlog` covers that, and a prolog cannot `module load`: it has to print `export NAME=value` lines for Slurm to apply. Computing those lines means diffing the environment before and after the reload.
+- It never runs for an interactive `srun`, which has no script. Nothing but a `TaskProlog` covers that, and a prolog cannot `module load`: it has to print `export NAME=value` lines for Slurm to apply. Computing those lines means diffing the environment before and after the reload.
 - `module load ... | tail` or any other pipe runs the load in a subshell and changes nothing in your shell, while still printing "loaded successfully". So does `module reload | tail`.
-- It ignores the accelerator target, so a job moving from a CPU node to a GPU node keeps the CPU-only module tree.
+- It ignores the accelerator target, so a job moving from a CPU node to a GPU node keeps the module tree built for CPU nodes.
 - A module that exists for `zen2` and not for `zen4` fails halfway through the loop, with part of the old environment already gone.
 - It costs a full Lmod start per task.
 
