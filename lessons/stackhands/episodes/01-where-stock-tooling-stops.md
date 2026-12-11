@@ -6,7 +6,7 @@ exercises: 15
 
 ::: questions
 - Which operational failures appear at the boundary between EasyBuild, EESSI, and Slurm?
-- When is stock EasyBuild or EESSI alone sufficient, and when do `stackhands` tools prevent real cluster outages?
+- When is stock EasyBuild or EESSI alone enough, and when do `stackhands` tools prevent real cluster outages?
 :::
 
 ::: objectives
@@ -30,12 +30,12 @@ Each tool does its own job well. Problems arise where those three tools meet und
 | Heterogeneous login and compute CPUs (`zen2` login -> `zen4` or GPU compute) | Slurm exports login `EESSI_*` variables verbatim; tasks run wrong-architecture binaries or crash with `SIGILL`. `module purge` at the top of a script fixes a batch job; nothing in a script fixes an interactive `srun` | [`eessi-arch-guard`](https://stackhands.github.io/eessi-arch-guard/) compares the loaded target with the node's CPU before each task and reloads on a mismatch: about 2 ms per task measured, against about 1 s for `module reload` |
 | Rebuilding a live module while jobs run | `eb --rebuild` or `eb --force` deletes and rewrites the live prefix in place, breaking active jobs with `SIGBUS` or missing shared objects | [`eb-staged-rebuild`](https://stackhands.github.io/eb-staged-rebuild/) compiles into a parallel staged prefix and performs an atomic `renameat2(RENAME_EXCHANGE)` swap with instant rollback |
 | Personal or project builds on top of EESSI | `EESSI-extend` installs correctly from a clean shell on the right node; it does not check either condition, and its build tree goes to `/tmp/$USER` | [`eb-local`](https://stackhands.github.io/eb-local/) creates deterministic per-architecture overlays layered cleanly over EESSI (2026.06 by default; `EB_LOCAL_STACK_MODULE` or `stack.module` selects the version) |
-| Sharing or relocating user/project builds across accounts or clusters | Copying prefixes with `tar` or `rsync` breaks ELF `DT_RUNPATH` entries, risks `.dynstr` corruption, exposes half-copied modules, and skips licence/trust checks | [`eb-local closure`](https://stackhands.github.io/eb-local/reference/closure.html) promotes into setgid group trees (`GroupLock`), exports signed/delta archives, enforces `SSHSIG`/RFC 9162 trust gates, and falls back to `closure exec` userns mounts |
-| Solving large easystacks under scratch quotas | `eb --easystack` submits flat builds without sharding or checking scratch inode headroom, causing quota exhaustion mid-wave | [`eb-stack`](https://eb-stack.rgoswami.me/) solves the full dependency DAG, shards independent waves, and gates builds under an explicit scratch inode budget |
+| Sharing or relocating user/project builds across accounts or clusters | Copying prefixes with `tar` or `rsync` breaks ELF `DT_RUNPATH` entries, risks `.dynstr` corruption, exposes half-copied modules, and skips licence/trust checks | [`eb-local closure`](https://stackhands.github.io/eb-local/reference/closure.html) promotes into setgid group trees (`GroupLock`), exports signed/delta archives, enforces `SSHSIG`/RFC 9162 trust checks, and falls back to `closure exec` userns mounts |
+| Solving large easystacks under scratch quotas | `eb --easystack` submits flat builds without sharding or checking scratch inode headroom, causing quota exhaustion mid-wave | [`eb-stack`](https://eb-stack.rgoswami.me/) solves the full dependency DAG, shards independent waves, and holds builds to an explicit scratch inode budget |
 | Orchestrating site builds and reports | Site operators maintain custom Jenkins/bash scripts with fragile retry, log, and JUnit parsing logic | [`eb-pipeline`](https://stackhands.github.io/eb-pipeline/) reads one declarative site file, drives `eb-stack` + Slurm, writes run results that its companion `eb-junit` turns into JUnit reports, and records attestations |
 | Reproducible single-recipe workflows | Ad-hoc wrapper scripts overwrite prefixes and lack locked coordinator environments | [`easybuild-workflow-template`](https://stackhands.github.io/easybuild-workflow-template/) uses a content-addressed prefix, a locked Pixi coordinator, and Snakemake install, smoke-test and optional closure-export rules |
 | Preserving failed EasyBuild logs | Ephemeral `/tmp/eb-*` directories vanish when a Slurm allocation exits or node-local scratch is scrubbed | [`eb-keep-logs`](https://stackhands.github.io/eb-keep-logs/) captures EasyBuild logs and command stdout/stderr before exit and rotates pipeline log trees |
-| Cryptographic provenance without a server | Flat logs can be edited silently; Git history multiplies inodes; Trillian/Rekor require a running database daemon | [`rfc9162`](https://stackhands.github.io/rfc9162/) writes C2SP `tlog-tiles` and Ed25519 signed checkpoints into one `PackStore` file with offline JSON proofs |
+| Cryptographic provenance without a server | Flat logs can be edited without a trace; Git history multiplies inodes; Trillian/Rekor require a running database daemon | [`rfc9162`](https://stackhands.github.io/rfc9162/) writes C2SP `tlog-tiles` and Ed25519 signed checkpoints into one `PackStore` file with offline JSON proofs |
 | Building for a CPU type other than the build node's | `EESSI_SOFTWARE_SUBDIR_OVERRIDE` changes the install directory; the compiler, archspec and `configure` scripts still read the real CPU, so the tree can contain instructions its label does not allow | [`eb-local --cpu-target`](https://stackhands.github.io/eb-local/) presents the target CPU to the build by a `CPUID` mask or a virtual machine and refuses unless every detector agrees; `eb-local audit-isa` checks any installed tree for instructions its target lacks. A newer CPU can build for an older one, not the reverse ([the cross-build episode](09-building-for-another-cpu.md)) |
 
 Behind the Zig binaries (`eessi-arch-guard`, `eb-staged-rebuild`, `eb-keep-logs`, `eb-local`), [`zig-common`](https://stackhands.github.io/zig-common/) provides checked atomic file I/O, direct Linux syscalls, and safe subprocess handling with zero runtime interpreter overhead.
@@ -45,7 +45,7 @@ Behind the Zig binaries (`eessi-arch-guard`, `eb-staged-rebuild`, `eb-keep-logs`
 Do not adopt a layer you do not need. Each later episode opens with the stock way of doing its job, and for many readers that is where the episode should end. Stock tooling alone fits when:
 
 - Every job script starts with `module purge` and loads its own modules, and nobody runs `srun` from a shell with modules loaded.
-- You only load unmodified modules from `/cvmfs/software.eessi.io` and never install on top.
+- You load unmodified modules from `/cvmfs/software.eessi.io` and never install on top.
 - You install one easyconfig, once, from a clean shell, for a cluster with one CPU type.
 - The stack lives on CernVM-FS, where a transaction already swaps a rebuilt package in atomically. `eb-staged-rebuild` is for stacks on NFS, Lustre or GPFS.
 - No audit or site policy asks for an offline-checkable record of what was built from what.
@@ -56,10 +56,10 @@ A tool that sits between you and software you already know has to earn its place
 
 1. **Does upstream already do this?** Each episode starts from the stock commands. Where EESSI, EasyBuild or Slurm already solves the problem, the episode says so and says who needs nothing more.
 2. **Can I see what it does?** Every step has a "By hand" block with the full manual equivalent, down to the environment variables. `eb-local --explain` prints the exact script a build runs; the guard prints plain `export` lines. Nothing is done that you could not type.
-3. **Can I stop using it?** An `eb-local` install is an ordinary EESSI-extend tree. Unset the tool, export `EESSI_PROJECT_INSTALL`, load EESSI-extend, and the modules load as before. The tools add no file format that only they can read, except the signed archives and the ledger, which are documented open formats.
+3. **Can I stop using it?** An `eb-local` install is an ordinary EESSI-extend tree. Unset the tool, export `EESSI_PROJECT_INSTALL`, load EESSI-extend, and the modules load as before. The tools add no file format that other tools cannot read, except the signed archives and the ledger, which are documented open formats.
 4. **What does it cost?** One static binary per tool, no interpreter, no daemon, no root. The numbers in the episodes were measured on a production cluster and are given with how they were measured.
 
-The summary is narrow. These tools do not make EasyBuild or EESSI better at what they do. They remove the steps around them that go wrong quietly and tedious to get right: forty lines of job script for a correct project install, a diff of two environments for a task prolog, a staged copy and an atomic rename for a rebuild on a shared file system. If you already have those steps written, tested and maintained, you have your own version of these tools. The question is only whether you want to keep maintaining it.
+The summary is narrow. These tools do not make EasyBuild or EESSI better at what they do. They remove the steps around them that go wrong without a message and are tedious to get right: forty lines of job script for a working project install, a diff of two environments for a task prolog, a staged copy and an atomic rename for a rebuild on a shared file system. If you already have those steps written, tested and maintained, you have your own version of these tools. The question left is whether to keep maintaining it.
 
 :::: challenge
 ## Match the incident to the boundary
@@ -103,5 +103,5 @@ The other rows do not depend on either fact. They apply as soon as somebody inst
 ::: keypoints
 - Stock EasyBuild, EESSI, and Slurm each solve one layer; failures cluster at the handoffs between them.
 - `stackhands` provides nine independent, composable tools rather than one monolithic replacement.
-- Adopt only the components matching real operational failures on your cluster, and hold each to four questions: does upstream do it, can I see what it does, can I stop using it, what does it cost.
+- Adopt the components that match real operational failures on your cluster and no others, and hold each to four questions: does upstream do it, can I see what it does, can I stop using it, what does it cost.
 :::
