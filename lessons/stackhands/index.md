@@ -12,9 +12,9 @@ This lesson walks through the nine composable tools in [stackhands](https://gith
 ::: prereq
 
 - [ ] A terminal with EESSI 2026.06 mounted.
-  Episodes 2 to 9 run jobs on a Slurm cluster.
+  Episodes 2 to 9 and 11 run jobs on a Slurm cluster.
   Episode 10 needs a Linux machine and no cluster
 - [ ] Familiarity with loading modules (`module avail`, `module load`, `module purge`) from [Software from EESSI](https://supersurf.rgoswami.me/eessi/)
-- [ ] Basic Slurm submission (`sbatch`, `srun`, `sacct`) from [HPC Fundamentals](https://supersurf.rgoswami.me/fundamentals/), for Episodes 2 to 9
+- [ ] Basic Slurm submission (`sbatch`, `srun`, `sacct`) from [HPC Fundamentals](https://supersurf.rgoswami.me/fundamentals/), for Episodes 2 to 9 and 11
 
 :::

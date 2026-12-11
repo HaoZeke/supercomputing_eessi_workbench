@@ -3,7 +3,7 @@ title: "Setup"
 ---
 
 You need a shell on a machine with EESSI 2026.06 mounted (see [Course Setup](https://supersurf.rgoswami.me/setup.html) and [Software from EESSI](https://supersurf.rgoswami.me/eessi/)).
-Episode 10 needs a Linux machine and no cluster; episodes 2 to 9 run jobs on a Slurm cluster.
+Episode 10 needs a Linux machine and no cluster; episodes 2 to 9 and 11 run jobs on a Slurm cluster.
 The outputs shown in the episodes were recorded on such a cluster in December 2026.
 Some were recorded with releases older than the ones in the table below; an output that prints a version shows the release it came from.
 User names, job numbers and site paths are replaced by placeholders; nothing else is edited.

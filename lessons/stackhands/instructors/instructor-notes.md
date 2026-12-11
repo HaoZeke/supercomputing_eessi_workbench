@@ -16,14 +16,16 @@ title: "Instructor notes"
 | A user request: GROMACS with PLUMED | 30 | 20 |
 | Building for a CPU you are not on | 30 | 15 |
 | No cluster: the same stack on your own Linux machine | 20 | 10 |
+| Fix a base module locally, then give it back | 40 | 20 |
 
 Episodes 1 to 6 take 130 minutes of teaching and 90 minutes of exercises: 220 minutes, which fits one 4-hour Part IV session with a 20-minute break.
 Episodes 7 to 10 take 125 minutes of teaching and 75 minutes of exercises: 200 minutes, a second session of the same length.
-All ten come to 420 minutes, 7 hours.
+Episode 11 takes 40 minutes of teaching and 20 minutes of exercises: 60 minutes, a short third session or the last hour of the second.
+All eleven come to 480 minutes, 8 hours.
 
 The course schedule gives Part IV 4 hours.
 Episodes 1 to 6 fill it.
-Teach Episodes 7 to 10 in a second session, or assign them as reading after the class.
+Teach Episodes 7 to 11 in a second session, or assign them as reading after the class.
 
 ## Who to route where
 
@@ -34,11 +36,13 @@ Teach Episodes 7 to 10 in a second session, or assign them as reading after the 
 - **People who package software that has no recipe** need Episode 7.
   It uses every tool from Episodes 2 to 6, so teach it after them.
 - **Sites with several CPU types and one build machine** need Episode 9, after Episodes 2 and 3.
+- **Sites that patch a library of the base stack before EESSI does** need Episode 11, after Episodes 2 and 5.
+  It is for the people who own a shared tree; a researcher with one prefix needs its first three sections and no more.
 - **People on a workstation with no cluster** need Episode 10 and nothing before it.
   It has no Slurm in it, and it can open a class whose audience comes from conda.
 - Keep the balanced trade-off framing from Episode 1 front and center: emphasize when stock EasyBuild or EESSI alone is enough so learners treat `stackhands` as targeted engineering tools rather than mandatory bureaucracy.
 
-## Teaching Episodes 7 to 10
+## Teaching Episodes 7 to 11
 
 - **Episode 7 (45 + 30 minutes).** The builds do not fit the session: the coordinator job asks for 5 hours.
   Submit it before the class, or teach from the recorded outputs and leave the build as homework.
@@ -54,6 +58,13 @@ Teach Episodes 7 to 10 in a second session, or assign them as reading after the 
   The first `module load` took 4.7 seconds in the episode, most of it fetching files, so have learners run `eval "$(eb-local env)"` once before the session starts.
   The first exercise needs no cluster.
   The second is answered on paper, from the outputs in the episode.
+- **Episode 11 (40 + 20 minutes).** The GSL rebuild took 251 s on 32 cores, so submit it before the session, or teach the by-hand half from its recorded outputs.
+  `bash docs/examples/forward.sh` from the `eb-staged-rebuild` repository runs the `demo/1` cycle on a Linux machine with a C compiler, with no EESSI and no job; run it live and let the room read each line.
+  Spend the time on the three levels of reach: put the six programs of the exercise "Which level?" on the board and ask for a level before you show the table.
+  Before the class, check that the machine lets an unprivileged user create a user namespace; where it does not, `eb-local forward-exec` exits 125, and you teach the mount from the recorded fixture output.
+  Five commands have no recorded output yet, and the episode says so at each: `forward --users`, `forward --list`, `takeover` with `--ledger-config`, `ledger verify --links` and `giveback --expect-lib-change`.
+  Describe what they print from the reference and do not promise the room a listing.
+  All three exercises are answered on paper, from the outputs in the episode.
 
 ## Companion material
 
