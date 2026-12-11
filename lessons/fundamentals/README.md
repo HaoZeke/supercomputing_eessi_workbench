@@ -4,7 +4,9 @@ This directory is a copy of [hpc-intro](https://github.com/carpentries-incubator
 
 The lesson is CC-BY 4.0. Copyright (c) The Carpentries. The maintainer is Christina Koch. The other authors are listed in `AUTHORS`. The upstream license is `LICENSE.md`.
 
-This copy changes the lesson metadata: title, URL, contact, and the carpentry name `supersurf`. SURF site overlays and two episodes from the SURF fundamentals deck sit alongside the upstream prose. See `UPSTREAM.md`.
+This copy changes the lesson metadata: title, URL, contact, and the carpentry name `supersurf`. SURF site overlays and two episodes from the SURF fundamentals deck sit alongside the upstream episodes. See `UPSTREAM.md`.
+
+The prose of the eleven hpc-intro episodes and six of its learner and instructor pages is remixed by Rohit Goswami from [hpc-intro](https://github.com/carpentries-incubator/hpc-intro), by The Carpentries. Commands, outputs and exercise tasks are those of the source lesson. The remix is under the same license, [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 # Using High-Performance Computing Systems
 

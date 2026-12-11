@@ -2,15 +2,13 @@
 title: Learner Prerequisites
 ---
 
-This page collects questions that learners can answer in order to judge if they
-bring all prerequisites to the course.
+Learners can answer these questions to judge whether they have the prerequisites for the course.
 
 ::::::::::::::::::::::::::::::::::::::::::  prereq
 
 ## Required Pre-Knowledge
 
-**Basic Shell** -- Navigating directories, Copy/Moving, writing shell
-scripts, using the environment, using wildcards.
+**Basic Shell**: moving between directories, copying and moving files, writing shell scripts, using the environment, using wildcards.
 
 
 ::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -49,10 +47,7 @@ You are on `/bigdata/users/wolfman/projects/study` and want to jump over to
 
 #### Collaborator Candy
 
-A collaborator provides you an implementation of a state-of-the-art simulation
-that you need to compare your own predictions to. He tells you: "You can use it
-on the command line right away. Unpack the file I sent you and use the `sim`
-executable in the `bin/` folder from it. The rest is explained in the output of
+A collaborator sends you a simulation code to compare your own predictions against. He tells you: "You can use it on the command line right away. Extract the file I sent you and use the `sim` executable in the `bin/` folder from it. The rest is explained in the output of
 the `--help` flag."
 
 You want to use this new program on your cluster, starting with reading the

@@ -18,6 +18,7 @@ What this copy changes:
 - `config.yaml`: title "Fundamentals of HPC", carpentry `supersurf`, contact `rgoswami@ieee.org`, source this repository, URL `https://supersurf.rgoswami.me/fundamentals/`, life cycle `pre-alpha`. The Carpentries analytics key is not set.
 - `episodes/files/customization/HPCC_MagicCastle_slurm/_config_options.yml`: `url` and `baseurl`, so the upstream discuss page can build.
 - README attribution at the top.
+- Prose remix, in `episodes/10-hpc-intro.Rmd` to `episodes/19-responsibility.Rmd`, `episodes/21-array.Rmd`, `instructors/instructor-notes.Rmd`, `instructors/learner-prerequisites.md`, `instructors/learner-profiles.md`, `learners/discuss.md`, `learners/reference.md` and `learners/setup.md`. Sentences were rewritten for a plainer voice. Commands, outputs, exercise tasks and figures are those of the source lesson. The remix is under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/), with credit to The Carpentries and the authors in `AUTHORS`.
 
 `LICENSE.md` and `AUTHORS` are the upstream files. The Magic Castle snippets are the upstream files. SURF replacements for the snippets that name a Magic Castle partition or a pilot EESSI path are under `episodes/files/customization/SURF_Snellius_slurm/` and `SURF_Course_slurm/`.
 

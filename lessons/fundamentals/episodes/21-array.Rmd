@@ -19,20 +19,16 @@ exercises: 5
 
 ::::::::::::::::::::::::::::::::::::::::::::::::::
 
-Parallel computing allows multiple computational tasks to execute
-simultaneously in order to reduce execution time for a task, or
-increase throughput for multiple tasks. Depending on the application,
+Parallel computing runs several tasks at once, to cut the time of one task or to get more tasks done. Depending on the application,
 the workload may be divided into cooperating subtasks that communicate with
 one another, or into independent tasks that execute separately.
 
 One common approach to parallel computing is to distribute computation across
 multiple processes that cooperate by exchanging information during
-execution using the Message Passing Interface. This is the "MPI" that we
-saw as a dependency of the `amdahl` application.
+execution using the Message Passing Interface. That is the "MPI" listed as a dependency of the `amdahl` application.
 
 Not all workloads require processes to cooperate. Many scientific workflows
-are made up of independent jobs. For these cases, `r config$sched$name`
-provides Job Arrays, allowing many similar jobs to be submitted and managed together.
+are made up of independent jobs. For these cases, `r config$sched$name` has Job Arrays: you submit and manage many similar jobs as one.
 
 For instance,
 you might need to run the same task on several independent input
@@ -81,16 +77,9 @@ Slurm scheduler.
 
 Array jobs differ in character, but are specified in a similar manner.
 The batch file describes the array to the system, and at submission
-time, all of the array elements are submitted together. They may
-dispatch at different times, and may or may not run concurrently.
+time, all of the array elements are submitted together. They can start at different times, and some can run at the same time.
 
-Within
-the execution environment of an array element, a number of environment
-variables will be set, which can be used at run-time by the
-array elements to identify the size of the array, and their
-position within it, allowing them to select the correct input
-file. These jobs will be dispatched as their resource requirements
-and priorities are met, and they may or may not run concurrently.
+Each array element runs with environment variables that give the size of the array and its own position in it. An element uses them to pick its input file. The elements start as their resources and priority allow, and some can run at the same time.
 
 By way of review, we will construct a job submission script that
 runs the `amdahl` executable with the default arguments.
@@ -153,11 +142,7 @@ at a time until they are all complete.
 When an array element job is running, the run-time environment
 will include some special environment variables, the most important
 of which is `SLURM_ARRAY_TASK_ID`, which specifies the index
-of the current instance.  There are other environment variables
-which tell you the full size of the array, and the starting and
-ending indices. As we have seen, because there is a fairly rich
-syntax for specifying arrays, it is not straightforward to
-infer the size of the array from the high and low indices.
+of the current instance.  Other variables give the full size of the array and its first and last index. The array syntax allows steps and lists, so the size does not follow from the high and low index alone.
 
 There are also some file-name patterns you can use to control
 where your executable reads and writes data. The most important
@@ -187,7 +172,7 @@ snippets('array/job_array_amdahl.Rmd')
 :::::::::::::::::::::::::::::::::::::::: keypoints
 
 - Parallel programming allows applications to take advantage of parallel hardware.
-- The queuing system facilitates executing parallel tasks.
+- The queuing system runs parallel tasks for you.
 - Parallel computing allows applications to distribute the workload over several CPUs or nodes
 - There are multiple parallelization strategies that are generally supported by resource managers.
 - Array parallel jobs are suitable for independent runs of the same executable with varying inputs or outputs. 

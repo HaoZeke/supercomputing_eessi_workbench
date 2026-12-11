@@ -46,13 +46,7 @@ written up guidance for getting the most out of it.
 A convenient way of figuring out the resources required for a job to run
 successfully is to submit a test job, and then ask the scheduler about its
 impact using ``r config$sched$hist``. You can use this knowledge to set up the
-next job with a closer estimate of its load on the system. A good general rule
-is to ask the scheduler for 20% to 30% more time and memory than you expect the
-job to need. This ensures that minor fluctuations in run time or memory use
-will not result in your job being cancelled by the scheduler. Keep in mind that
-if you ask for too much, your job may not run even though enough resources are
-available, because the scheduler will be waiting for other people's jobs to
-finish and free up the resources needed to match what you asked for.
+next job with a closer estimate of its load on the system. As a rule, ask the scheduler for 20% to 30% more time and memory than you expect the job to need. Small swings in run time or memory then stay inside the limit, and the scheduler leaves the job alone. Ask for too much and your job can wait with resources free: the scheduler keeps it waiting until other jobs finish and free the full amount you asked for.
 
 ## Stats
 
@@ -103,12 +97,7 @@ How accurate were our estimates?
 
 From the job history, we see that `amdahl` jobs finished executing in
 at most a few minutes, once dispatched. The time estimate we provided
-in the job script was far too long! This makes it harder for the
-queuing system to accurately estimate when resources will become free
-for other jobs. Practically, this means that the queuing system waits
-to dispatch our `amdahl` job until the full requested time slot opens,
-instead of "sneaking it in" a much shorter window where the job could
-actually finish. Specifying the expected runtime in the submission
+in the job script was far too long! A long estimate makes it harder for the queuing system to predict when resources free up for other jobs. The queuing system then waits to dispatch the `amdahl` job until the full requested time slot opens, instead of fitting it into a much shorter window where it could finish. Specifying the expected runtime in the submission
 script more accurately will help alleviate cluster congestion and may
 get your job dispatched earlier.
 

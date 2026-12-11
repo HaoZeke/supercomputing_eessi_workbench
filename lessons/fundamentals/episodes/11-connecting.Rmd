@@ -44,21 +44,14 @@ The sections below explain direct SSH access for independent study.
 An HPC cluster is a collection of computers that users access remotely. Your laptop
 is not part of the cluster; it is the computer from which you connect. To begin
 working on the HPC cluster, you must first establish a secure connection to the
-system. Because HPC clusters are shared resources accessed over institutional or
-public networks, authentication and encrypted communication are fundamental
-components of every HPC workflow.
+system. HPC clusters are shared and reached over institutional or public networks, so every session starts with authentication over an encrypted connection.
 
 ## Secure Connections
 
 The first step in using an HPC cluster is to establish a secure connection from your
 local computer. When we interact with a computer, we often use a *graphical user interface*,
 or GUI, with windows, icons, menus, and other visual elements.
-Because HPC systems are administered remotely, the *command-line interface* (CLI)
-remains the standard method for interacting with HPC environments. CLI-based workflows
-are lightweight, reproducible, and well suited to automation, allowing users to manage
-files, compile software, execute applications, and administer remote systems efficiently.
-Compared with graphical desktop environments, the CLI also consumes very little network
-bandwidth.
+HPC systems are run remotely, so the *command-line interface* (CLI) is the standard way to work on them. A CLI session uses little bandwidth, and you can repeat and script it. You use it to manage files, compile software and run programs.
 
 If you have ever opened the Windows Command Prompt or macOS Terminal, you have
 seen a CLI. If you have already taken "The Carpentries" courses on the UNIX
@@ -66,9 +59,7 @@ Shell or Version Control, you have used the CLI on your *local machine*
 extensively. The main new concept is opening a CLI session on the remote HPC
 cluster while taking appropriate precautions so that other people on the network
 cannot see (or modify) the commands you run or the results returned by the remote
-HPC system. We will use the _**S**ecure **Sh**ell_ protocol (or SSH) to open an
-encrypted network connection between two machines, allowing commands, files, and
-other data to be exchanged securely.
+HPC system. The _**S**ecure **Sh**ell_ protocol (SSH) opens an encrypted network connection between two machines. Commands, files and other data then travel over that connection.
 
 ![connect-to-remote.svg](fig/connect-to-remote.svg){
   max-width="50%"
@@ -125,8 +116,7 @@ while it is stored on your computer. After you enter the passphrase, the private
 identity can be loaded into the SSH agent. The agent can then use that identity for
 subsequent SSH authentication.
 
-An SSH agent is optional. It is a convenience mechanism that holds a private-key identity
-for authentication, so you do not need to enter the key's passphrase for every SSH connection.
+An SSH agent is optional. It keeps your decrypted private key in memory, so you type the passphrase once instead of for every SSH connection.
 
 :::::::::::::::::::::::::::::::::::::::::  caution
 
@@ -138,7 +128,7 @@ a new key pair. This includes cases where the key (or a copy) is stored in a dir
 with improper permissions, is transmitted over an unencrypted network, is sent as an
 attachment via unencrypted email, or is even displayed on your terminal window.
 
-Protect this key as if it unlocks your front door. In many ways, it does.
+Guard this key as you would the key to your front door. It gives the same kind of access.
 
 ::::::::::::::::::::::::::::::::::::::::::::::::::
 
@@ -149,8 +139,7 @@ passphrase to act as another layer of protection for your private SSH key.
 
 ## Considerations for SSH Key Passphrases
 
-When prompted, enter a strong passphrase that you will remember. There are two
-common approaches to this:
+When prompted, enter a strong passphrase that you will remember. Two common approaches:
 
 1. Create a memorable passphrase with some punctuation and number-for-letter
   substitutions, 32 characters or longer. Street addresses work well; just
@@ -207,8 +196,7 @@ Take a look in `~/.ssh` (use `ls ~/.ssh`). You should see two new files:
 
 ## If `ed25519` is not Supported on Your Local Computer (Use RSA for Older Systems)
 
-If key generation failed because ed25519 is not available, try using the older
-(but still strong and trustworthy) [RSA][wiki-rsa] cryptosystem. Again, first
+If key generation failed on ed25519, use the older [RSA][wiki-rsa] cryptosystem, which is still strong. Again, first
 check for an existing key:
 
 ```bash
@@ -262,9 +250,9 @@ Take a look in the folder you specified. You should see two new files:
 
 ### SSH Agent for Easier Key Handling
 
-A private SSH key is only as secure as the passphrase used to protect or unlock it.
+A private SSH key is only as safe as its passphrase.
 Entering the passphrase every time you establish an SSH connection can become tedious.
-This is where the [SSH agent][ssh-agent] comes in.
+The [SSH agent][ssh-agent] saves you from typing it each time.
 
 Using an SSH agent, you can enter your private key's passphrase once. The agent keeps
 the loaded private-key identity available for subsequent SSH connections until the
@@ -275,8 +263,7 @@ need to enter the passphrase for every new SSH connection.
 
 ### SSH Passphrase
 
-Just remember your passphrase, because once it expires in the agent, you have to
-type it in again.
+Remember your passphrase: once it expires in the agent, you type it again.
 
 :::
 
@@ -304,11 +291,7 @@ Open your terminal application and check if an agent is running:
   
   ## What's in a `$(...)`?
   
-  The syntax of this SSH agent command is unusual, based on what we've seen
-  in the UNIX Shell lesson. This is because the `ssh-agent` command starts
-  an authentication agent and prints a series of shell commands that allow
-  your current shell to communicate with it -- but *does not execute them*
-  automatically. 
+  This command looks odd next to what the UNIX Shell lesson showed. `ssh-agent` starts an authentication agent and prints the shell commands that connect your current shell to it. Running those commands is left to you.
   
   ```bash
   `r config$local$prompt` ssh-agent
@@ -326,7 +309,7 @@ Open your terminal application and check if an agent is running:
   to access the SSH agent connection you just created.
   
   You could run each line of the `ssh-agent` output yourself, and
-  achieve the same result. Using `eval` just makes this easier.
+  achieve the same result. `eval` does it in one step.
   
   
   ::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -392,16 +375,7 @@ Depending on your cluster configuration, SSH may prompt you for either your acco
 password or your private key's passphrase. Watch out: characters typed at either
 prompt are not displayed on the screen. Normal output will resume once you press `Enter`.
 
-You may have noticed that the prompt changed when you logged into the remote
-system using the terminal (if you logged in using PuTTY this will not apply
-because it does not offer a local terminal). This change is important because
-it can help you distinguish on which system the commands you type will be run
-when you pass them into the terminal. This change is also a small complication
-that we will need to navigate throughout the workshop. Exactly what is displayed
-as the prompt (which conventionally ends in `$`) in the terminal when it is
-connected to the local system and the remote system will typically be different
-for every user. We still need to indicate which system we are entering commands
-on though so we will adopt the following convention:
+The prompt changed when you logged in to the remote system with the terminal. PuTTY users will see no change, since PuTTY has no local terminal. The prompt tells you which system runs the commands you type. Its exact text (it usually ends in `$`) differs from user to user, so this lesson marks the system with the following convention:
 
 - ``r config$local$prompt`` when the command is to be entered on a terminal
   connected to your local computer
@@ -411,10 +385,7 @@ on though so we will adopt the following convention:
 
 ## Looking Around Your Remote Home
 
-Very often, many users are tempted to think of a high-performance computing
-installation as one giant, magical machine. Sometimes, people will assume that
-the computer they've logged onto is the entire computing cluster. So what's
-really happening? What computer have we logged on to? The name of the current
+People often picture an HPC installation as one giant machine, and assume the computer they logged in to is the whole cluster. Which computer did you log in to? The name of the current
 computer we are logged onto can be checked with the `hostname` command. (You
 may also notice that the current hostname is also part of our prompt!)
 
@@ -426,11 +397,10 @@ may also notice that the current hostname is also part of our prompt!)
 `r config$remote$host`
 ```
 
-The `hostname` identifies the computer to which you are currently connected. In most HPC systems,
+`hostname` prints the name of the computer you are connected to. In most HPC systems,
 this computer is known as the *login node*. The login node provides an interactive environment
 where users authenticate, manage files, compile applications (where permitted by local policy),
-and prepare computational work. Later in the course, you will learn how different types of jobs are
-submitted from the login node for execution.
+and prepare computational work. Later episodes show how to submit jobs from the login node.
 
 ::: callout
 
@@ -488,8 +458,7 @@ empty. To double-check, include hidden files in your directory listing:
 ```
 
 In the first column, `.` is a reference to the current directory and `..` a
-reference to its parent (``r config$remote$fs$home``). You may or may not see the
-other files, or files like them: `.bashrc` is a shell configuration file, which
+reference to its parent (``r config$remote$fs$home``). Your listing can show other files, or files like these: `.bashrc` is a shell configuration file, which
 you can edit with your preferences; and `.ssh` is a directory containing user-specific
 SSH configurations and authentication-related files. Its contents differ between
 your local computer and your HPC account.
@@ -570,8 +539,7 @@ which keys are already authorized on the remote system. When an SSH agent is ava
 its keys can be used during this process.
 
 With the `-i ~/.ssh/id_ed25519.pub` option, we explicitly select the public key that
-should be installed. This prevents `ssh-copy-id` from selecting other identities
-that may be available through the SSH agent or default identity files.
+should be installed. Without it, `ssh-copy-id` can pick other identities from the SSH agent or the default identity files.
 
 `ssh-copy-id` normally installs the selected public key in the remote account's
 authorized-key configuration, commonly `~/.ssh/authorized_keys`.

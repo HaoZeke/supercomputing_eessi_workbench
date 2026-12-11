@@ -26,9 +26,7 @@ receive output. It is also referred to as the terminal or command line.
 
 Some computers include a default Unix Shell program. The steps below describe
 some methods for identifying and opening a Unix Shell program if you already
-have one installed. There are also options for identifying and downloading a
-Unix Shell program, a Linux/UNIX emulator, or a program to access a Unix Shell
-on a server.
+have one installed. They also cover how to find and download a Unix Shell program, a Linux/UNIX emulator, or a program to reach a Unix Shell on a server.
 
 ### Unix Shells on Windows
 
@@ -43,18 +41,14 @@ the Windows start menu.
 
 #### Shell Programs for Windows
 
-- [Git for Windows][git4win] -- *Recommended*
-- [Windows Subsystem for Linux][wsl] -- advanced option for Windows 10
+- [Git for Windows][git4win]: *Recommended*
+- [Windows Subsystem for Linux][wsl]: advanced option for Windows 10
 
 ::::::::::::::::::::::::::::::::::::::  discussion
 
 ## Alternatives to Git for Windows
 
-Other solutions are available for running Bash commands on Windows. There is
-now a Bash shell command-line tool available for Windows 10. Additionally,
-you can run Bash commands on a remote computer or server that already has a
-Unix Shell, from your Windows machine. This can usually be done through a
-Secure Shell (SSH) client. One such client available for free for Windows
+Other solutions are available for running Bash commands on Windows. Windows 10 has a Bash command-line tool. You can also run Bash commands from Windows on a remote computer or server that has a Unix Shell, through a Secure Shell (SSH) client. One such client available for free for Windows
 computers is [PuTTY][putty]. See the reference below for information on
 installing and using PuTTY, using the Windows 10 command-line tool, or
 installing and using a Unix/Linux emulator.
@@ -72,8 +66,7 @@ For advanced users, you may choose one of the following alternatives:
 
 Commands in the Windows Subsystem for Linux (WSL), PowerShell, or Cygwin
 may differ slightly from those shown in the lesson or presented in the
-workshop. Please ask if you encounter such a mismatch -- you're
-probably not alone.
+workshop. Ask if you hit such a mismatch. Others in the room have likely hit it too.
 
 
 

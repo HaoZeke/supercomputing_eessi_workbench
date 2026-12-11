@@ -23,27 +23,17 @@ exercises: 5
 ::::::::::::::::::::::::::::::::::::::::::::::::::
 
 One of the major differences between using remote HPC resources and your own
-system (e.g. your laptop) is that remote resources are shared. How many users
-the resource is shared between at any one time varies from system to system, but
-it is unlikely you will ever be the only user logged into or using such a
-system.
+system (e.g. your laptop) is that remote resources are shared. The number of people on a system at once varies, and you will rarely be the only one.
 
-The widespread usage of scheduling systems where users submit jobs on HPC
-resources is a natural outcome of the shared nature of these resources. There
-are other things you, as an upstanding member of the community, need to
-consider.
+Sharing is why jobs go through a scheduler, and it asks a few more things of you.
 
 ## Be Kind to the Login Nodes
 
 The login node is often busy managing all of the logged in users, creating and
 editing files and compiling software. If the machine runs out of memory or
-processing capacity, it will become very slow and unusable for everyone. While
-the machine is meant to be used, be sure to do so responsibly -- in ways
-that will not adversely impact other users' experience.
+processing capacity, it will become very slow and unusable for everyone. Use it, but in ways that leave it usable for everyone else.
 
-Login nodes are always the right place to launch jobs. Cluster policies vary,
-but they may also be used for proving out workflows, and in some cases, may
-host advanced cluster-specific debugging or development tools. The cluster may
+Login nodes are always the right place to launch jobs. Cluster policies vary. Some sites also allow short workflow tests there, and some put debugging and development tools on them. The cluster may
 have modules that need to be loaded, possibly in a certain order, and paths or
 library versions that differ from your laptop, and doing an interactive test
 run on the head node is a quick and reliable way to discover and fix these
@@ -67,9 +57,7 @@ mechanism to get it done safely.
 You can always use the commands `top` and `ps ux` to list the processes that
 are running on the login node along with the amount of CPU and memory they are
 using. If this check reveals that the login node is somewhat idle, you can
-safely use it for your non-routine processing task. If something goes wrong
-\-- the process takes too long, or doesn't respond -- you can use the
-`kill` command along with the *PID* to terminate the process.
+safely use it for your non-routine processing task. If the process takes too long or stops responding, end it with `kill` and its *PID*.
 
 :::::::::::::::::::::::::::::::::::::::  challenge
 
@@ -87,15 +75,13 @@ Which of these commands would be a routine task to run on the login node?
 
 ## Solution
 
-Building software, creating directories, and unpacking software are common
+Building software, creating directories, and extracting archives are common
 and acceptable > tasks for the login node: options #2 (`make`), #3
 (`mkdir`), and #5 (`tar`) are probably OK. Note that script names do not
 always reflect their contents: before launching #3, please
 `less create_directories.sh` and make sure it's not a Trojan horse.
 
-Running resource-intensive applications is frowned upon. Unless you are
-sure it will not affect other users, do not run jobs like #1 (`python`)
-or #4 (custom MD code). If you're unsure, ask your friendly sysadmin for
+Running resource-intensive applications is frowned upon. Keep jobs like #1 (`python`) and #4 (custom MD code) off the login node unless you are sure they leave other users alone. If you're unsure, ask your friendly sysadmin for
 advice.
 
 
@@ -117,9 +103,7 @@ only use 100 of them! This problem can be compounded when people write scripts
 that automate job submission (for example, when running the same calculation or
 analysis over lots of different parameters or files). When this happens it
 hurts both you (as you waste lots of charged resource) and other users (who are
-blocked from accessing the idle compute nodes). On very busy resources you may
-wait many days in a queue for your job to fail within 10 seconds of starting due
-to a trivial typo in the job script. This is extremely frustrating!
+blocked from accessing the idle compute nodes). On a busy system you can wait days in the queue for a job that fails 10 seconds in on a typo.
 
 Most systems provide dedicated resources for testing that have short wait times
 to help you avoid this issue.
@@ -128,8 +112,7 @@ to help you avoid this issue.
 
 ## Test Job Submission Scripts That Use Large Amounts of Resources
 
-Before submitting a large run of jobs or a long-running job, first submit a
-smaller test to ensure everything functions as expected. A short, truncated test run
+Before submitting a large run of jobs or a long-running job, first submit a smaller test. A short, truncated test run
 helps verify that the job starts correctly and behaves as intended before scaling to
 full resource usage.
 
@@ -156,9 +139,7 @@ operation from the source code repository, this data is also less
 critical to protect.
 
 For larger amounts of data, especially important results from your runs,
-which may be irreplaceable, you should make sure you have a robust system in
-place for taking copies of data off the HPC system wherever possible
-to backed-up storage. Tools such as `rsync` can be very useful for this.
+which may be irreplaceable, set up a regular way to copy data off the HPC system to backed-up storage. Tools such as `rsync` can be very useful for this.
 
 Your access to the shared HPC system will generally be time-limited so you
 should ensure you have a plan for transferring your data off the system before
@@ -185,10 +166,7 @@ transfer data off the system throughout the project.
 
 ## Transferring Data
 
-As mentioned above, many users run into the challenge of transferring large
-amounts of data off HPC systems at some point (this is more often in
-transferring data off than onto systems but the advice below applies in either
-case). Data transfer speed may be limited by many different factors so the best
+Sooner or later you will need to move a large amount of data off an HPC system. The advice below applies to moving data on, too. Data transfer speed may be limited by many different factors so the best
 data transfer mechanism to use depends on the type of data being transferred
 and where the data is going.
 
@@ -202,9 +180,7 @@ and generally well-understood metric.
 
 **Latency** is a bit more subtle. For data transfers, it may be thought
 of as the amount of time it takes to get data out of storage and into
-a transmittable form. Latency issues are the reason it's advisable
-to execute data transfers by moving a small number of large
-files, rather than the converse.
+a transmittable form. Latency is the reason to move a few large files in place of many small ones.
 
 Some of the key components and their associated issues are:
 
@@ -234,11 +210,7 @@ Some of the key components and their associated issues are:
   general purpose network you may find the firewall for that network will limit
   the transfer rate you can achieve.
 
-As mentioned above, if you have related data that consists of a large number of
-small files it is strongly recommended to pack the files into a larger
-*archive* file for long term storage and transfer. A single large file makes
-more efficient use of the file system and is easier to move, copy and transfer
-because significantly fewer metadata operations are required. Archive files can
+Pack related data made of many small files into one *archive* file for long-term storage and transfer. One large file uses the file system better and is easier to move and copy: it needs far fewer metadata operations. Archive files can
 be created using tools like `tar` and `zip`. We have already met `tar` when we
 talked about data transfer earlier.
 
@@ -276,10 +248,8 @@ best way to transfer them to `r config$remote$name`?
 
 ## Solution
 
-1. `scp` will recursively copy the directory. This works, but without
-  compression.
-2. `rsync -ra` works like `scp -r`, but preserves file information like
-  creation times. This is marginally better.
+1. `scp` will recursively copy the directory, without compression.
+2. `rsync -ra` works like `scp -r`, but preserves file information like creation times, a small gain.
 3. `rsync -raz` adds compression, which will save some bandwidth. If you
   have a strong CPU at both ends of the line, and you're on a slow
   network, this is a good choice.
