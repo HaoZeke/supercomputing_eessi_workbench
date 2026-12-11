@@ -151,8 +151,8 @@ The same step timed both, on the `zen4` node, once the environment already match
 |---|---|---|
 | `eessi-arch-guard --shell`, target already right | 2.1 ms | 50 calls from bash, binary on a shared file system, process start included |
 | `module reload` | 1127 ms | 5 calls, each in a subshell |
-| Python prolog importing `archspec` | 46 ms cold, 38 ms warm | 50 runs on a workstation; from the tool's `tests/measure_noop.py` |
-| `eessi-arch-guard` alone, no shell around it | 3.5 ms cold, 0.17 ms warm | same 50-run script |
+| `eessi-arch-guard` alone, no shell around it | 3.5 ms cold, 0.17 ms warm | 50 runs on a workstation; the tool's `tests/measure_noop.py` |
+| An earlier Python prolog | 46 ms | quoted in the guard's [`docs/orgmode/explanation/vs-stock-eessi.org`](https://github.com/stackhands/eessi-arch-guard/blob/main/docs/orgmode/explanation/vs-stock-eessi.org); no script in the repository measures it |
 
 At 192 tasks on a node, a per-task `module reload` costs about 216 s of CPU per step.
 The guard costs 0.4 s.
@@ -162,10 +162,10 @@ For a 10,000-task array or a `TaskProlog` that runs for every task of every user
 [`eessi-arch-guard`](https://stackhands.github.io/eessi-arch-guard/) is one static binary built on [`zig-common`](https://stackhands.github.io/zig-common/).
 It needs no interpreter and no module to be loaded first.
 
-The two rows of the table that name a 50-run script cite `tests/measure_noop.py` in the guard's repository.
+The third row of the table comes from `tests/measure_noop.py` in the guard's repository.
 That script starts the guard 50 times with the CPU already matching, first without a job id and then with a warm cache, against a test stub of EESSI's detection script.
 It also times a bare `python3 -I -c pass` as a baseline.
-It does not time a prolog that imports `archspec`, so the third row of the table cannot be reproduced from this file.
+It does not time a Python prolog, so the fourth row cannot be reproduced from this file; the guard's documentation gives that figure without a method.
 To run it, set `TOOL_BIN` to a guard binary you downloaded, or build one in a clone with `zig build -Drelease=true`, then run `python3 tests/measure_noop.py`:
 
 ::: spoiler
