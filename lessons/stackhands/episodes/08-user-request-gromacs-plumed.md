@@ -21,6 +21,14 @@ The eOn episode followed a package nobody had packaged. This one is the common c
 
 Everything below was run on a production cluster on 10 December 2026. Paths, user names and job numbers are replaced; outputs are otherwise as printed.
 
+## What you need
+
+- `eb-local` 3.11.0 on `PATH` ([Setup](../learners/setup.md)).
+- A Slurm cluster with EESSI 2026.06 mounted and nodes with a node-local disk.
+- A project directory your group can write, for the install prefix. `/project/mygroup/eb-overlay` stands for it.
+- About 75 minutes on a full node for the build.
+- No file from a repository and no result of an earlier episode. The recipe comes out of EESSI in Step 2, and the job script is shown in full in Step 4.
+
 ## Step 1: is it already there?
 
 ```bash
@@ -33,7 +41,7 @@ GROMACS/2026.4-foss-2026.1
 PLUMED/2.10.0-foss-2026.1
 ```
 
-Both exist, and they share a toolchain. On this cluster PLUMED comes from EESSI itself and GROMACS from the site's layer, built with EESSI-extend; `module load EESSI/2026.06` alone shows the first and not the second. That split does not change anything below, because a project build can depend on both. Does this GROMACS already talk to PLUMED? PLUMED's own patch list answers for the patch route:
+Both exist, and they share a [toolchain](../learners/reference.md#glossary). On this cluster PLUMED comes from EESSI itself and GROMACS from the site's layer, built with EESSI-extend; `module load EESSI/2026.06` alone shows the first and not the second. That split does not change anything below, because a project build can depend on both. Does this GROMACS already talk to PLUMED? PLUMED's own patch list answers for the patch route:
 
 ```bash
 module load PLUMED/2.10.0-foss-2026.1
@@ -52,7 +60,7 @@ Available MD engines:
   ...
 ```
 
-PLUMED 2.10 has no patch for GROMACS 2026. It does not need one: since 2025 GROMACS carries its own PLUMED interface and loads the PLUMED kernel at run time. EasyBuild's GROMACS easyblock switches it on with `plumed = 'native'`, and upstream has a recipe that does so for 2025.2 (`GROMACS-2025.2-foss-2025a-PLUMED-2.9.4-native.eb`). So the job is a four-line variant of a recipe the site already trusts.
+PLUMED 2.10 has no patch for GROMACS 2026. It does not need one: since 2025 GROMACS carries its own PLUMED interface and loads the PLUMED kernel at run time. EasyBuild's GROMACS [easyblock](../learners/reference.md#glossary) switches it on with `plumed = 'native'`, and upstream has a recipe that does so for 2025.2 (`GROMACS-2025.2-foss-2025a-PLUMED-2.9.4-native.eb`). So the job is a four-line variant of a recipe the site already trusts.
 
 ## Step 2: write the variant
 
@@ -66,6 +74,8 @@ cp "$src"/GROMACS-2026.4-foss-2026.1.eb GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0
 ```
 
 The four commands print nothing. `ls` afterwards lists the copied recipe and the patch files.
+
+The copied recipe is EasyBuild's own [easyconfig](../learners/reference.md#glossary) for GROMACS 2026.4. `less GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb` shows it; this lesson has no recorded copy of the file itself, and the difference shown next is everything the variant changes.
 
 Then make the edit. The full difference:
 
@@ -88,7 +98,7 @@ Then make the edit. The full difference:
 
 The variant swaps the HDF5 line for PLUMED to keep the diff to one dependency. GROMACS uses HDF5 for H5MD trajectories; add the PLUMED line beside it instead if you need those.
 
-The version suffix gives the module its own name, so it sits beside the stock GROMACS and never shadows it. The recipe and its four patch files are now in one directory, which is all the robot needs.
+The version suffix gives the module its own name, so it sits beside the stock GROMACS and never shadows it. The recipe and its four patch files are now in one directory, which is all the [robot](../learners/reference.md#glossary) needs.
 
 This step is the same with or without stackhands. Writing the recipe is the judgement; no tool does it for you.
 
@@ -132,7 +142,7 @@ eb-local --project /project/mygroup/eb-overlay \
     GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb --robot="$PWD"
 ```
 
-The job script has one command in it. Submit it with `sbatch`, which prints one `Submitted batch job` line with the job number and returns. The build writes to `build-JOBID.out`. The start of that log:
+The job script has one command in it. Save it as `build.sh`. For your site, change the partition, the constraint, `--ntasks-per-node` to the core count of your nodes, and the project path. Submit it with `sbatch build.sh`, which prints one `Submitted batch job` line with the job number and returns. The build writes to `build-JOBID.out`. The start of that log:
 
 ```output
 eb-local: what this runs: eb-local --project /project/mygroup/eb-overlay --explain GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb --robot=/home/you/gmx-plumed
@@ -266,7 +276,7 @@ env -u LD_LIBRARY_PATH ldd "$bin" \
     | grep -v -e linux-vdso -e /cvmfs/software.eessi.io -e /project/mygroup/eb-overlay
 ```
 
-The loader has to be the one under the EESSI compatibility layer. The last command prints each library that resolves outside EESSI and the project tree, so no output is the good answer. Two things `check` reports are not in these lines. A `RUNPATH` in the second command is a finding, because `LD_LIBRARY_PATH` overrides it and `RPATH` is what EESSI builds with. And a run path into the tree of another CPU target is a finding, which by hand means reading each path for `zen2`.
+The loader has to be the one under the EESSI compatibility layer. The last command prints each library that resolves outside EESSI and the project tree, so no output is the good answer. Two things `check` reports are not in these lines. A `RUNPATH` in the second command is a finding, because `LD_LIBRARY_PATH` overrides it and `RPATH` is what EESSI builds with. And a [run path](../learners/reference.md#glossary) into the tree of another [CPU target](../learners/reference.md#glossary) is a finding, which by hand means reading each path for `zen2`.
 
 :::
 
