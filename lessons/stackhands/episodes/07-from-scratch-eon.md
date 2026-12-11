@@ -278,6 +278,16 @@ eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --missing-modules
 
 This prints the missing modules. It does not write an easystack, it does not give you a digest to compare between two runs, and it needs the EasyBuild environment loaded, so it cannot run in CI on a machine without EESSI.
 
+`eb-stack recipe check` refuses a recipe that is not valid Python, and fails on invalid metadata, checksum structure or robot dependencies. In the same loaded environment, the stock commands for those three are:
+
+```bash
+python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' eOn-3.7.1-foss-2026.1.eb
+eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --dry-run
+eb --check-contrib eOn-3.7.1-foss-2026.1.eb
+```
+
+The first prints nothing for valid Python. The second fails when a dependency has no recipe, where `recipe check` lists each dependency with its role. The third is the style and checksum check that EasyBuild's maintainers run on a contribution.
+
 :::
 
 ## Step 3: build in an owned prefix
@@ -323,6 +333,31 @@ eb-local site install slurm \
     --set shared_scratch=/path/of/shared/scratch --to site.toml
 export EB_LOCAL_CONFIG=$PWD/site.toml
 ```
+
+`site install` prints one line that names the file it wrote, and the `export` prints nothing.
+
+::: spoiler
+
+### By hand
+
+The site file is a short TOML file, and `site install` fills in a template. Written by hand it is:
+
+```toml
+[storage]
+node_local_root = "/path/where/slurm/mounts/local/disks"
+node_local_mount = "%u.%j"
+node_local_fstype = "xfs"
+shared_scratch = ["/path/of/shared/scratch"]
+
+[build]
+allocation_hint = "salloc -p cpu -n 16 -t 02:00:00"
+```
+
+`%u` is the user name and `%j` the job id, so the first two lines together name each job's own mount. `node_local_mount`, `node_local_fstype` and the partition in `allocation_hint` are the template's defaults; `--set` changes each. `eb-local site show slurm` with the same `--set` options prints the file and writes nothing.
+
+Two things to check on a file you wrote. `eb-local` reads it as a site file when it is a regular file that group and others cannot write, owned by root or by the owner of the `eb-local` program, so `chmod 644 site.toml`. And `eb-local site check site.toml` validates it, after which `eb-local config` shows each value with the file and line it came from.
+
+:::
 
 Then submit the coordinator. It is a one-core batch job that runs Snakemake; Snakemake submits the build as a second job on the partition named in `config.local.yaml`, waits for it, and submits the check as a third:
 
