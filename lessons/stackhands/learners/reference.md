@@ -153,78 +153,78 @@ Each tool does more than one lesson can run. This table lists every command of e
 
 Each episode links a term here at its first use. The definitions follow the tools' reference pages and the [EasyBuild documentation](https://docs.easybuild.io/terminology/).
 
-easyconfig
+easyconfig  
 : A text file in Python syntax, named `NAME-VERSION-TOOLCHAIN.eb`, that tells EasyBuild what to install: sources, checksums, toolchain, dependencies and build options. The lesson also calls it a recipe.
 
-easyblock
+easyblock  
 : The Python module in EasyBuild that carries out the build and install steps for an easyconfig. A generic easyblock such as `ConfigureMake`, `CMakeNinja` or `MesonNinja` serves many packages, and a package with unusual steps, such as GROMACS, has an easyblock of its own.
 
-toolchain
+toolchain  
 : A named set of compilers, with or without MPI and numerical libraries, that an easyconfig is built with. `GCCcore/15.2.0` is a compiler alone, and `foss/2026.1` adds Open MPI, FlexiBLAS, FFTW and ScaLAPACK.
 
-robot path
+robot path  
 : The directories in which `eb --robot` looks for the easyconfigs of dependencies. `--robot=DIR` puts `DIR` in front of the easyconfigs that EasyBuild has, and `eb-stack` takes the same kind of directory as `--easyconfigs`.
 
-RPATH and RUNPATH
+RPATH and RUNPATH  
 : Two entries in an ELF binary, `DT_RPATH` and `DT_RUNPATH`, that list the directories where the loader looks for the binary's libraries. The loader reads `DT_RPATH` before `LD_LIBRARY_PATH` and `DT_RUNPATH` after it, and EESSI builds with RPATH, so a variable in the shell cannot swap a library.
 
-sanity check
+sanity check  
 : The EasyBuild step after installation that looks for the files and directories in `sanity_check_paths` and runs the commands in `sanity_check_commands`. A build whose sanity check fails is reported as failed and gets no module.
 
-forwarder
+forwarder  
 : In `eb-staged-rebuild`, a local stand-in for a module of the base stack: `software/NAME/VERSION` as a symbolic link to the base tree, and a copy of the base module file that names the local path. Software built against it records the local path, so a later local rebuild of that module reaches it without a rebuild of its own.
 
-package config
+package config  
 : A TOML file that a person writes for `eb-stack package plan`, passed with `--package-config`. It holds what a foreign recipe cannot carry: names that differ between ecosystems, the easyblock, build options, extra requirements, sanity checks and profiles.
 
-stack file
+stack file  
 : The TOML file passed to `eb-stack package plan` as `--stack-policy`, such as `stacks/foss-2026.1.toml`. It names the toolchain of the stack and the pins that choose between versions of a dependency.
 
-digest
+digest  
 : The SHA-256 hash of some bytes, written as 64 hexadecimal digits. The input hashes of `eb-stack stack order --hashes-out` cover an easyconfig and the digests of everything it needs, and a closure's `tree_sha256` covers one module's installed tree.
 
-ledger
+ledger  
 : The log that `eb-stack ledger` keeps: one signed record per line, appended and never changed, arranged as an RFC 9162 Merkle tree. `eb-staged-rebuild`, `eb-pipeline` and the workflow template append to it, and `eb-local closure verify` checks an archive against it.
 
 <!-- vale rgoswami.ReviewRegister = NO -->
 
-inclusion proof
+inclusion proof  
 : The hashes on the path from one ledger entry to the root of the Merkle tree, with the signed head of the log. With the log's public key it shows that the entry is in the log, and the receiver needs no copy of the log.
 
 <!-- vale rgoswami.ReviewRegister = YES -->
 
-generation
+generation  
 : A toolchain generation, such as `2025b` or `2026.1`; EESSI 2026.06 carries 2026.1. `eb-staged-rebuild` uses the same word for the trees one installation path has held, one per published run.
 
-CPU target
+CPU target  
 : EESSI's name for a CPU type, such as `x86_64/amd/zen2`, which is the value of `EESSI_SOFTWARE_SUBDIR` and a directory level in every install path. Software built for one target can use instructions that a CPU of another target lacks.
 
-atomic directory exchange (`renameat2`)
+atomic directory exchange (`renameat2`)  
 : A Linux syscall with `RENAME_EXCHANGE` that swaps two existing directory paths in one kernel operation without leaving an absent path window.
 
-C2SP `tlog-tiles`
+C2SP `tlog-tiles`  
 : Standard static-file layout for RFC 9162 Merkle trees (256-hash tiles and 256-entry bundles) readable without a transparency server daemon.
 
-exit 78 (`EX_CONFIG`)
+exit 78 (`EX_CONFIG`)  
 : Standard sysexits configuration failure code emitted by `eessi-arch-guard --strict` when a target architecture cannot be initialized safely.
 
-inode budget
+inode budget  
 : Explicit upper bound on concurrent scratch filesystem inodes enforced by `eb-stack` before admitting parallel unpack/compile waves.
 
-`PackStore`
+`PackStore`  
 : Single file store in `rfc9162-tiles`, appended to and never rewritten, holding all tiles, manifests, and checkpoints with constant inode usage.
 
-overlay prefix
+overlay prefix  
 : A user- or project-owned EasyBuild tree layered on top of `/cvmfs/software.eessi.io` so local builds reuse shared compilers and MPI modules.
 
-closure (`eb-local closure`)
+closure (`eb-local closure`)  
 : The self-contained local EasyBuild subgraph (software trees, Lmod Lua modulefiles, and `closure-manifest.json`) layered above immutable `/cvmfs/software.eessi.io` base references, identified by a content-addressed `closure_id` (`sha256:...`).
 
-delta closure (`--have`)
+delta closure (`--have`)  
 : A closure archive generated with `closure have` + `closure export --have` that omits modules whose `tree_sha256` already exists on the destination prefix and validates `delta_required` prerequisites before import.
 
-closure receipt
+closure receipt  
 : A JSON record written under `<prefix>/.eb-local/closures/<closure_id>.json` after `closure promote` or `closure import`, enabling idempotent re-imports and post-install integrity checks with `closure verify --installed`.
 
-`SSHSIG` (`eb-local-closure-v1`)
+`SSHSIG` (`eb-local-closure-v1`)  
 : OpenSSH Ed25519 detached signature format verified in pure Zig by `eb-local closure verify` and `closure import` against an `allowed_signers` file.
