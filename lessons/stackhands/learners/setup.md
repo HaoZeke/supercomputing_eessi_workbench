@@ -2,11 +2,16 @@
 title: "Setup"
 ---
 
-You need a shell on a machine with EESSI 2026.06 mounted (see [Course Setup](https://supersurf.rgoswami.me/setup.html) and [Software from EESSI](https://supersurf.rgoswami.me/eessi/)). Episode 10 needs a Linux machine and no cluster; episodes 2 to 9 run jobs on a Slurm cluster. The outputs shown in the episodes were recorded on such a cluster in December 2026. Some were recorded with releases older than the ones in the table below; an output that prints a version shows the release it came from. User names, job numbers and site paths are replaced by placeholders; nothing else is edited.
+You need a shell on a machine with EESSI 2026.06 mounted (see [Course Setup](https://supersurf.rgoswami.me/setup.html) and [Software from EESSI](https://supersurf.rgoswami.me/eessi/)).
+Episode 10 needs a Linux machine and no cluster; episodes 2 to 9 run jobs on a Slurm cluster.
+The outputs shown in the episodes were recorded on such a cluster in December 2026.
+Some were recorded with releases older than the ones in the table below; an output that prints a version shows the release it came from.
+User names, job numbers and site paths are replaced by placeholders; nothing else is edited.
 
 ## Get the tools
 
-Each tool is one static binary with a published checksum. A site may already provide them as modules; check first:
+Each tool is one static binary with a published checksum.
+A site may already provide them as modules; check first:
 
 ```bash
 module avail eb-local eessi-arch-guard eb-keep-logs eb-staged-rebuild eb-stack
@@ -29,7 +34,8 @@ eb-local-3.8.2-x86_64-linux-musl: OK
 eb-local 3.8.2 (x86_64-linux-musl, safe, zig 0.17.1, 1fe41c0)
 ```
 
-The four Zig tools (`eb-local`, `eessi-arch-guard`, `eb-keep-logs`, `eb-staged-rebuild`) publish a bare binary and `SHA256SUMS`. The two Rust tools publish an archive and `sha256.sum`:
+The four Zig tools (`eb-local`, `eessi-arch-guard`, `eb-keep-logs`, `eb-staged-rebuild`) publish a bare binary and `SHA256SUMS`.
+The two Rust tools publish an archive and `sha256.sum`:
 
 ```bash
 base=https://github.com/stackhands/eb-stack/releases/download/v0.14.0
@@ -40,7 +46,8 @@ tar -xJf eb_stack-x86_64-unknown-linux-musl.tar.xz
 install -m 755 eb_stack-x86_64-unknown-linux-musl/eb-stack ~/.local/bin/
 ```
 
-The same steps install the other tools. Change the name and the version in the two download lines:
+The same steps install the other tools.
+Change the name and the version in the two download lines:
 
 | Tool | Release | File to download | Checksum file |
 |---|---|---|---|
@@ -51,9 +58,14 @@ The same steps install the other tools. Change the name and the version in the t
 | `eb-stack` | 0.14.0 | `eb_stack-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
 | `eb-pipeline` | 0.7.1 | `eb-pipeline-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
 
-Each file is at `https://github.com/stackhands/TOOL/releases/download/vRELEASE/FILE`. On an Arm machine, replace `x86_64` with `aarch64`. `tar -tJf` on an archive lists the programs in it before you unpack.
+Each file is at `https://github.com/stackhands/TOOL/releases/download/vRELEASE/FILE`.
+On an Arm machine, replace `x86_64` with `aarch64`.
+`tar -tJf` on an archive lists the programs in it before you unpack.
 
-The [easybuild-workflow-template](https://github.com/stackhands/easybuild-workflow-template) repository does this for five of the tools with one command, `pixi run tools`. It reads the releases and their SHA-256 values from `tools.yaml`, installs into `.tools/bin` in the checkout, and stops when a download does not match. `eb-pipeline` is not in that file. [From scratch](../episodes/07-from-scratch-eon.md) uses the template.
+The [easybuild-workflow-template](https://github.com/stackhands/easybuild-workflow-template) repository does this for five of the tools with one command, `pixi run tools`.
+It reads the releases and their SHA-256 values from `tools.yaml`, installs into `.tools/bin` in the checkout, and stops when a download does not match.
+`eb-pipeline` is not in that file.
+[From scratch](../episodes/07-from-scratch-eon.md) uses the template.
 
 ```yaml
 # The stackhands tools a run uses, by release asset and SHA-256. The tools
@@ -89,7 +101,8 @@ Source: [`tools.yaml`](https://github.com/stackhands/easybuild-workflow-template
 
 ## A different EESSI version
 
-`eb-local` loads `EESSI/2026.06` and `EESSI-extend/2026.06-easybuild` unless told otherwise. To work on an older stack, name both modules before initialising EESSI, in interactive shells and in every batch script:
+`eb-local` loads `EESSI/2026.06` and `EESSI-extend/2026.06-easybuild` unless told otherwise.
+To work on an older stack, name both modules before initialising EESSI, in interactive shells and in every batch script:
 
 ```bash
 export EESSI_VERSION=2025.06
@@ -137,7 +150,10 @@ The clone holds these files at its top level (documentation, licence and CI file
 `-- tools.yaml
 ```
 
-`config.yaml` is the file you copy and edit. The first four keys are the site values: set `target` to the `EESSI_SOFTWARE_SUBDIR` of the nodes you build for and `install_root` to a directory you own. Leave `eb_local_version` as it is; it has to match the release in `tools.yaml`. The keys from `recipe` to `expected_output` describe the bundled example package and stay as they are for a first run:
+`config.yaml` is the file you copy and edit.
+The first four keys are the site values: set `target` to the `EESSI_SOFTWARE_SUBDIR` of the nodes you build for and `install_root` to a directory you own.
+Leave `eb_local_version` as it is; it has to match the release in `tools.yaml`.
+The keys from `recipe` to `expected_output` describe the bundled example package and stay as they are for a first run:
 
 ```yaml
 # Copy this file to config.local.yaml and set the site-specific values.
