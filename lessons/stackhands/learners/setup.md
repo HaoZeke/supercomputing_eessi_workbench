@@ -30,8 +30,8 @@ eb-local --version
 ```
 
 ```output
-eb-local-3.8.2-x86_64-linux-musl: OK
-eb-local 3.8.2 (x86_64-linux-musl, safe, zig 0.17.1, 1fe41c0)
+eb-local-3.11.1-x86_64-linux-musl: OK
+eb-local 3.11.1 (x86_64-linux-musl, safe, zig 0.17.1, cfc35cc)
 ```
 
 The four Zig tools (`eb-local`, `eessi-arch-guard`, `eb-keep-logs`, `eb-staged-rebuild`) publish a bare binary and `SHA256SUMS`.
