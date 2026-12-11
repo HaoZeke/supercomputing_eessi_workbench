@@ -2325,7 +2325,8 @@ Source: [`config.yaml`](https://github.com/stackhands/easybuild-workflow-templat
 Change `project` to your project directory.
 `ledger_config` is optional; it names the JSON file that [the rebuild episode](05-safe-rebuilds-logs-and-provenance.md) shows.
 
-The first time, the module is not in the project tree yet, and the rule copies the verified build there with `eb-local closure promote`.
+The rule runs `eb-local closure publish`.
+The first time, the module is not in the project tree yet, and `publish` copies the verified build there as `eb-local closure promote` does.
 Nothing is rebuilt.
 
 The first attempt at this step stopped before copying anything:
@@ -2503,15 +2504,27 @@ To see a library's run path yourself:
 readelf -d $PREFIX/software/eOn/3.7.1-foss-2026.1/lib/libeonclib.so | grep -E 'RPATH|RUNPATH'
 ```
 
-PUBLISH_FIRST_OUTPUT
+::: caution
+
+### Output being recorded
+
+The output of a first publication is being recorded: `eb-local closure publish` prints what `eb-local closure promote` prints, and since the rule passes `--json` that is one `closure-promote` JSON document, the last line of `.work/<identity>/publish.log`.
+
+:::
 
 Later, the recipe changes: a patch, a newer dependency.
 The workflow builds and checks the new version in a new prefix as before.
 When it publishes, the module already exists in the project tree, and jobs may be running from it.
 Overwriting the directory in place would change files under those jobs.
-The rule instead runs `eb-staged-rebuild`, which builds into a staging directory under its state root, on the same file system as the live directory, checks the stage, and exchanges the two directories in one `renameat2` call:
+`eb-local closure publish` instead runs `eb-staged-rebuild`, which builds into a staging directory under its state root, on the same file system as the live directory, checks the stage, and exchanges the two directories in one `renameat2` call:
 
-PUBLISH_REPLACE_OUTPUT
+::: caution
+
+### Output being recorded
+
+The output of a replacement is being recorded: `.work/<identity>/publish.log` holds EasyBuild's output and the lines of `eb-staged-rebuild run`, each starting `eb-staged-rebuild:`, and ends with one JSON line of `kind` `closure-publish` and `route` `staged-rebuild` that names the module and the tree.
+
+:::
 
 A job that started before the exchange keeps the files it has open, under the old directory's new hidden name.
 A job that starts after it loads the new build.
@@ -2557,7 +2570,7 @@ The package config, catalog and stack policy from this episode are its inputs un
 | Failure | `eb-keep-logs` | logs under `.work/` |
 | Run | `eessi-arch-guard` | nothing: it runs in each job |
 | Share | `eb-local closure`, `eb-stack ledger` | archive, signed log, proof |
-| Publish | `eb-local closure promote`, `eb-staged-rebuild` | journal under the tree's state root |
+| Publish | `eb-local closure publish`, `eb-staged-rebuild` | journal under the tree's state root |
 
 <!-- vale rgoswami.ReviewRegister = YES -->
 
