@@ -7,12 +7,14 @@ exercises: 15
 ::: questions
 - Which operational failures appear at the boundary between EasyBuild, EESSI, and Slurm?
 - When is stock EasyBuild or EESSI alone enough, and when do `stackhands` tools prevent real cluster outages?
+
 :::
 
 ::: objectives
 - Map nine recurring HPC software-stack failures to the tool boundary that creates them.
 - Explain why single-purpose static binaries and crates beat monolithic shell glue.
 - Decide whether a workflow needs stock tooling alone or one or more `stackhands` components.
+
 :::
 
 ## What you need
@@ -76,7 +78,9 @@ A research group runs a 500-task Slurm array. The login node is AMD `zen2`, and 
 ## Solution
 
 The Slurm-to-EESSI boundary failed: `sbatch` exported the login node's `EESSI_*` variables into tasks executing on a different [CPU target](../learners/reference.md#glossary). The cheapest fix is in the job script: `module purge` and a fresh `module load` at the top, so each task loads for the node it is on. Where that cannot be enforced, for 500 users or for interactive `srun`, `eessi-arch-guard` as the task prolog makes the same check before every task for about 2 ms.
+
 :::
+
 ::::
 
 :::: challenge
@@ -90,7 +94,9 @@ A site serves its stack from CernVM-FS. Every job script its users run starts wi
 Two rows are covered. The live-rebuild row does not apply: on CernVM-FS a transaction already swaps a rebuilt package in atomically, and `eb-staged-rebuild` is for stacks on NFS, Lustre or GPFS. The heterogeneous-CPU row is covered for batch jobs, because each script loads modules on the node it runs on. One part of that row is left: an interactive `srun` from a login shell with modules loaded has no script to put `module purge` in.
 
 The other rows do not depend on either fact. They apply as soon as somebody installs on top of the stack (project builds, sharing them, a build for another CPU type, a failed build's logs), builds many packages under a scratch quota (sharding, a site runner), or is asked for a record of what was built from what (provenance).
+
 :::
+
 ::::
 
 ## Reference
@@ -110,4 +116,5 @@ The other rows do not depend on either fact. They apply as soon as somebody inst
 - Stock EasyBuild, EESSI, and Slurm each solve one layer; failures cluster at the handoffs between them.
 - `stackhands` provides nine independent, composable tools rather than one monolithic replacement.
 - Adopt the components that match real operational failures on your cluster and no others, and hold each to four questions: does upstream do it, can I see what it does, can I stop using it, what does it cost.
+
 :::

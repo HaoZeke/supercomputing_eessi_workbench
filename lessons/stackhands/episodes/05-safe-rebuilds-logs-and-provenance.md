@@ -7,6 +7,7 @@ exercises: 15
 ::: questions
 - Why can `eb --rebuild` crash active jobs on a shared filesystem, and how does `eb-staged-rebuild` avoid that window?
 - How do `eb-keep-logs` and `rfc9162` preserve failure diagnostics and tamper-evident stack history offline?
+
 :::
 
 <!-- vale rgoswami.ReviewRegister = NO -->
@@ -15,6 +16,7 @@ exercises: 15
 - Stage a rebuild into a parallel tree, swap it in atomically with `eb-staged-rebuild run` (`renameat2(RENAME_EXCHANGE)`), and undo it with `eb-staged-rebuild rollback`.
 - Capture failed EasyBuild logs with `eb-keep-logs failed` and rotate pipeline log trees with `eb-keep-logs rotate`.
 - Generate and offline-verify a standalone RFC 9162 inclusion proof with `rfc9162-sidecar`.
+
 :::
 
 <!-- vale rgoswami.ReviewRegister = YES -->
@@ -443,6 +445,7 @@ A site operator needs to patch an OpenSSL vulnerability inside an active 2026 st
 <!-- vale rgoswami.ReviewRegister = YES -->
 
 :::
+
 ::::
 
 :::: challenge
@@ -458,7 +461,9 @@ It prints two lines. The first names the kept session log, `hello-fail-1.0.faile
 The file `hello-fail-1.0.failed.command-out.txt` is missing. EasyBuild writes a command's output below `EASYBUILD_TMPDIR`, and `eb-keep-logs` copies it from there and from nowhere else.
 
 That file was the 122-byte answer, the `configure: error: libfrobnicate 2.0 or newer is required` line. The saved standard output says that `configure` failed and does not say why. The fix is the one `export` line before `eb`.
+
 :::
+
 ::::
 
 ## Reference
@@ -474,4 +479,5 @@ That file was the 122-byte answer, the `configure: error: libfrobnicate 2.0 or n
 - On CernVM-FS you need none of this; with `--tmp-logdir` on project storage and one build at a time you may not need `eb-keep-logs` either.
 - `eb-keep-logs failed` captures ephemeral EasyBuild failure traces before Slurm wipes node-local scratch, and `eb-keep-logs rotate` keeps log trees bounded.
 - `rfc9162` brings RFC 9162 Merkle proofs, C2SP `tlog-tiles`, and Ed25519 checkpoints to shared HPC storage with zero server daemon.
+
 :::

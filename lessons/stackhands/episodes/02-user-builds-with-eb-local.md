@@ -7,6 +7,7 @@ exercises: 15
 ::: questions
 - When is `EESSI-extend` on its own enough for a user install?
 - Which environment variables decide where a build goes, and what does `eb-local` do with each?
+
 :::
 
 ::: objectives
@@ -14,6 +15,7 @@ exercises: 15
 - Read `eb-local config --check`, `doctor` and `--explain`, and name every variable a build sets or removes.
 - Build an easyconfig into a project prefix inside a job, and load it in a batch script.
 - Write the same build by hand from the `--explain` output.
+
 :::
 
 ## What you need
@@ -500,7 +502,9 @@ Your lab shares `/project/chem-sim` across eight researchers who run jobs on bot
 
 1. Hardcoding one `modules/all` directory serves `zen2` binaries (or missing AVX-512 optimizations, or the reverse `SIGILL` if built on `zen4` and executed on `zen2`) across both microarchitectures. `eb-local` partitions installs by `$EESSI_SOFTWARE_SUBDIR`.
 2. Modifying `~/.bashrc` leaks modules into Slurm jobs before compute-node EESSI initialization. Calling `eval "$(eb-local --project /project/chem-sim/eb-overlay env)"` inside the batch script activates the exact overlay for the node executing the job.
+
 :::
+
 ::::
 
 :::: challenge
@@ -516,7 +520,9 @@ With `--project` the script sets `EESSI_PROJECT_INSTALL`. Without it the script 
 Before that, the script unsets every variable that could redirect the install: the four `EESSI_*_INSTALL` variables, `EESSI_SITE_SOFTWARE_PREFIX`, the three EESSI overrides and the four `EASYBUILD_INSTALLPATH*` and `EASYBUILD_PREFIX` variables.
 
 After EESSI-extend has loaded, the script refuses to build unless `EASYBUILD_INSTALLPATH` is inside `<prefix>/versions/`. A site hook or a leftover variable that moved the install path stops the build there.
+
 :::
+
 ::::
 
 ## Reference
@@ -531,4 +537,5 @@ After EESSI-extend has loaded, the script refuses to build unless `EASYBUILD_INS
 - Reusing EESSI dependencies with `--robot` avoids recompiling compilers and MPI stacks into personal quotas.
 - Activate overlays dynamically inside job scripts instead of hardcoding microarchitecture paths in `~/.bashrc`.
 - Promote or export signed, relocatable module [closures](../learners/reference.md#glossary) with `eb-local closure` (`plan`, `promote`, `export`, `verify`, `import`, `exec`) instead of copying prefixes by hand.
+
 :::

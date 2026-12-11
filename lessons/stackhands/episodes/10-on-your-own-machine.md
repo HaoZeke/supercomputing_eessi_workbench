@@ -8,6 +8,7 @@ exercises: 10
 - I use conda on a workstation and have never submitted a job. Is any of this for me?
 - What replaces `environment.yml`, `conda activate` and `conda install`?
 - Where does this do less than conda, and where does it do more?
+
 :::
 
 ::: objectives
@@ -15,6 +16,7 @@ exercises: 10
 - Pin a project to an exact set of modules with `eb-local dev --lock`, and load it again with `--locked`.
 - Compile your own code against the stack and check what the binary will load at run time.
 - Say when conda remains the better tool.
+
 :::
 
 The earlier episodes work on a cluster. `eb-local` does not need one: on a machine with no `sbatch` it works in workstation mode by itself, with builds in a private directory on the local disk. The software comes from the same place as on a cluster, EESSI, which a Linux machine mounts over the network with CernVM-FS. A file is fetched the first time something opens it and cached after that.
@@ -271,7 +273,9 @@ python -m venv --system-site-packages .venv
 ```
 
 Commit `eb-local.lock`, `.envrc` and a `requirements.txt` with the one PyPI package pinned. Do not commit `.venv`. `--system-site-packages` lets the virtual environment see NumPy, SciPy and mpi4py from the modules, so `pip` installs the one package and nothing else. `mpi4py` here is built against the Open MPI that the cluster uses, which is the reason to take it from a module and not from PyPI.
+
 :::
+
 ::::
 
 :::: challenge
@@ -285,7 +289,9 @@ You log in to a cluster node with an AMD Zen 4 CPU, where EESSI detects `x86_64/
 The CPU target in the path changes from `x86_64/intel/haswell` to `x86_64/amd/zen4`. The rest stays: the same repository, the same EESSI version, the same `Python/3.14.2-GCCcore-15.2.0`. EESSI looked at the CPU and chose the build made for its family. The last line still prints `LD_LIBRARY_PATH=unset`, because each binary records where its libraries are.
 
 The lock does not load. It records `"cpu_target":"x86_64/intel/haswell"`, and `--locked` checks that against the shell's target: the lines it prints say that the targets differ and load none of the lock's modules. The same names would mean other builds here. Run `eb-local dev --lock` with the same two modules on the Zen 4 node to write a lock for it.
+
 :::
+
 ::::
 
 ## Reference
@@ -299,4 +305,5 @@ The lock does not load. It records `"cpu_target":"x86_64/intel/haswell"`, and `-
 - `eb-local dev --lock` pins a project to exact modules, EESSI version and CPU target; `--locked` loads that set again and downloads nothing new.
 - A binary compiled in `dev` takes its loader and libraries from EESSI, so it runs on any distribution that mounts EESSI.
 - conda remains the better tool on macOS and Windows, and for packages that conda-forge has and EESSI lacks.
+
 :::

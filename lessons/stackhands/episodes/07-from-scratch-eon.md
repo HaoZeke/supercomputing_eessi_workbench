@@ -8,6 +8,7 @@ exercises: 30
 - What does it take to add a package that EESSI and EasyBuild do not provide, starting from the recipe another ecosystem already maintains?
 - Which steps of that work are judgement, and which are bookkeeping that a tool can carry?
 - How do the stackhands tools hand work to each other, from a conda-forge recipe to a verified, shareable build?
+
 :::
 
 ::: objectives
@@ -16,6 +17,7 @@ exercises: 30
 - Build the result in an owned, content-addressed prefix with the `easybuild-workflow-template` Snakemake workflow.
 - Add a variant as a small layer on top of the first build.
 - Say, for each step, what the manual equivalent is and what it costs.
+
 :::
 
 The earlier episodes introduced one tool at a time. This one follows a single package through all of them. The package is [eOn](https://eondocs.org/) 3.7.1, a code for long-timescale atomistic simulation. It is a fair test: a Meson build with a C++ client and a Python server, seven source archives, a Rust-built subproject, and three dependencies that EasyBuild 5.4.2 has no recipe for at the `foss/2026.1` toolchain. Nothing in the walkthrough is specific to one cluster. It needs EESSI 2026.06, a Slurm allocation with a node-local disk, and network access for source downloads.
@@ -2383,7 +2385,9 @@ Two digests change: quill's and eOn's. A digest covers the recipe and the digest
 The workflow builds all five again. It names the install prefix by a hash over the recipe, every dependency recipe under `robot_paths`, the target and the tool version. One edited dependency recipe gives a new prefix, and a new prefix is empty. The failed prefix stays where it was, with its logs.
 
 The digests say what has to be rebuilt in a tree that is kept. The prefix identity says which tree a build belongs to.
+
 :::
+
 ::::
 
 :::: challenge
@@ -2407,7 +2411,9 @@ The easyconfig under `bundles/` is generated output, and the next plan writes it
 The content comes from the conda-forge recipe, whose test already runs `test -f ${PREFIX}/include/quill/Frontend.h`: quill consists of headers alone, so there is no `bin/` to find.
 
 Then run the `eon_plan` rule again (`pixi run maintain eon_plan --config variant=core`). The regenerated recipe carries the check, and the next coordinator job builds into a new prefix.
+
 :::
+
 ::::
 
 ## Reference
@@ -2429,6 +2435,7 @@ Then run the `eon_plan` rule again (`pixi run maintain eon_plan --config variant
 - A variant that changes dependencies is its own package config and its own small workflow file; its prefix never collides with the first build's.
 - The workflow builds and checks as batch jobs, keeps failure logs, and writes nothing long-running on a login node.
 - A closure with a ledger proof says who made an archive and when; a staged rebuild replaces a live installation without breaking running jobs.
+
 :::
 
 <!-- vale rgoswami.ReviewRegister = YES -->

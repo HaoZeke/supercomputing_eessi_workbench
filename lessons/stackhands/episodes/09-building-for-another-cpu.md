@@ -8,6 +8,7 @@ exercises: 15
 - The jobs run on one CPU type and the one free node is another. Can you still build for them?
 - Why is setting `EESSI_SOFTWARE_SUBDIR_OVERRIDE` not enough?
 - When does a masked CPU, a virtual machine, or an emulator do the job, and what does each cost?
+
 :::
 
 ::: objectives
@@ -16,6 +17,7 @@ exercises: 15
 - Check an installed tree for instructions its target does not have, with `eb-local audit-isa` and by hand.
 - Run a command as a CPU of another architecture under full emulation, and say when that is worth its cost.
 - Do the same build by hand, and list what the hand version leaves unchecked.
+
 :::
 
 Every episode so far built on the node type that runs the software. That is the right default, and [the eb-local episode](02-user-builds-with-eb-local.md) makes it a rule: build in a job, on the partition the jobs run on. This episode is for the days when that cannot be done. The partition is full for a week. The cluster of the new CPU type has not arrived yet. The build service runs on one machine and the stack serves five CPU types.
@@ -493,7 +495,9 @@ Your cluster has login nodes with Zen 2 CPUs, a large partition of Zen 4 nodes, 
 Zen 4 has every instruction Zen 2 has, so a Zen 4 node can build the Zen 2 tree under a mask or a virtual machine, and builds its own tree natively. Nothing on a Zen 2 node can build the Zen 4 tree.
 
 Ice Lake and Zen 4 both have AVX-512, and each lacks some of the other's extensions, so check with `eb-local doctor --cpu-target icelake` on the Zen 4 node instead of guessing. The vendor string differs, which rules out the `cpuid` route (a mask keeps the host's vendor) and leaves `kvm`. If the Ice Lake nodes are free, the native build there is simpler than either.
+
 :::
+
 ::::
 
 :::: challenge
@@ -509,7 +513,9 @@ eb-local audit-isa "$EBROOTNAME" --target TARGET_OF_THE_FAILING_PARTITION
 ```
 
 It names the file, the instruction and the CPU feature. If the tree has `easybuild/eb-local-build-mode.json`, read it: `route` and `host_cpu` say where it was built. If there is no such file and the audit shows instructions beyond the target, the likely history is the trap from the top of this episode: the override was set and the build ran on a newer CPU.
+
 :::
+
 ::::
 
 ## Reference
@@ -523,4 +529,5 @@ It names the file, the instruction and the CPU feature. If the tree has `easybui
 - `eb-local doctor --cpu-target` and `--explain --cpu-target` answer "can I, and how" before a job is spent; check their answer against the rule.
 - `eb-local audit-isa` checks any installed tree for instructions its target lacks, however it was built.
 - Native builds on the real node type remain the default. Masked builds are for when that node type is not available.
+
 :::

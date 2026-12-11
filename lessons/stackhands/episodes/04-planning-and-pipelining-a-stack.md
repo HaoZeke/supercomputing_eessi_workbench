@@ -7,12 +7,14 @@ exercises: 15
 ::: questions
 - Why do monolithic `eb --easystack` loops fail on large HPC software releases?
 - How do `eb-stack`, `eb-pipeline`, and `easybuild-workflow-template` separate dependency solving, inode admission, and cluster execution?
+
 :::
 
 ::: objectives
 - Generate a sharded build plan held to an inode budget with `eb-stack stack shard` and `eb-stack stack admit`.
 - Connect a declarative site file to `eb-pipeline` to produce machine-readable run results, JUnit reports through its companion `eb-junit`, and provenance attestations.
 - Run a reproducible Snakemake + Pixi single-recipe dry run with `easybuild-workflow-template`.
+
 :::
 
 ## What you need
@@ -369,7 +371,9 @@ Your site has a 1,000,000-inode scratch quota per build account. Submitting 12 p
 ## Solution
 
 `eb-stack stack shard --inode-quota` computes per-shard inode footprints and `max_concurrent_shards`, and `eb-stack stack admit` checks live quota plus active reservations before admitting each job (exiting `78` when headroom is insufficient). That paces heavy unpackers (LLVM, GCC, Boost) below the filesystem quota while still allowing lightweight pure-Python or small C libraries to run at full shard concurrency. Hard-capping the Slurm array to 2 wastes wall time across all lightweight packages in the stack.
+
 :::
+
 ::::
 
 :::: challenge
@@ -387,7 +391,9 @@ An account has a quota of 1,000,000 inodes and 700,000 are in use. The reservati
 - The largest footprint that fits is 300,000 - 100,000 = 200,000.
 
 After the second call the reservation counts against the next job, so the largest footprint that fits drops to 180,000 while that reservation stands.
+
 :::
+
 ::::
 
 ## Reference
@@ -402,4 +408,5 @@ After the second call the reservation counts against the next job, so the larges
 - Separate dependency solving and inode budgeting (`eb-stack stack shard` + `stack admit`) from cluster execution (`eb-pipeline` or Snakemake).
 - Declarative site files (`eb-pipeline check`, `plan`, `run`, `verify`) replace brittle cluster-specific shell and Jenkins glue with repeatable plans and run results that `eb-junit` turns into JUnit.
 - Locked Pixi + Snakemake workflows (`easybuild-workflow-template`) make a single-recipe install and smoke test resumable, with optional closure export.
+
 :::

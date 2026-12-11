@@ -7,6 +7,7 @@ exercises: 20
 ::: questions
 - A user asks for a variant of a package the stack already has. What do you run, in what order?
 - How do you know the result is what was asked for, and hand it over?
+
 :::
 
 ::: objectives
@@ -15,6 +16,7 @@ exercises: 20
 - Check the result the way it will be used, and without any stackhands tool on `PATH`.
 - Pack the build, verify it, and import it somewhere else.
 - Do each step by hand, and count what the hand version leaves to you.
+
 :::
 
 The eOn episode followed a package nobody had packaged. This one is the common case at a service desk. The stack has GROMACS 2026.4 and PLUMED 2.10.0 as separate modules. Somebody wants GROMACS that can run PLUMED. Under a "two versions per package" policy a variant with a plugin counts as its own package, so it is not going into the central stack this week. They have a project directory.
@@ -354,7 +356,9 @@ module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 ```
 
 `eb-local env` loads EESSI on the node the job runs on, so `MODULEPATH` gets the tree for that node's CPU. Without `eb-local`: `export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay` and `module load EESSI/2026.06 EESSI-extend/2026.06-easybuild`, also inside the job and after `module purge`.
+
 :::
+
 ::::
 
 :::: challenge
@@ -366,7 +370,9 @@ Suppose one of GROMACS's test binaries fails on your cluster and the build stops
 ## Solution
 
 The log named on the "Temporary log file in case of crash" line, under `<prefix>/.eb-local/logs/`. It is on project storage because `eb-local` sets `EASYBUILD_TMP_LOGDIR` there, so it outlives the job. By hand you would pass `--tmp-logdir` on project storage to `eb`. The failing test's own output is under `EASYBUILD_TMPDIR`, on the node disk; [the log episode](05-safe-rebuilds-logs-and-provenance.md) shows how to keep that too.
+
 :::
+
 ::::
 
 ## Reference
@@ -380,5 +386,6 @@ The log named on the "Temporary log file in case of crash" line, under `<prefix>
 - `eb-local --explain`, then one command in a job script, builds into a project prefix under the EESSI version and CPU target of the build node.
 - The result is a plain EESSI-extend tree: it loads without any stackhands tool.
 - Each step has a manual equivalent. The tools are worth it when the same request comes in every week.
+
 :::
 

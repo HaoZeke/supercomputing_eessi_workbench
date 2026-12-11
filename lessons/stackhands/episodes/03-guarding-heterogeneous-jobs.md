@@ -7,6 +7,7 @@ exercises: 15
 ::: questions
 - What happens when Slurm exports login-node EESSI variables onto a compute node with a different CPU or GPU?
 - When is `module purge` or `module reload` enough, and what does a per-task check cost at job-array scale?
+
 :::
 
 ::: objectives
@@ -14,6 +15,7 @@ exercises: 15
 - Measure what the check costs per task: `eessi-arch-guard`, `module reload`, and a Python prolog.
 - Write the same check by hand, and say what the hand-written version leaves open.
 - Configure `eessi-arch-guard` in batch scripts (`--shell --strict`), pre-submit checks (`--check-submit`), or the Slurm `TaskProlog` (fail-open: a failed reload is reported and the task still starts), and know that `--strict` alone fails fast with exit code 78.
+
 :::
 
 ## What you need
@@ -375,7 +377,9 @@ You log into a `zen2` head node, run `module load EESSI/2026.06`, and submit a j
 
 - On the `zen4` compute node, `eessi-arch-guard` detects that the live [CPU target](../learners/reference.md#glossary) (`x86_64/amd/zen4`) disagrees with inherited `EESSI_SOFTWARE_SUBDIR` (`x86_64/amd/zen2`), reloads EESSI for `zen4`, and emits updated `export`/`unset` lines so the workload runs with AVX-512 builds.
 - On a `zen2` compute node, the inherited target matches the hardware; the guard confirms it in about 2 ms including process start, prints nothing to evaluate, and Lmod is never started.
+
 :::
+
 ::::
 
 :::: challenge
@@ -399,7 +403,9 @@ fi
 ```
 
 An assignment returns the status of its command substitution, so the `if` sees the 78 and the step ends with it. Slurm then records `ExitCode=78:0`.
+
 :::
+
 ::::
 
 ## Reference
@@ -413,4 +419,5 @@ An assignment returns the status of its command substitution, so the `if` sees t
 - A script that starts with `module purge` and loads EESSI itself needs no guard; test `module reload` on your own site before relying on it.
 - `eessi-arch-guard` covers what a script cannot: interactive `srun` through a `TaskProlog`, accelerator targets, and a per-task cost of about 2 ms where `module reload` costs about 1 s.
 - Non-recoverable target mismatches under `--strict` exit cleanly with code 78 (`EX_CONFIG`) for unambiguous `sacct` triage.
+
 :::

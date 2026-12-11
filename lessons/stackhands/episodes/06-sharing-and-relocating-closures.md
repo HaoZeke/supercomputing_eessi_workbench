@@ -7,6 +7,7 @@ exercises: 15
 ::: questions
 - Why does copying an EasyBuild prefix with `tar` or `rsync` break ELF binaries, scripts, and shared group trees?
 - How does `eb-local closure` package, verify, promote, and relocate an EESSI overlay cleanly without rebuilding from source?
+
 :::
 
 ::: objectives
@@ -14,6 +15,7 @@ exercises: 15
 - Promote a verified personal build into a setgid project directory with `eb-local closure promote`.
 - Export, sign, delta-pack, verify, and import a deterministic closure archive across accounts or clusters with a strict trust check.
 - Choose between `closure exec` (user namespace) and `--mode rebuild` when the destination prefix is longer than the source prefix.
+
 :::
 
 ## What you need
@@ -422,7 +424,9 @@ Replace the `rsync` with:
 ``` bash
 eb-local closure promote MyApp/2.0-GCC-14.3.0 --project /project/team/eessi
 ```
+
 :::
+
 ::::
 
 :::: challenge
@@ -438,7 +442,9 @@ The archive holds ELF files that embed the source prefix, and `eb-local` refused
 Two supported options:
 1. Run unmodified from the archive at `/home/u1/eessi` inside an unprivileged user and mount namespace: `eb-local closure exec --expect sha256:... my-tool-1.2.3.tar.zst -- my-tool --version`.
 2. Re-export with `--include-sources` on the source machine and rebuild into the longer path with `eb-local closure import --mode rebuild`.
+
 :::
+
 ::::
 
 ## Reference
@@ -456,6 +462,7 @@ Two supported options:
 - `eb-local closure promote --project DIR` moves a verified personal build into a setgid project tree with `GroupLock`, ELF-aware relocation, atomic staging, and a receipt.
 - `closure export --sign`, `closure have` / `--have`, `closure verify`, and `closure import` enforce a mandatory trust check (`--expect`, `SSHSIG`, or `eb-stack` RFC 9162 proof) and support post-import `verify --installed`.
 - Longer destination prefixes refuse safely (`exit 2`) and fall back cleanly to `closure exec` (userns) or `--include-sources` + `--mode rebuild`; restricted/licensed packages require a signed grant and otherwise stay in the site pipeline.
+
 :::
 
 <!-- vale rgoswami.ReviewRegister = YES -->
