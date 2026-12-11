@@ -208,7 +208,12 @@ One hour and fifteen minutes covers four builds of GROMACS (serial and MPI, each
 
 ### By hand
 
-The job script from [the eb-local episode](02-user-builds-with-eb-local.md), with this recipe on its last line. It is the same forty lines: clear the inherited variables, make a workspace on the node disk, export ten paths, set `EESSI_PROJECT_INSTALL`, load EESSI and EESSI-extend on the build node, check `EASYBUILD_INSTALLPATH`, run `eb`.
+The job script is the By hand block under "Build in a job" in [the eb-local episode](02-user-builds-with-eb-local.md), with this recipe on its last line. Its four numbered parts:
+
+1. `unset` the loader variables `LD_LIBRARY_PATH`, `LD_PRELOAD` and `LD_AUDIT`, then `BASH_ENV` and `ENV`, then the twelve install variables: `EESSI_CVMFS_INSTALL`, `EESSI_SITE_INSTALL`, `EESSI_USER_INSTALL`, `EESSI_PROJECT_INSTALL`, `EESSI_SITE_SOFTWARE_PREFIX`, `EESSI_SOFTWARE_SUBDIR_OVERRIDE`, `EESSI_ACCELERATOR_TARGET_OVERRIDE`, `EESSI_OVERRIDE_GPU_CHECK`, `EASYBUILD_INSTALLPATH`, `EASYBUILD_INSTALLPATH_SOFTWARE`, `EASYBUILD_INSTALLPATH_MODULES` and `EASYBUILD_PREFIX`.
+2. Make a workspace `W` on the node disk and export ten paths. Eight are under `W`: `WORKING_DIR`, `TMPDIR`, `TMP`, `TEMP`, `EASYBUILD_BUILDPATH`, `EASYBUILD_TMPDIR`, `XDG_CACHE_HOME` and `CARGO_HOME`. Two are under the prefix: `EASYBUILD_SOURCEPATH` and `EASYBUILD_TMP_LOGDIR`. Then `export LMOD_EXACT_MATCH=no` and `umask 077`.
+3. `export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay`, then load `EESSI/2026.06` and `EESSI-extend/2026.06-easybuild`, on the build node.
+4. Stop unless `EASYBUILD_INSTALLPATH` is under `/project/mygroup/eb-overlay/versions/`, then run `eb` with the recipe and `--robot="$PWD"`.
 
 For a build of this size two of those lines carry real weight. `EASYBUILD_BUILDPATH` on the node disk keeps GROMACS's object files, four builds' worth, off the parallel file system. And loading EESSI inside the job, on the node, is what makes the `zen2` in the install path true: load it on a login node of another CPU type and submit, and the binaries are compiled for one CPU and filed under another.
 
@@ -246,6 +251,24 @@ eb-local check: no problems
 ```
 
 `Plumed support: enabled` and the `-plumed` option answer the ticket. `AVX2_256` is the right instruction set for this node type. `check` read the binary's loader and each library it needs, seven of them, and found every one under EESSI or the project tree, with `LD_LIBRARY_PATH` unset.
+
+::: spoiler
+
+### By hand
+
+`list` is the `ls` from the By hand block under "See and use what was built" in [the eb-local episode](02-user-builds-with-eb-local.md). `check` is three commands on the binary:
+
+```bash
+bin=$(command -v gmx_mpi)
+readelf -l "$bin" | grep 'program interpreter'          # the loader
+readelf -d "$bin" | grep -E 'RPATH|RUNPATH|NEEDED'      # the run path, and the libraries it names
+env -u LD_LIBRARY_PATH ldd "$bin" \
+    | grep -v -e linux-vdso -e /cvmfs/software.eessi.io -e /project/mygroup/eb-overlay
+```
+
+The loader has to be the one under the EESSI compatibility layer. The last command prints each library that resolves outside EESSI and the project tree, so no output is the good answer. Two things `check` reports are not in these lines. A `RUNPATH` in the second command is a finding, because `LD_LIBRARY_PATH` overrides it and `RPATH` is what EESSI builds with. And a run path into the tree of another CPU target is a finding, which by hand means reading each path for `zen2`.
+
+:::
 
 ## Step 6: load it with nothing from this lesson on `PATH`
 
