@@ -2,6 +2,8 @@
 title: "Contributor Code of Conduct"
 ---
 
+<!-- vale off -->
+
 As adapted from the contributor covenant code of conduct. Also consider the [The
 Carpentries Code of Conduct][coc].
 
@@ -138,3 +140,5 @@ For answers to common questions about this code of conduct, see the FAQ at
 [FAQ]: https://www.contributor-covenant.org/faq/
 [translations]: https://www.contributor-covenant.org/translations/
 [coc]: https://docs.carpentries.org/policies/coc/
+
+<!-- vale on -->
