@@ -308,6 +308,22 @@ A site operator needs to patch an OpenSSL vulnerability inside an active 2026 st
 :::
 ::::
 
+:::: challenge
+## The variable that was not exported
+
+A colleague's build script runs the same `eb hello-fail-1.0.eb --tmp-logdir "$TMPDIR/eb-logs"` and the same `eb-keep-logs failed` line as above, without the `export EASYBUILD_TMPDIR=$TMPDIR/eb-tmp` line. The build fails in `configure`. What does `eb-keep-logs failed` print, which file is missing from the log directory, and what does the missing file cost?
+
+::: solution
+## Solution
+
+It prints two lines. The first names the kept session log, `hello-fail-1.0.failed.ebout.log`. The second is `Failed command output not kept: EASYBUILD_TMPDIR is not set.`
+
+The file `hello-fail-1.0.failed.command-out.txt` is missing. EasyBuild writes a command's output below `EASYBUILD_TMPDIR`, and `eb-keep-logs` copies it from there and from nowhere else.
+
+That file was the 122-byte answer, the `configure: error: libfrobnicate 2.0 or newer is required` line. The saved standard output says that `configure` failed and does not say why. The fix is the one `export` line before `eb`.
+:::
+::::
+
 ::: keypoints
 - `eb-staged-rebuild run` turns an in-place rebuild into a staged build, a verified stage and a short swap with `rollback`. Run `probe` first: the swap is one atomic call on ext4 and XFS, and three renames on the GPFS measured here.
 - On CernVM-FS you need none of this; with `--tmp-logdir` on project storage and one build at a time you may not need `eb-keep-logs` either.

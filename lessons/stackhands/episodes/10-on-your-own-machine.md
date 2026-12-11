@@ -252,6 +252,20 @@ Commit `eb-local.lock`, `.envrc` and a `requirements.txt` with the one PyPI pack
 :::
 ::::
 
+:::: challenge
+## The same two commands on a cluster node
+
+You log in to a cluster node with an AMD Zen 4 CPU, where EESSI detects `x86_64/amd/zen4`, and run the same `eval "$(eb-local env)"` and `module load SciPy-bundle/2026.05-gfbf-2026.1`. Which part of the `command -v python` path is different from the laptop's, and what does the `LD_LIBRARY_PATH` line print? You then run `eval "$(eb-local dev --locked)"` in a copy of the project whose `eb-local.lock` was written on the laptop. What happens?
+
+::: solution
+## Solution
+
+The CPU target in the path changes from `x86_64/intel/haswell` to `x86_64/amd/zen4`. The rest stays: the same repository, the same EESSI version, the same `Python/3.14.2-GCCcore-15.2.0`. EESSI looked at the CPU and chose the build made for its family. The last line still prints `LD_LIBRARY_PATH=unset`, because each binary records where its libraries are.
+
+The lock does not load. It records `"cpu_target":"x86_64/intel/haswell"`, and `--locked` checks that against the shell's target: the lines it prints say that the targets differ and load none of the lock's modules. The same names would mean other builds here. Run `eb-local dev --lock` with the same two modules on the Zen 4 node to write a lock for it.
+:::
+::::
+
 ::: keypoints
 - `eb-local` needs no cluster: with no Slurm it works in workstation mode, with nothing configured.
 - `eval "$(eb-local env)"` and `module load` replace creating and activating an environment; the software is already there, built for this CPU family.

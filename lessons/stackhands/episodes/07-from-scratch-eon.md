@@ -916,6 +916,46 @@ Everything above is one package and its dependencies. A site keeps hundreds. `eb
 
 Every line in the right-hand column is a file someone can read in a review. That is the difference from the manual route, which in each step produces the same software and leaves the reasons in somebody's shell history.
 
+:::: challenge
+## Which digests change?
+
+After the first failed build you add `sanity_check_paths` to the quill recipe through its package config and run `eb-stack stack order` again with `--hashes-out eon.hashes`. Which of the five lines in `eon.hashes` have a new digest? How many packages does the workflow then build, and why are the two numbers different?
+
+::: solution
+## Solution
+
+Two digests change: quill's and eOn's. A digest covers the recipe and the digests of everything it depends on. The quill recipe changed, and eOn lists `('quill', '11.1.0')` among its dependencies. inih, Highway and CapnProto are `GCCcore` builds, which cannot depend on a `foss` build such as quill, so their lines stay as they were.
+
+The workflow builds all five again. It names the install prefix by a hash over the recipe, every dependency recipe under `robot_paths`, the target and the tool version. One edited dependency recipe gives a new prefix, and a new prefix is empty. The failed prefix stays where it was, with its logs.
+
+The digests say what has to be rebuilt in a tree that is kept. The prefix identity says which tree a build belongs to.
+:::
+::::
+
+:::: challenge
+## Which file gets the fix?
+
+The first build stops with `Sanity check failed: no (non-empty) directory found at 'bin'` for quill. A colleague opens the generated `quill-11.1.0-foss-2026.1.eb` under `bundles/eon-core/easyconfigs/` and starts to type `sanity_check_paths` into it. Which file do you edit instead, where does the content of the fix come from, and what do you run next?
+
+::: solution
+## Solution
+
+Edit `examples/eon/packages/quill.toml`, and make sure the catalog has an entry that applies it:
+
+```toml
+[build.easyconfig_parameters.sanity_check_paths]
+files = ["include/quill/Frontend.h", "include/quill/Backend.h"]
+dirs = ["include/quill"]
+```
+
+The easyconfig under `bundles/` is generated output, and the next plan writes it again. A fix there is lost at the next run and leaves no record of why the check has that value. The package config is the file a person writes and keeps.
+
+The content comes from the conda-forge recipe, whose test already runs `test -f ${PREFIX}/include/quill/Frontend.h`: quill is a header-only library, so there is no `bin/` to find.
+
+Then run `plan.sh` again. The regenerated recipe carries the check, and the next coordinator job builds into a new prefix.
+:::
+::::
+
 ::: keypoints
 - A foreign recipe is ported from facts it records; the decisions it cannot carry go in a package config that a person writes and keeps.
 - `eb-stack` stops and names what is missing rather than choosing a version or a provider for you.

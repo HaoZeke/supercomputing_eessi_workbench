@@ -73,6 +73,20 @@ The Slurm-to-EESSI boundary failed: `sbatch` exported the login node's `EESSI_*`
 :::
 ::::
 
+:::: challenge
+## Which gaps are left?
+
+A site serves its stack from CernVM-FS. Every job script its users run starts with `module purge` and loads its own modules. Which rows of the table are covered by those two facts, and which can still cost the site a ticket?
+
+::: solution
+## Solution
+
+Two rows are covered. The live-rebuild row does not apply: on CernVM-FS a transaction already swaps a rebuilt package in atomically, and `eb-staged-rebuild` is for stacks on NFS, Lustre or GPFS. The heterogeneous-CPU row is covered for batch jobs, because each script loads modules on the node it runs on. One part of that row is left: an interactive `srun` from a login shell with modules loaded has no script to put `module purge` in.
+
+The other rows do not depend on either fact. They apply as soon as somebody installs on top of the stack (project builds, sharing them, a build for another CPU type, a failed build's logs), builds many packages under a scratch quota (sharding, a site runner), or is asked for a record of what was built from what (provenance).
+:::
+::::
+
 ::: keypoints
 - Stock EasyBuild, EESSI, and Slurm each solve one layer; failures cluster at the handoffs between them.
 - `stackhands` provides nine independent, composable tools rather than one monolithic replacement.

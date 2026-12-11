@@ -378,6 +378,22 @@ Your lab shares `/project/chem-sim` across eight researchers who run jobs on bot
 :::
 ::::
 
+:::: challenge
+## One install variable
+
+You run `eb-local --explain my-tool-1.2.3-foss-2026.1.eb --robot` twice: once with `--project /project/mygroup/eb-overlay` and once without. Which install variable does the printed script set each time? What happens to the other install variables, and which check after loading catches a wrong result?
+
+::: solution
+## Solution
+
+With `--project` the script sets `EESSI_PROJECT_INSTALL`. Without it the script sets `EESSI_USER_INSTALL`. It is exactly one of the two, and it is set before EESSI-extend loads, because EESSI-extend picks the install path as it loads.
+
+Before that, the script unsets every variable that could redirect the install: the four `EESSI_*_INSTALL` variables, `EESSI_SITE_SOFTWARE_PREFIX`, the three EESSI overrides and the four `EASYBUILD_INSTALLPATH*` and `EASYBUILD_PREFIX` variables.
+
+After EESSI-extend has loaded, the script refuses to build unless `EASYBUILD_INSTALLPATH` is inside `<prefix>/versions/`. A site hook or a leftover variable that moved the install path stops the build there.
+:::
+::::
+
 ::: keypoints
 - `eb-local` replaces ad-hoc `eb --prefix` directories with deterministic per-architecture overlays layered over EESSI.
 - Reusing EESSI dependencies with `--robot` avoids recompiling compilers and MPI stacks into personal quotas.

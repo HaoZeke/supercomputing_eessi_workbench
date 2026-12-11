@@ -222,6 +222,30 @@ You log into a `zen2` head node, run `module load EESSI/2026.06`, and submit a j
 :::
 ::::
 
+:::: challenge
+## Why `set -e` does not save you
+
+A job script starts with `set -e` and then runs `eval "$(eessi-arch-guard --shell --strict)"`. On the compute node the guard cannot load the target and exits 78. Why does the job go on, and what is the form that stops it?
+
+::: solution
+## Solution
+
+The command substitution keeps the guard's output and drops its status. `eval` then returns the status of the text it evaluated. With `--shell`, the guard's diagnostic goes to stderr, outside the text that `eval` gets. Whatever that text holds, `eval` reports how running it went, and the guard's 78 is gone by then. `set -e` sees 0 and the workload starts with the wrong stack.
+
+The form from this episode tests the guard's own status:
+
+```bash
+if delta="$(eessi-arch-guard --shell --strict)"; then
+  eval "$delta"
+else
+  exit "$?"
+fi
+```
+
+An assignment returns the status of its command substitution, so the `if` sees the 78 and the step ends with it. Slurm then records `ExitCode=78:0`.
+:::
+::::
+
 ::: keypoints
 - Slurm's default `--export=ALL` copies login-node `EESSI_*` variables onto compute nodes of different architectures.
 - A script that starts with `module purge` and loads EESSI itself needs no guard; test `module reload` on your own site before relying on it.

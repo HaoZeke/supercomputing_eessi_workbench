@@ -202,6 +202,24 @@ Your site has a 1,000,000-inode scratch quota per build account. Submitting 12 p
 :::
 ::::
 
+:::: challenge
+## Do the admission arithmetic
+
+An account has a quota of 1,000,000 inodes and 700,000 are in use. The reservations directory is empty, and the margin is the default 100,000. Does `eb-stack stack admit --reservations res` admit a job with a footprint of 351,000? One with 20,000? What is the largest footprint it admits, and what does each call exit with?
+
+::: solution
+## Solution
+
+1,000,000 minus 700,000 leaves 300,000 available. A job is admitted when the available inodes cover its footprint plus the margin.
+
+- Footprint 351,000: 300,000 - 351,000 - 100,000 = -151,000. Refused, 151,000 inodes short, exit 78. Nothing is reserved.
+- Footprint 20,000: 300,000 - 20,000 - 100,000 = 180,000 of headroom. Admitted, exit 0, and a reservation file for the job is written.
+- The largest footprint that fits is 300,000 - 100,000 = 200,000.
+
+After the second call the reservation counts against the next job, so the largest footprint that fits drops to 180,000 while that reservation stands.
+:::
+::::
+
 ::: keypoints
 - Separate dependency solving and inode budgeting (`eb-stack stack shard` + `stack admit`) from cluster execution (`eb-pipeline` or Snakemake).
 - Declarative site files (`eb-pipeline check`, `plan`, `run`, `verify`) replace brittle cluster-specific shell and Jenkins glue with repeatable plans and run results that `eb-junit` turns into JUnit.
