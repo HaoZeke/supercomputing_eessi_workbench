@@ -44,6 +44,11 @@ A command an episode names in passing counts as "extends".
 | `eb-local config --check / --env / --get KEY` | Print each setting and where it came from | runs: [2](../episodes/02-user-builds-with-eb-local.md) |
 | `eb-local profiles` | List the profiles the site file defines | extends [2](../episodes/02-user-builds-with-eb-local.md) |
 | `eb-local list [--missing]` | Show your modules per CPU target, and which targets lack one | runs (`list`): [2](../episodes/02-user-builds-with-eb-local.md), [8](../episodes/08-user-request-gromacs-plumed.md) |
+| `eb-local providers` | Print every provider of a module across the layers on `MODULEPATH`, with the active one and each forwarder marked | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
+| `eb-local consumers` | Print the installed trees that bind to a module, grouped by what a change of provider means for them; a forwarded name ends with a coverage line | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
+| `eb-local adopt / takeover / giveback` | Make a base module a forwarder, build a fix into a hidden generation and swap the link, and point the link at the base tree again, each through `eb-staged-rebuild` | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
+| `eb-local forward-map` | Print or write the loader hook and its table, which send a load from the base directory of a forwarded module to the forwarder | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
+| `eb-local forward-exec` | Run a command in a user and mount namespace where the target of each forwarder is bound over the base directory | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
 | `eb-local submit` | One batch job per configured node type (deprecated; the lesson writes the job script instead) | extends [2](../episodes/02-user-builds-with-eb-local.md) |
 | `eb-local clean` | Remove old logs, sources and workspaces | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-local uninstall / restore` | Move an install to a trash directory and back | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
@@ -90,10 +95,11 @@ A command an episode names in passing counts as "extends".
 | `eb-stack stack batch / sections / from-commit / generation / arch / files / cuda-cc / known-failures / bot-classify` | Checks and plans for pull requests to a software layer | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack ledger prove` | Export a standalone inclusion proof for one record | extends [4](../episodes/04-planning-and-pipelining-a-stack.md), [6](../episodes/06-sharing-and-relocating-closures.md) |
 | `eb-stack ledger append / head / find / show / verify / tiles` | Write to and read the signed ledger | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-stack ledger show --provider`, `ledger verify --links` | What provided a module at a time, from the `forward` records; check that every link names an earlier record of the same module and target | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
 | `eb-stack ledger backfill / anchor / verify-anchors / project / ingest-bot / move` | Ledger maintenance and imports | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-stack target list / doctor` | Resolve build targets from layered files and probe one | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack campaign run / status / finding claim / finding resolve` | Run a persisted build campaign and track its findings | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
-| `eb-stack rebuild-set / component-reach / easyblock-reach / pr-overlap` | What must rebuild after a change, and what a component or advisory reaches | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-stack rebuild-set / component-reach / easyblock-reach / pr-overlap` | What must rebuild after a change, and what a component or advisory reaches; `--bindings` joins in what installed files bind to | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md), [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
 | `eb-stack repro summary` | Scoreboard over reproduction cases | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-stack mcp` | Serve the same operations to an agent over the Model Context Protocol | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 
@@ -119,11 +125,13 @@ A command an episode names in passing counts as "extends".
 |---|---|---|
 | `eb-staged-rebuild probe` | Report the sandbox, directory exchange and EasyBuild support of this machine and file system | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-staged-rebuild run` | Build into a new generation and swap it in for the live directory | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
-| `eb-staged-rebuild rollback` | Swap the previous generation back | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md), [7](../episodes/07-from-scratch-eon.md) |
+| `eb-staged-rebuild rollback` | Swap the previous generation back, or undo a forward | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md), [7](../episodes/07-from-scratch-eon.md), [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
 | `eb-staged-rebuild gc` | Remove the replaced trees whose grace period is over | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-staged-rebuild resume` | Continue a run after a failed build or a crash | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-staged-rebuild status / list / verify` | Print run journals; list installs and generations; check a built stage | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-staged-rebuild retire` | Move a module file out of the tree, with a reason and a ledger record | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-staged-rebuild forward` | Make an install path a link to the base stack's tree, give it back, or retarget it; `--check`, `--list`, `--users` and `--print-rpath-filter` read the records | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
+| `eb-staged-rebuild abi` | Compare the exported interface of two provider trees, or of two library files, before a switch | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
 | `eb-staged-rebuild resolve` | Name the install root a module file points at | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 
 ### `eb-keep-logs` ([reference](https://stackhands.github.io/eb-keep-logs/))
@@ -185,6 +193,19 @@ A build whose sanity check fails is reported as failed and gets no module.
 forwarder  
 : In `eb-staged-rebuild`, a local stand-in for a module of the base stack: `software/NAME/VERSION` as a symbolic link to the base tree, and a copy of the base module file that names the local path.
 Software built against it records the local path, so a later local rebuild of that module reaches it without a rebuild of its own.
+
+take over and give back  
+: Two retargets of a forwarder's link.
+A take over points the link at a tree built locally, a hidden generation beside it, and a give back points it at the base tree again.
+Neither rebuilds a consumer.
+
+soname  
+: The name a shared library carries in its `DT_SONAME` entry, such as `libgsl.so.28`.
+A program records the sonames it needs, and the loader looks for a file of that name in each run-path directory.
+
+loader hook  
+: In `eb-local`, an rtld-audit library, `libeb-local-forward.so`, that a process loads through `LD_AUDIT`.
+In such a process a load from the base directory of a forwarded module goes to the forwarder.
 
 package config  
 : A TOML file that a person writes for `eb-stack package plan`, passed with `--package-config`.
