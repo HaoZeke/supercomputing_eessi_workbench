@@ -96,6 +96,19 @@ type module 2>/dev/null || echo "no module command"           # then EESSI's own
 df -h "${XDG_CACHE_HOME:-$HOME/.cache}"                       # room for a build workspace
 ```
 
+Run in a batch job on a machine that does have Slurm, with EESSI 2026.06 mounted, the five commands printed:
+
+```output
+/cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
+/usr/bin/sbatch
+no module command
+Filesystem             Size  Used Avail Use% Mounted on
+/dev/mapper/cryptroot  1.9T  1.2T  656G  65% /home
+```
+
+The second line is the path of `sbatch`; a laptop prints `no Slurm here` in its place.
+The `env` command printed nothing, and the batch shell had no `module` command.
+
 Five of the fourteen lines, and the five that decide whether anything works.
 The rest of the report says where each default comes from, which by hand is reading the `eb-local` reference.
 
@@ -127,7 +140,7 @@ Three things in the output are worth a second look:
   Every binary records where its libraries are, so nothing in your shell can make it load a different one.
   Most "it worked yesterday" reports with conda environments on clusters are a library path.
 - Nothing was installed.
-  EESSI 2026.06 has 898 modules for this CPU; `module avail` lists them.
+  EESSI 2026.06 has about 460 modules for each CPU target; `module avail` lists them.
 
 ::: spoiler
 
@@ -137,6 +150,18 @@ Three things in the output are worth a second look:
 source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
 module load SciPy-bundle/2026.05-gfbf-2026.1
 ```
+
+On a machine with an AMD Zen 5 CPU the two commands printed:
+
+```output
+Module for EESSI/2026.06 loaded successfully
+EESSI has selected x86_64/amd/zen5 as the compatible CPU target for EESSI/2026.06
+EESSI did not identify an accelerator on the system
+(for debug information when loading the EESSI module, set the environment variable EESSI_MODULE_DEBUG_INIT)
+```
+
+All four lines come from the `source` command, and the second names the build EESSI chose for this CPU.
+`module load` printed nothing.
 
 That is all `eb-local env` does for software that EESSI already has.
 It earns its place once you install something of your own: it adds your prefix to `MODULEPATH` for the [CPU target](../learners/reference.md#glossary) of this machine, which by hand is `export EESSI_USER_INSTALL=$HOME/eessi` and `module load EESSI-extend`, in that order.
@@ -194,8 +219,24 @@ Loading it downloads nothing new and creates no files in the project.
 source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
 module load SciPy-bundle/2026.05-gfbf-2026.1 matplotlib/3.10.9-gfbf-2026.1 buildenv/default-foss-2026.1
 module --terse list 2> modules.txt        # the lock
-module purge && module load $(cat modules.txt)   # the reload
+module purge && module load EESSI/2026.06 && module load $(grep -v '^EESSI/' modules.txt)   # the reload
 ```
+
+On a machine with an AMD Zen 5 CPU the four commands printed:
+
+```output
+Module for EESSI/2026.06 loaded successfully
+EESSI has selected x86_64/amd/zen5 as the compatible CPU target for EESSI/2026.06
+EESSI did not identify an accelerator on the system
+(for debug information when loading the EESSI module, set the environment variable EESSI_MODULE_DEBUG_INIT)
+Module for EESSI/2026.06 loaded successfully
+```
+
+The first four lines come from the `source` command and the last from the reload.
+`modules.txt` had 67 lines, and after the reload 67 modules were loaded again.
+The reload loads `EESSI/2026.06` in a command of its own.
+Lmod looks for every module of one `module load` before it loads any, and the other 66 are on `MODULEPATH` once `EESSI/2026.06` is loaded.
+With all 67 names in one `module load`, Lmod answered that the modules `exist but cannot be loaded as requested` and loaded `EESSI/2026.06` alone.
 
 The hand version works until the file is used on a machine with another CPU family or another EESSI version, where the same names can mean other builds.
 The lock records both and `--locked` checks them.
@@ -247,7 +288,10 @@ readelf -d ./hello | grep -E 'RPATH|RUNPATH|NEEDED'
 env -u LD_LIBRARY_PATH ldd ./hello
 ```
 
-The interpreter, the [run path](../learners/reference.md#glossary) and every library `ldd` resolves have to start with `/cvmfs/software.eessi.io`; the `linux-vdso` line comes from the kernel and has no path.
+The interpreter and every library `ldd` resolves have to start with `/cvmfs/software.eessi.io`; the `linux-vdso` line comes from the kernel and has no path.
+So does each entry of the [run path](../learners/reference.md#glossary), except an entry that starts with `$ORIGIN`, which stands for the directory of the binary.
+For a `hello` compiled with `eb-local` 3.13.0 on a machine with an AMD Zen 5 CPU, the three commands printed six lines.
+The `RPATH` line is about 6600 characters long, too long to show here: 57 entries, 54 of them under `/cvmfs/software.eessi.io` and three that start with `$ORIGIN`.
 A loader under `/lib64` is the laptop's own, and a binary with it depends on this distribution's C library.
 `check` makes the same three reads, ignores `LD_LIBRARY_PATH` as the `env -u` does, and names each problem on a line of its own.
 
