@@ -40,7 +40,7 @@ SUBCOMMANDS: dict[str, frozenset[str]] = {
     }),
     "eb-stack:ledger": frozenset({
         "append", "head", "tiles", "find", "show", "verify", "prove", "backfill",
-        "anchor", "verify-anchors", "project", "ingest-bot", "move", "help",
+        "anchor", "verify-anchors", "project", "ingest-bot", "ingest-closure", "move", "help",
     }),
     "eb-pipeline": frozenset({
         "check", "schema", "init", "explain", "targets", "status", "metrics",
@@ -71,6 +71,8 @@ SUBCOMMANDS: dict[str, frozenset[str]] = {
     "eb-keep-logs": frozenset({
         "failed", "rotate", "why", "history", "failures", "loads", "used", "usage",
         "runs", "pending", "test-bundle", "test-compare", "lifecycle",
+        # Run a command with its output kept, and keep its logs as `failed` does.
+        "run",
     }),
     "rfc9162-sidecar": frozenset({
         "init", "sync", "snapshot", "history", "tree", "diff", "blob",

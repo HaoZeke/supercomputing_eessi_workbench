@@ -761,6 +761,146 @@ This is enough for a plain dry run.
 
 :::
 
+### What is in this stack, as a bill of materials?
+
+`stack sbom` writes the lock of `stack solve` as a CycloneDX document, the format that vulnerability scanners read.
+
+```bash
+eb-stack stack sbom --lock stack.lock.json --out stack.cdx.json
+jq -r '.components[] | [.name, .version, .purl] | @tsv' stack.cdx.json
+```
+
+```output
+sbom=stack.cdx.json components=4 recipes_read=4 recipes_unreadable=0 with_artifact_facts=0
+CMake	4.1.2	pkg:generic/CMake@4.1.2?toolchain=GCCcore-15.2.0
+Graphviz	14.0.2	pkg:generic/Graphviz@14.0.2?toolchain=GCCcore-15.2.0
+libpng	1.6.50	pkg:generic/libpng@1.6.50?toolchain=GCCcore-15.2.0
+zlib	1.3.1	pkg:generic/zlib@1.3.1?toolchain=GCCcore-15.2.0
+```
+
+The document has one component for each package of the lock, each with a package URL that carries the toolchain.
+In the file each component has the property `eb_stack:lifecycle` with the value `pre-install-plan`: the document describes a plan, not an installed tree.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+The names and versions are in the lock, and the rest of a CycloneDX document is yours to write:
+
+```bash
+jq -r '.packages[] | [.name, .version, .toolchain.name + "-" + .toolchain.version] | @tsv' stack.lock.json
+```
+
+:::
+
+### Does a build list name software the base stack already has?
+
+A site layer on top of EESSI should not build what EESSI provides.
+Write the build list of the site and the modules of the base, one line each:
+
+```bash
+printf '%s\n' zlib-1.3.1-GCCcore-15.2.0.eb Graphviz-14.0.2-GCCcore-15.2.0.eb > site.list
+printf '%s\n' GCCcore/15.2.0 zlib/1.3.1-GCCcore-15.2.0 libpng/1.6.40-GCCcore-15.2.0 > base.txt
+```
+
+On a real system `base.txt` is the output of `module -t avail` with the base stack alone on `MODULEPATH`.
+
+```bash
+eb-stack stack provided --build-list site.list --installed base.txt
+```
+
+```output
+provided zlib-1.3.1-GCCcore-15.2.0.eb name=zlib list=site.list line=1
+hits=1 unparsed=0 allowed=0 provided=3 toolchain=0 hooks=0 family=0 licensed=0
+error: 1 build-list line names software the baseline already provides
+```
+
+Line 1 of the list builds zlib, which the base has, so the exit status is 1; Graphviz passes.
+The comparison is by name, so another version of zlib would be reported too.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+Cut both files down to names and intersect them:
+
+```bash
+comm -12 <(sed 's/-[0-9].*//' site.list | sort -u) <(cut -d/ -f1 base.txt | sort -u)
+```
+
+The `sed` pattern takes the name to end at the first dash before a digit, which is wrong for a name such as `libxml2-python`.
+
+:::
+
+### Does a site recipe shadow a module of the base stack?
+
+`stack shadow` asks the same of a directory of recipes, and says whether the version is the same.
+
+```bash
+eb-stack stack shadow --easyconfigs easyconfigs --base base.txt
+```
+
+```output
+same GCCcore-15.2.0.eb name=GCCcore version=15.2.0 base=15.2.0
+same zlib-1.3.1-GCCcore-15.2.0.eb name=zlib version=1.3.1 base=1.3.1-GCCcore-15.2.0
+different libpng-1.6.50-GCCcore-15.2.0.eb name=libpng version=1.6.50 base=1.6.40-GCCcore-15.2.0
+same=2 different=1 unversioned=0 recipes=5 base=3
+error: 3 site-layer recipes shadow a module the EESSI base stack provides
+```
+
+Three of the five recipes have a name the base provides: GCCcore and zlib at the same version, libpng at another.
+A `same` line is a module that hides the base one for every person who loads the site layer; the exit status is 1.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+For each recipe, look for a module of that name in the base:
+
+```bash
+for f in easyconfigs/*.eb; do
+    n=$(sed -n "s/^name = '\(.*\)'/\1/p" "$f")
+    grep "^$n/" base.txt | sed "s|^|$f: |"
+done
+```
+
+Whether a hit is the same version is then for you to compare.
+
+:::
+
+### Are the patches and sources of every entry on disk?
+
+`stack files` lists the patch files and the sources with no download URL that the recipes of an easystack name, and looks for each where EasyBuild would.
+
+```bash
+eb-stack stack files --easystack stack.yml --easyconfigs easyconfigs
+```
+
+```output
+missing=0 no_url=0 unchecked=0 easyconfigs=4 files=0
+```
+
+The four recipes of `stack.yml` name no patch and no source, so there are no files to find and nothing is missing.
+A recipe whose patch is absent gets a line of its own, `missing=` counts it and the exit status is 1.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+List the patches each recipe names and look for each file beside its recipe:
+
+```bash
+grep -H -A5 '^patches' easyconfigs/*.eb
+```
+
+EasyBuild also searches the letter directory of the robot path and the source path, and patches of extensions and components sit deeper in the file.
+
+:::
+
 ## Reference
 
 - [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
