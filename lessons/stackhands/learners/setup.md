@@ -20,7 +20,7 @@ module avail eb-local eessi-arch-guard eb-keep-logs eb-staged-rebuild eb-stack
 To install into your own `~/.local/bin`, download a release binary and compare it with the release's `SHA256SUMS`:
 
 ```bash
-v=3.13.0
+v=3.14.1
 base=https://github.com/stackhands/eb-local/releases/download/v$v
 curl -sSfLO "$base/eb-local-$v-x86_64-linux-musl"
 curl -sSfLO "$base/SHA256SUMS"
@@ -30,8 +30,8 @@ eb-local --version
 ```
 
 ```output
-eb-local-3.13.0-x86_64-linux-musl: OK
-eb-local 3.13.0 (x86_64-linux-musl, safe, zig 0.17.1, e0dc345)
+eb-local-3.14.1-x86_64-linux-musl: OK
+eb-local 3.14.1 (x86_64-linux-musl, safe, zig 0.17.1, f600eb5)
 ```
 
 The four Zig tools (`eb-local`, `eessi-arch-guard`, `eb-keep-logs`, `eb-staged-rebuild`) publish a bare binary and `SHA256SUMS`.
@@ -51,7 +51,7 @@ Change the name and the version in the two download lines:
 
 | Tool | Release | File to download | Checksum file |
 |---|---|---|---|
-| `eb-local` | 3.13.0 | `eb-local-3.13.0-x86_64-linux-musl` | `SHA256SUMS` |
+| `eb-local` | 3.14.1 | `eb-local-3.14.1-x86_64-linux-musl` | `SHA256SUMS` |
 | `eessi-arch-guard` | 0.5.1 | `eessi-arch-guard-0.5.1-x86_64-linux-musl` | `SHA256SUMS` |
 | `eb-keep-logs` | 0.5.0 | `eb-keep-logs-0.5.0-x86_64-linux-musl` | `SHA256SUMS` |
 | `eb-staged-rebuild` | 3.3.1 | `eb-staged-rebuild-3.3.1-x86_64-linux-musl` | `SHA256SUMS` |
@@ -73,8 +73,8 @@ It reads the releases and their SHA-256 values from `tools.yaml`, installs into 
 # that runs Snakemake, which needs the network; jobs only read them.
 base: https://github.com/stackhands
 tools:
-  - {tool: eb-local, arch: x86_64, asset: eb-local/releases/download/v3.13.0/eb-local-3.13.0-x86_64-linux-musl, sha256: 9a04cea7ef50dd0e8238168c0a9fb20da79a1cd6b076ef26a60261dbac31d320}
-  - {tool: eb-local, arch: aarch64, asset: eb-local/releases/download/v3.13.0/eb-local-3.13.0-aarch64-linux-musl, sha256: b1e913464ca808f8827a4765678518279048b572013e24767002226df3cf85f8}
+  - {tool: eb-local, arch: x86_64, asset: eb-local/releases/download/v3.14.1/eb-local-3.14.1-x86_64-linux-musl, sha256: fabb3115d7b115d30b0b24ec5c7dc18dc3e3a01e019b2c9816b73a51301ee086}
+  - {tool: eb-local, arch: aarch64, asset: eb-local/releases/download/v3.14.1/eb-local-3.14.1-aarch64-linux-musl, sha256: 8e0c51169662c954cac3c3c85aed69474215b74765217882d29b3d68380b277e}
   - {tool: eessi-arch-guard, arch: x86_64, asset: eessi-arch-guard/releases/download/v0.5.1/eessi-arch-guard-0.5.1-x86_64-linux-musl, sha256: 646e05efd16324237759b58677f1e677a9c2e04ca2f57e917380bc767d77d098}
   - {tool: eessi-arch-guard, arch: aarch64, asset: eessi-arch-guard/releases/download/v0.5.1/eessi-arch-guard-0.5.1-aarch64-linux-musl, sha256: e5e59ada208ba094121e310d64cddbb89a462673f2f1b273cfd05cf1bb6954ab}
   - {tool: eb-keep-logs, arch: x86_64, asset: eb-keep-logs/releases/download/v0.5.0/eb-keep-logs-0.5.0-x86_64-linux-musl, sha256: cd97722c7a9298d9ba014647f30af91e90b22756dc66eb84c4b738cfb1dd6911}
@@ -89,7 +89,7 @@ Source: [`tools.yaml`](https://github.com/stackhands/easybuild-workflow-template
 
 | Component | Current release | Language | Documentation |
 |---|---|---|---|
-| `eb-local` | 3.13.0 | Zig | <https://stackhands.github.io/eb-local/> |
+| `eb-local` | 3.14.1 | Zig | <https://stackhands.github.io/eb-local/> |
 | `eessi-arch-guard` | 0.5.1 | Zig | <https://stackhands.github.io/eessi-arch-guard/> |
 | `eb-staged-rebuild` | 3.3.1 | Zig | <https://stackhands.github.io/eb-staged-rebuild/> |
 | `eb-keep-logs` | 0.5.0 | Zig | <https://stackhands.github.io/eb-keep-logs/> |
@@ -162,7 +162,7 @@ The keys from `recipe` to `expected_output` describe the bundled example package
 # The EESSI CPU target to build for, such as x86_64/amd/zen2: eb-local
 # builds natively on a node of that target and behind a CPU mask elsewhere.
 target: ""
-eb_local_version: "3.13.0"
+eb_local_version: "3.14.1"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 
@@ -192,7 +192,7 @@ Source: [`config.yaml`](https://github.com/stackhands/easybuild-workflow-templat
 # The EESSI CPU target to build for, such as x86_64/amd/zen2: eb-local
 # builds natively on a node of that target and behind a CPU mask elsewhere.
 target: ""
-eb_local_version: "3.13.0"
+eb_local_version: "3.14.1"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 

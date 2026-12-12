@@ -34,7 +34,7 @@ EasyBuild wraps its messages at 80 columns, and the replaced paths are shorter t
 
 ## What you need
 
-- `eb-local` 3.13.0 on `PATH` ([Setup](../learners/setup.md)).
+- `eb-local` 3.14.1 on `PATH` ([Setup](../learners/setup.md)).
 - A Slurm cluster with EESSI 2025.06 mounted.
   EESSI 2026.06, which the other episodes use, has no LAMMPS module yet.
 - A project directory your group can write, for the install prefix.
