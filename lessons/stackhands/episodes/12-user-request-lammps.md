@@ -1,6 +1,6 @@
 ---
 title: "A user request: LAMMPS with an extra package"
-teaching: 35
+teaching: 50
 exercises: 20
 ---
 
@@ -16,7 +16,8 @@ exercises: 20
 - Write an easyconfig that builds one LAMMPS package as a plugin for the installed LAMMPS.
 - Build it into a project prefix with `eb-local` in one job, and find the cause of a failed build in the log that the job leaves.
 - Run the requester's input with the plugin, on one process and on two.
-- Do each step by hand, with `eb` and `module` alone.
+- Pack the installed module into a signed archive, check it, and import it under another prefix.
+- Do each step by hand, with `eb` and `module` alone, and for the archive with `tar`, `sha256sum`, `ssh-keygen` and `patchelf`.
 
 :::
 
@@ -38,6 +39,8 @@ EasyBuild wraps its messages at 80 columns, and the replaced paths are shorter t
   EESSI 2026.06, which the other episodes use, has no LAMMPS module yet.
 - A project directory your group can write, for the install prefix.
   The commands use `/project/mygroup/eb-overlay` in its place.
+- For the By hand blocks of Step 8: `zstd`, `ssh-keygen` and `patchelf`.
+  The recording used patchelf 0.19.2.
 - About three minutes on two cores for the build.
 - No file from a repository and no result of an earlier episode.
   The three files of the recipe are shown in full in Step 2, the input comes out of EESSI in Step 1, and the job script is in Step 4.
@@ -1362,6 +1365,901 @@ The facts:
 - The cause is a misspelled package name in the recipe of the stack's LAMMPS, which goes to the stack's maintainers as a report of its own.
   When a LAMMPS with ML-UF3 arrives in the stack, drop the plugin module from the job script; the input stays as it is.
 
+## Step 8: pack it for another cluster
+
+A second group asks for the same plugin, and their project directory is not yours.
+For a module that compiles in two seconds, the recipe of Step 3 is the better thing to send: they build it themselves and the paths are theirs from the start.
+This step packs the installed module all the same, because it is small enough to show every command of [sharing and relocating closures](06-sharing-and-relocating-closures.md) with its output, and next to each one the same operation with `tar`, `sha256sum`, `ssh-keygen` and `patchelf`.
+
+Four more jobs of the same shape as the others ran these commands, each in under 11 seconds.
+Three shell variables keep the lines short:
+
+```bash
+mod=LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a
+src=/project/mygroup/eb-overlay
+tree=versions/2025.06/software/linux/x86_64/amd/zen5
+```
+
+### What goes in
+
+```bash
+eb-local --project "$src" closure plan "$mod"
+```
+
+```output
+closure plan for /project/mygroup/eb-overlay
+  modules to bundle: 1 (delta skipped: 0, base EESSI refs: 2, external: 0, host warnings: 0, missing: 0)
+  + LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a [2025.06/x86_64/amd/zen5] 802585B 13 files elf=1 bin_refs=yes
+  ~ foss/2025a [2025.06/x86_64/amd/zen5] (base EESSI)
+  ~ LAMMPS/22Jul2025_update4-foss-2025a-kokkos [2025.06/x86_64/amd/zen5] (base EESSI)
+```
+
+One module goes into the archive (`+`): 13 files and 802585 bytes.
+The toolchain and LAMMPS stay in EESSI (`~`), where the receiver has them at the same path.
+`elf=1 bin_refs=yes` says that one ELF file embeds the install prefix, and that decides later what an import can do.
+
+::: spoiler
+
+### By hand
+
+`plan` reads the module file, the recipe and the shared object.
+Each has a stock reader:
+
+```bash
+eval "$(eb-local --project "$src" env)"
+module load "$mod"
+module show "$mod" 2>&1 | grep depends_on
+root=$src/$tree/software/$mod
+grep -E "^(toolchain|builddependencies|dependencies) " "$root"/easybuild/*.eb
+```
+
+```output
+depends_on("foss/2025a")
+depends_on("LAMMPS/22Jul2025_update4-foss-2025a-kokkos")
+toolchain = {'name': 'foss', 'version': '2025a'}
+builddependencies = [('CMake', '3.31.3')]
+dependencies = [('LAMMPS', version, '-kokkos')]
+```
+
+The module file loads two modules, and both are in EESSI.
+The recipe names a third, CMake, as a build dependency; nothing loads it at run time, so `plan` does not list it.
+
+```bash
+so=$root/lib/lammps/plugins/uf3plugin.so
+readelf -d "$so" | grep -c NEEDED
+readelf -d "$so" | grep -E "RPATH|RUNPATH" | grep -o "\[.*\]" | tr -d "[]" | tr ":" "\n" > ~/rpath.txt
+wc -l < ~/rpath.txt
+grep -c "^/cvmfs/software.eessi.io/" ~/rpath.txt
+grep -v "^/cvmfs/software.eessi.io/" ~/rpath.txt
+grep -rl "$src" "$root"
+```
+
+```output
+6
+115
+110
+/project/mygroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib
+/project/mygroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib64
+$ORIGIN
+$ORIGIN/../lib
+$ORIGIN/../lib64
+/project/mygroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib/lammps/plugins/uf3plugin.so
+/project/mygroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/easybuild/LAMMPS-UF3-plugin-22Jul2025_update4-foss-2025a-easybuild-devel
+```
+
+The shared object needs 6 libraries and has 115 `RPATH` entries.
+Of those, 110 start with `/cvmfs/software.eessi.io` and stay as they are on any cluster with EESSI.
+Two name the install prefix, and three are relative to the file itself.
+`grep` finds the prefix in two files of the install directory: the shared object and a text file that EasyBuild leaves.
+That is the `bin_refs=yes` of the plan.
+
+:::
+
+### Pack and sign
+
+The signing key is a new one, made for this episode with no passphrase.
+`allowed_signers` is the file the receiver checks a signature against: a name, the key type and the public key.
+
+```bash
+mkdir ~/uf3-closure && cd ~/uf3-closure
+ssh-keygen -t ed25519 -N '' -C lesson -f key
+printf 'lesson %s\n' "$(cut -d' ' -f1,2 key.pub)" > allowed_signers
+cat allowed_signers
+```
+
+```output
+Generating public/private ed25519 key pair.
+Your identification has been saved in key
+Your public key has been saved in key.pub
+The key fingerprint is:
+SHA256:xrJlHOXG1XPzfreOJbfmuJmQ1H0bZhrcdxOY6qQcJ/k lesson
+...
+lesson ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICs4YxeGoToDTPdKDvoCiEfnnrQy82/PhdR1C0rTGR+c
+```
+
+For real use, sign with your own key, write your mail address in place of `lesson`, and send `allowed_signers` by another channel than the archive.
+
+```bash
+eb-local --project "$src" closure export "$mod" -o uf3-plugin.tar.zst --sign key
+ls -l uf3-plugin.tar.zst uf3-plugin.tar.zst.sig
+```
+
+```output
+exported closure f7bb7680bcffcbdf -> uf3-plugin.tar.zst (1 modules, 21 entries, 131572 bytes, sha256=004f0eb3851704637bcc227c13d41c026e29af5401f4807ab98bcac227a35cd3)
+-rw-r--r-- 1 alice alice 131572 Dec 11 23:43 uf3-plugin.tar.zst
+-rw-r--r-- 1 alice alice    314 Dec 11 23:43 uf3-plugin.tar.zst.sig
+```
+
+The archive is 131572 bytes for 802585 bytes of files, and the signature beside it is 314 bytes.
+The first entry of the archive is `closure-manifest.json`, which lists every other entry with its digest:
+
+```bash
+zstd -dc uf3-plugin.tar.zst | tar -tf - | wc -l
+zstd -dc uf3-plugin.tar.zst | tar -xOf - closure-manifest.json | python3 -m json.tool > manifest.json
+sed -n 1,7p manifest.json
+```
+
+```output
+22
+{
+    "schema_version": 1,
+    "kind": "eb-local-closure-manifest",
+    "closure_id": "f7bb7680bcffcbdfdf8b8f66eea0685ab407e285b32f7642960285ae739c0a72",
+    "created_at": "2026-12-12T05:43:42Z",
+    "tool_version": "3.13.0",
+    "source_prefix": "/project/mygroup/eb-overlay",
+```
+
+The archive has 22 tar entries: this file and the 21 that the export line counts.
+`created_at` is in UTC, and it is part of the archive.
+A second export of the same module two seconds later shows the effect:
+
+```bash
+sleep 2
+eb-local --project "$src" closure export "$mod" -o again.tar.zst
+sha256sum uf3-plugin.tar.zst again.tar.zst
+zstd -dc again.tar.zst | tar -xOf - closure-manifest.json | python3 -m json.tool > manifest-again.json
+diff manifest.json manifest-again.json
+```
+
+```output
+exported closure f7bb7680bcffcbdf -> again.tar.zst (1 modules, 21 entries, 131572 bytes, sha256=c96816aad7eda5ea83884065400ad6cb669555c245d355955564e3d42a7059b3)
+004f0eb3851704637bcc227c13d41c026e29af5401f4807ab98bcac227a35cd3  uf3-plugin.tar.zst
+c96816aad7eda5ea83884065400ad6cb669555c245d355955564e3d42a7059b3  again.tar.zst
+5c5
+<     "created_at": "2026-12-12T05:43:42Z",
+---
+>     "created_at": "2026-12-12T05:43:44Z",
+```
+
+The `closure_id` and the size are the same, and the SHA-256 of the archive file is not.
+The two copies of `closure-manifest.json` differ in `created_at` and nowhere else.
+So the `closure_id` names the content, and the checksum of an archive file names one export of it.
+Compare `closure_id` values when you ask whether two archives hold the same thing.
+
+::: spoiler
+
+### By hand
+
+```bash
+cd "$src"
+tar --sort=name --mtime=@0 --owner=0 --group=0 -cf - versions | zstd -19 -o ~/uf3-closure/uf3-hand.tar.zst
+cd ~/uf3-closure
+sha256sum uf3-hand.tar.zst > uf3-hand.tar.zst.sha256
+cat uf3-hand.tar.zst.sha256
+ssh-keygen -Y sign -f key -n eb-local-closure-v1 uf3-hand.tar.zst
+ls -l uf3-hand.tar.zst uf3-hand.tar.zst.sha256 uf3-hand.tar.zst.sig
+```
+
+```output
+/*stdin*\            : 33.29%   (   830 KiB =>    276 KiB, /home/alice/uf3-closure/uf3-hand.tar.zst) 
+34407df3221e8b559bc977624d2cb13736583bec86736d95df9c39082f4a1905  uf3-hand.tar.zst
+Signing file uf3-hand.tar.zst
+Write signature to uf3-hand.tar.zst.sig
+-rw-r--r-- 1 alice alice 282934 Dec 11 23:43 uf3-hand.tar.zst
+-rw-r--r-- 1 alice alice     83 Dec 11 23:43 uf3-hand.tar.zst.sha256
+-rw-r--r-- 1 alice alice    314 Dec 11 23:43 uf3-hand.tar.zst.sig
+```
+
+`-n eb-local-closure-v1` is the signature namespace that `closure export --sign` uses, so both signatures are checked the same way.
+The hand archive is 282934 bytes, more than twice the size of the other one.
+The two listings say why:
+
+```bash
+zstd -dc uf3-plugin.tar.zst | tar -tf - | sed 's#/$##' | sort > tool.list
+zstd -dc uf3-hand.tar.zst | tar -tf - | sed 's#/$##' | sort > hand.list
+wc -l < tool.list
+wc -l < hand.list
+comm -13 tool.list hand.list | grep -e locks -e log.bz2
+```
+
+```output
+22
+37
+versions/2025.06/software/linux/x86_64/amd/zen5/software/.locks
+versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/easybuild/easybuild-LAMMPS-UF3-plugin-22Jul2025_update4-20261211.221443.log.bz2
+```
+
+`tar` packed everything under `versions`: 15 more entries than the export, among them EasyBuild's lock directory and the build log.
+`closure export` leaves build logs out unless you pass `--include-logs`.
+The hand archive has no `closure-manifest.json`, so nothing inside it says what it should contain.
+
+With `--sort=name --mtime=@0 --owner=0 --group=0`, a second `tar` of the same tree gives the same file:
+
+```bash
+(cd "$src" && tar --sort=name --mtime=@0 --owner=0 --group=0 -cf - versions | zstd -19 -q -o ~/uf3-closure/hand-again.tar.zst)
+sha256sum uf3-hand.tar.zst hand-again.tar.zst
+```
+
+```output
+34407df3221e8b559bc977624d2cb13736583bec86736d95df9c39082f4a1905  uf3-hand.tar.zst
+34407df3221e8b559bc977624d2cb13736583bec86736d95df9c39082f4a1905  hand-again.tar.zst
+```
+
+:::
+
+### Check the archive
+
+```bash
+eb-local closure verify uf3-plugin.tar.zst --sig uf3-plugin.tar.zst.sig --allowed-signers allowed_signers
+echo "exit status: $?"
+```
+
+```output
+OK: uf3-plugin.tar.zst closure_id=f7bb7680bcffcbdf modules=1 entries=21 expect=none sig=lesson ledger=none
+exit status: 0
+```
+
+`sig=lesson` is the name from `allowed_signers` whose key made the signature.
+Now change one byte in a copy and run the same command:
+
+```bash
+cp uf3-plugin.tar.zst bad.tar.zst
+printf X | dd of=bad.tar.zst bs=1 seek=20000 conv=notrunc status=none
+cmp uf3-plugin.tar.zst bad.tar.zst
+eb-local closure verify bad.tar.zst --sig uf3-plugin.tar.zst.sig --allowed-signers allowed_signers
+echo "exit status: $?"
+```
+
+```output
+uf3-plugin.tar.zst bad.tar.zst differ: byte 20001, line 74
+eb-local: closure: verify: FAILED for bad.tar.zst (DecompressionFailed)
+exit status: 1
+```
+
+The word in parentheses depends on where the damage is.
+Byte 20001 is in the compressed data, and the archive no longer unpacks.
+A changed byte two bytes before the end gives another answer:
+
+```bash
+cp uf3-plugin.tar.zst bad3.tar.zst
+printf X | dd of=bad3.tar.zst bs=1 seek=$(( $(stat -c %s bad3.tar.zst) - 2 )) conv=notrunc status=none
+cmp uf3-plugin.tar.zst bad3.tar.zst
+eb-local closure verify bad3.tar.zst --sig uf3-plugin.tar.zst.sig --allowed-signers allowed_signers
+echo "exit status: $?"
+eb-local closure verify bad3.tar.zst
+echo "exit status: $?"
+...
+zstd -t bad3.tar.zst
+echo "exit status: $?"
+```
+
+```output
+uf3-plugin.tar.zst bad3.tar.zst differ: byte 131571, line 495
+eb-local: closure: verify: FAILED for bad3.tar.zst (BadSignature)
+exit status: 1
+OK: bad3.tar.zst closure_id=f7bb7680bcffcbdf modules=1 entries=21 expect=none sig=unsigned ledger=none
+exit status: 0
+...
+bad3.tar.zst : Decoding error (36) : Restored data doesn't match checksum 
+exit status: 1
+```
+
+That byte is in the checksum that zstd writes after the data, as `zstd -t` reports.
+With the signature and `allowed_signers`, `closure verify` fails it.
+With neither, `closure verify` prints `OK` and `sig=unsigned`: the files inside still match `closure-manifest.json`, and nothing was given to check the archive file against.
+Read the `sig=` field of an `OK` line before you trust it.
+
+A signature that is good, from a key that the receiver's file does not list, fails as well:
+
+```bash
+ssh-keygen -q -t ed25519 -N '' -C stranger -f stranger
+printf 'lesson %s\n' "$(cut -d' ' -f1,2 stranger.pub)" > stranger_signers
+eb-local closure verify uf3-plugin.tar.zst --sig uf3-plugin.tar.zst.sig --allowed-signers stranger_signers
+echo "exit status: $?"
+```
+
+```output
+eb-local: closure: verify: FAILED for uf3-plugin.tar.zst (UntrustedSigner)
+exit status: 1
+```
+
+All three failures exit with status 1.
+
+::: spoiler
+
+### By hand
+
+```bash
+sha256sum --check uf3-hand.tar.zst.sha256
+ssh-keygen -Y verify -f allowed_signers -I lesson -n eb-local-closure-v1 -s uf3-hand.tar.zst.sig < uf3-hand.tar.zst
+echo "exit status: $?"
+```
+
+```output
+uf3-hand.tar.zst: OK
+Good "eb-local-closure-v1" signature for lesson with ED25519 key SHA256:xrJlHOXG1XPzfreOJbfmuJmQ1H0bZhrcdxOY6qQcJ/k
+exit status: 0
+```
+
+The same two commands on a copy with byte 20001 changed:
+
+```bash
+mkdir damaged
+cp uf3-hand.tar.zst damaged/
+printf X | dd of=damaged/uf3-hand.tar.zst bs=1 seek=20000 conv=notrunc status=none
+(cd damaged && sha256sum --check ../uf3-hand.tar.zst.sha256)
+echo "exit status: $?"
+ssh-keygen -Y verify -f allowed_signers -I lesson -n eb-local-closure-v1 -s uf3-hand.tar.zst.sig < damaged/uf3-hand.tar.zst
+echo "exit status: $?"
+```
+
+```output
+uf3-hand.tar.zst: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+exit status: 1
+Signature verification failed: incorrect signature
+Could not verify signature.
+exit status: 255
+```
+
+And on the good archive, with the file that lists the other key:
+
+```bash
+ssh-keygen -Y verify -f stranger_signers -I lesson -n eb-local-closure-v1 -s uf3-hand.tar.zst.sig < uf3-hand.tar.zst
+echo "exit status: $?"
+```
+
+```output
+Could not verify signature.
+exit status: 255
+```
+
+`sha256sum` exits with 1 and `ssh-keygen` with 255.
+`ssh-keygen` does not say which of the two things went wrong for the unknown key, where `closure verify` printed `UntrustedSigner`.
+The checksum file guards against a damaged copy and not against a person: whoever can replace the archive can replace the `.sha256` file beside it.
+`ssh-keygen -Y verify` with the same namespace also accepts the `.sig` that `eb-local` wrote, and `closure verify` accepts a signature that `ssh-keygen -Y sign -n eb-local-closure-v1` made for its archive.
+`closure verify` on the hand archive fails with `MissingManifest`.
+
+:::
+
+### Import under another prefix
+
+Two directories stand for the project prefixes of two other groups:
+
+```bash
+dest=/project/collab/eb-overlay
+other=/project/othergroup/eb-overlay
+mkdir -p "$dest" "$other"
+chmod g+s "$dest" "$other"
+```
+
+An import with nothing to check the archive against stops:
+
+```bash
+eb-local --project "$dest" closure import uf3-plugin.tar.zst
+echo "exit status: $?"
+```
+
+```output
+eb-local: closure: import: refusing unverified archive; pass --expect sha256:f7bb7680bcffcbdfdf8b8f66eea0685ab407e285b32f7642960285ae739c0a72 or configure --allowed-signers / --ledger-pubkey
+exit status: 2
+```
+
+The message carries the full `closure_id` for `--expect`.
+With the signer file, the import into the first prefix stops for another reason:
+
+```bash
+eb-local --project "$other" closure import uf3-plugin.tar.zst --allowed-signers allowed_signers
+echo "exit status: $?"
+```
+
+```output
+eb-local: closure: import: destination prefix (66 B) is longer than source prefix (63 B) and archive contains ELF binary prefix refs; use `eb-local closure exec` or export with --include-sources and import with --mode rebuild
+exit status: 2
+```
+
+`/project/othergroup/eb-overlay` is three bytes longer than `/project/mygroup/eb-overlay`.
+The byte counts in the message are those of the real paths on the recording machine, which this page replaces with shorter ones; the difference of three is the same.
+The shared object holds the prefix in a slot of fixed size, and `closure import` does not grow the file.
+The second prefix is shorter than the source, by one byte as printed here and by two on the recording machine:
+
+```bash
+eb-local --project "$dest" closure import uf3-plugin.tar.zst --allowed-signers allowed_signers
+grep -rl "$src" "$dest"/versions | wc -l
+find "$dest" -lname "$src*" | wc -l
+ls "$dest"/.eb-local/closures
+so=$dest/$tree/software/$mod/lib/lammps/plugins/uf3plugin.so
+readelf -d "$so" | grep -E "RPATH|RUNPATH" | grep -o "\[.*\]" | tr -d "[]" | tr ":" "\n" | grep -v "^/cvmfs/software.eessi.io/"
+```
+
+```output
+imported closure f7bb7680bcffcbdf into /project/collab/eb-overlay (mode=rewrite, imported=1, skipped=0, relocated=4, pycache_removed=0, elfs_checked=1)
+0
+0
+f7bb7680bcffcbdfdf8b8f66eea0685ab407e285b32f7642960285ae739c0a72.json
+/project/collab/eb-overlay///versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib
+/project/collab/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib64
+$ORIGIN
+$ORIGIN/../lib
+$ORIGIN/../lib64
+```
+
+`relocated=4` counts what was rewritten: one ELF file, two text files and one symbolic link.
+After the import no file under `versions` and no symbolic link names the old prefix, and a receipt named after the `closure_id` is in `.eb-local/closures`.
+The first `RPATH` entry shows how the shorter path went into the old slot: the two spare bytes are extra slashes, which the loader ignores.
+
+Load the module from the new prefix and run the input of Step 1 for 20 steps:
+
+```bash
+eval "$(eb-local --project "$dest" env)"
+module load "$mod"
+echo "$LAMMPS_PLUGIN_PATH"
+cd ~/uf3-test
+lmp -in in.uf3.Nb -var nsteps 20 -log none
+```
+
+```output
+...
+/project/collab/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib/lammps/plugins
+LAMMPS (22 Jul 2025 - Update 4)
+...
+Loaded 1 plugins from /project/collab/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib/lammps/plugins
+...
+   Step          Temp          E_pair         E_mol          TotEng         Press     
+         0   300           -4.4256832      0             -4.3872081      90756.437    
+        10   294.36659     -4.4249607      0             -4.3872081      91006.427    
+        20   277.9021      -4.422849       0             -4.387208       91716.126    
+...
+```
+
+The plugin loads from `/project/collab/eb-overlay`, and the energies at steps 0 and 10 are those of Step 6.
+
+A second import of the same archive, the list of receipts, and a check of what is installed against them:
+
+```bash
+eb-local --project "$dest" closure import uf3-plugin.tar.zst --allowed-signers allowed_signers
+eb-local --project "$dest" closure list
+eb-local --project "$dest" closure verify --installed
+echo "exit status: $?"
+```
+
+```output
+imported closure f7bb7680bcffcbdf into /project/collab/eb-overlay (mode=rewrite, imported=0, skipped=1, relocated=0, pycache_removed=0, elfs_checked=0)
+f7bb7680bcffcbdf  2026-12-12T05:45:38Z  mode=rewrite  modules=1  from=/project/mygroup/eb-overlay
+OK: verified 1 installed closure(s) in /project/collab/eb-overlay (modules=1, elfs_checked=1)
+exit status: 0
+```
+
+`imported=0, skipped=1`: the second import changed nothing.
+`closure verify --installed` reads the receipt and checks the module's files and its ELF file again.
+
+::: spoiler
+
+### By hand
+
+By hand, the longer prefix is no obstacle, because `patchelf` grows the file.
+The hand archive goes into `/project/othergroup/eb-overlay`:
+
+```bash
+zstd -dc uf3-hand.tar.zst | tar -x --no-same-owner -C "$other"
+ls -l --time-style=long-iso "$other/$tree/modules/all/LAMMPS-UF3-plugin/"
+find "$other" -mtime +3 | wc -l
+```
+
+```output
+total 4
+-rw-r--r-- 1 alice alice 1404 1969-12-31 18:00 22Jul2025_update4-foss-2025a.lua
+37
+```
+
+`tar` restores the dates of the archive, and `--mtime=@0` made them 1 January 1970 (31 December 1969 in the time zone of the recording).
+The cleaner of Step 4c deletes what is older than three days, and `find` counts all 37 entries as that old.
+Give them the date of the unpacking, or unpack with `tar -m`, which does the same for files:
+
+```bash
+find "$other" -mindepth 1 -exec touch -h {} +
+find "$other" -mtime +3 | wc -l
+```
+
+```output
+0
+```
+
+The same `find` after the import by `closure import` printed 0 with no extra step.
+
+Now the prefix.
+Three files and one symbolic link name the old one:
+
+```bash
+grep -rl "$src" "$other"
+find "$other" -lname "$src*"
+```
+
+```output
+/project/othergroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/modules/all/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a.lua
+/project/othergroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/easybuild/LAMMPS-UF3-plugin-22Jul2025_update4-foss-2025a-easybuild-devel
+/project/othergroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib/lammps/plugins/uf3plugin.so
+/project/othergroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/modules/chem/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a.lua
+```
+
+`sed` handles the text files, on the second attempt:
+
+```bash
+grep -rIl "$src" "$other" | xargs -r sed -i "s#$src#$other#g"
+echo "exit status: $?"
+```
+
+```output
+sed: couldn't open temporary file /project/othergroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/easybuild/sedGQehdi: Permission denied
+exit status: 123
+```
+
+EasyBuild installs without write permission, `tar` restored that, and `sed -i` cannot make its temporary file in such a directory.
+
+```bash
+root=$other/$tree/software/$mod
+chmod -R u+w "$root"
+grep -rIl "$src" "$other" | xargs -r sed -i "s#$src#$other#g"
+echo "exit status: $?"
+grep -rl "$src" "$other"
+find "$other" -lname "$src*"
+```
+
+```output
+exit status: 0
+/project/othergroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib/lammps/plugins/uf3plugin.so
+/project/othergroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/modules/chem/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a.lua
+```
+
+`sed` cannot fix the two that are left.
+The link is made again, and the shared object needs `patchelf`:
+
+```bash
+ln -sfn "$other/$tree/modules/all/$mod.lua" "$other/$tree/modules/chem/$mod.lua"
+so=$root/lib/lammps/plugins/uf3plugin.so
+readelf -d "$so" | grep -o -E "\((RPATH|RUNPATH)\)"
+patchelf --set-rpath "$(patchelf --print-rpath "$so" | sed "s#$src#$other#g")" "$so"
+readelf -d "$so" | grep -o -E "\((RPATH|RUNPATH)\)"
+patchelf --force-rpath --set-rpath "$(patchelf --print-rpath "$so")" "$so"
+readelf -d "$so" | grep -o -E "\((RPATH|RUNPATH)\)"
+chmod -R a-w "$root"
+grep -rl "$src" "$other" | wc -l
+find "$other" -lname "$src*" | wc -l
+bzcat "$root"/easybuild/*.log.bz2 | grep -a -c "$src"
+```
+
+```output
+(RPATH)
+(RUNPATH)
+(RPATH)
+0
+0
+364
+```
+
+The three lines in parentheses are the trap.
+`patchelf --set-rpath` writes the path list as `RUNPATH`, where the file had `RPATH`.
+The two differ: `LD_LIBRARY_PATH` goes before `RUNPATH` and after `RPATH`, so the rewritten plugin would take libraries from the environment of the job.
+`--force-rpath` puts it back.
+After that, `grep` and `find` report nothing with the old prefix.
+The last number is the count of lines in the build log that still name it; the log is compressed, so `grep -r` does not see them.
+
+The plugin loads and runs from the hand-made tree:
+
+```bash
+source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
+export EESSI_PROJECT_INSTALL=$other
+module load EESSI-extend
+module load "$mod"
+echo "$LAMMPS_PLUGIN_PATH"
+cd ~/uf3-test
+lmp -in in.uf3.Nb -var nsteps 20 -log none
+```
+
+```output
+...
+/project/othergroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib/lammps/plugins
+LAMMPS (22 Jul 2025 - Update 4)
+...
+Loaded 1 plugins from /project/othergroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib/lammps/plugins
+...
+   Step          Temp          E_pair         E_mol          TotEng         Press     
+         0   300           -4.4256832      0             -4.3872081      90756.437    
+        10   294.36659     -4.4249607      0             -4.3872081      91006.427    
+        20   277.9021      -4.422849       0             -4.387208       91716.126    
+...
+```
+
+What the hand import does not have is a record:
+
+```bash
+eb-local --project "$other" closure verify --installed
+echo "exit status: $?"
+```
+
+```output
+eb-local: closure: verify: no imported closure receipts matched under /project/othergroup/eb-overlay
+exit status: 1
+```
+
+No receipt says where these files came from or what they were when they arrived, so nothing can check them later.
+The shared object is also no longer the file that was built: `patchelf` grew it from 140936 to 178433 bytes.
+
+A second unpacking is not the quiet no-op of a second `closure import`:
+
+```bash
+zstd -dc uf3-hand.tar.zst | tar -x --no-same-owner -C "$other" 2>&1 | tail -n 3
+grep -rl "$src" "$other"
+find "$other" -lname "$src*"
+find "$other" -mtime +3 | wc -l
+```
+
+```output
+tar: versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib/lammps/plugins/uf3plugin.so: Cannot open: File exists
+tar: versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib64: Cannot create symlink to 'lib': File exists
+tar: Exiting with failure status due to previous errors
+/project/othergroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/modules/all/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a.lua
+/project/othergroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/modules/chem/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a.lua
+25
+```
+
+`tar` fails on the files in the directories without write permission, 12 messages in all, and replaces the two it can write: the module file and the link, with the old prefix in both.
+Afterwards 25 entries have the old dates again.
+A job that loaded the module at that moment got a module file that points to the other group's prefix.
+
+:::
+
+### What the receiver already has
+
+`closure have` writes the list of modules in a prefix with a digest of each tree, and `--have` on the sending side leaves out what matches.
+After the import, both prefixes hold the plugin:
+
+```bash
+eb-local --project "$dest" closure have -o dest-have.json
+eb-local --project "$src" closure have -o src-have.json
+grep -o '"tree_sha256":"[0-9a-f]*"' src-have.json dest-have.json
+eb-local --project "$src" closure plan "$mod" --have dest-have.json
+```
+
+```output
+src-have.json:"tree_sha256":"a4a29d74831eb931780cf2daea64eed286a8f09dc124d0eb9e592f893dbfd6b7"
+dest-have.json:"tree_sha256":"c0b6ec8ee03d76d66e80d7e44f26d3ed7539f67ce111d41155087179bace136a"
+closure plan for /project/mygroup/eb-overlay
+  modules to bundle: 1 (delta skipped: 0, base EESSI refs: 2, external: 0, host warnings: 0, missing: 0)
+  + LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a [2025.06/x86_64/amd/zen5] 802585B 13 files elf=1 bin_refs=yes
+  ~ foss/2025a [2025.06/x86_64/amd/zen5] (base EESSI)
+  ~ LAMMPS/22Jul2025_update4-foss-2025a-kokkos [2025.06/x86_64/amd/zen5] (base EESSI)
+```
+
+The two digests differ, and the plan still bundles the module (`delta skipped: 0`).
+One cause is the build log: the default export left it out, so the imported tree has one file fewer than the source tree.
+An export with `--include-logs`, imported into a third prefix of the same length as the source, gives the digest of the source, and the plan then skips the module:
+
+```bash
+third=/project/withlog/eb-overlay
+mkdir -p "$third" && chmod g+s "$third"
+eb-local --project "$src" closure export "$mod" --include-logs -o uf3-withlog.tar.zst --sign key
+eb-local --project "$third" closure import uf3-withlog.tar.zst --allowed-signers allowed_signers
+eb-local --project "$third" closure have -o third-have.json
+grep -o '"tree_sha256":"[0-9a-f]*"' third-have.json
+eb-local --project "$src" closure plan "$mod" --have third-have.json
+```
+
+```output
+exported closure 0fea716e0de0454d -> uf3-withlog.tar.zst (1 modules, 22 entries, 308017 bytes, sha256=d11ffd1396f62e5018592c8d276afc540c316847d29dd39a4c41b6b6b67a3af1)
+imported closure 0fea716e0de0454d into /project/withlog/eb-overlay (mode=rewrite, imported=1, skipped=0, relocated=4, pycache_removed=0, elfs_checked=1)
+"tree_sha256":"a4a29d74831eb931780cf2daea64eed286a8f09dc124d0eb9e592f893dbfd6b7"
+closure plan for /project/mygroup/eb-overlay
+  modules to bundle: 0 (delta skipped: 1, base EESSI refs: 2, external: 0, host warnings: 0, missing: 0)
+  = LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a [2025.06/x86_64/amd/zen5] (already present via --have)
+  ~ foss/2025a [2025.06/x86_64/amd/zen5] (base EESSI)
+  ~ LAMMPS/22Jul2025_update4-foss-2025a-kokkos [2025.06/x86_64/amd/zen5] (base EESSI)
+```
+
+For a module that went out by a default `closure export`, expect `--have` to send it again.
+
+::: spoiler
+
+### By hand
+
+The names are an `ls`, and a digest of a tree is three commands in a pipe.
+Run it from inside the directory, so that the file names in the list do not start with the prefix:
+
+```bash
+ls -d "$dest/$tree"/modules/all/*/*
+(cd "$src/$tree/software/$mod" && find . -type f -exec sha256sum {} + | sort -k2 | sha256sum)
+(cd "$dest/$tree/software/$mod" && find . -type f -exec sha256sum {} + | sort -k2 | sha256sum)
+```
+
+```output
+/project/collab/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/modules/all/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a.lua
+a47a60f3de696edfa0586f9d285aae17fde526255ac3bef96af4ae18264dedb6  -
+52d8bc96be0a4419bca1bf42e3137796edc3c92762e179b4673067bcc14d7ecc  -
+```
+
+The module is there under the same name, and the two digests do not agree.
+A list of the files behind the two digests says which ones differ:
+
+```bash
+(cd "$src/$tree/software/$mod" && find . -type f -exec sha256sum {} + | sort -k2) > src.sums
+(cd "$dest/$tree/software/$mod" && find . -type f -exec sha256sum {} + | sort -k2) > dest.sums
+diff src.sums dest.sums | grep '^[<>]' | cut -c1-14,67-
+```
+
+```output
+< b8de866906a1  ./easybuild/LAMMPS-UF3-plugin-22Jul2025_update4-foss-2025a-easybuild-devel
+> 174cfaba998b  ./easybuild/LAMMPS-UF3-plugin-22Jul2025_update4-foss-2025a-easybuild-devel
+< 4a89a427b2a4  ./easybuild/easybuild-LAMMPS-UF3-plugin-22Jul2025_update4-20261211.221443.log.bz2
+< 236432c88013  ./lib/lammps/plugins/uf3plugin.so
+> 8e8e7220a090  ./lib/lammps/plugins/uf3plugin.so
+```
+
+Two files hold the prefix and so differ after any relocation, and the build log is missing on the receiving side.
+A digest by hand tells two trees apart; it does not say whether the difference matters.
+
+:::
+
+### Run it from the archive
+
+`closure exec` does not install anything.
+It unpacks the archive to a temporary directory and runs one command in a user and mount namespace where that directory is mounted at the original prefix.
+That needs a kernel and a site that let an unprivileged account make a user namespace:
+
+```bash
+unshare --user --map-root-user true; echo "exit status: $?"
+```
+
+```output
+exit status: 0
+```
+
+Where this prints an error, `closure exec` and its stand-in by hand both fail, and import or a rebuild is what remains.
+
+```bash
+ls -A "$src"
+eb-local closure exec --allowed-signers allowed_signers uf3-plugin.tar.zst -- ls -A "$src"
+```
+
+```output
+.eb-local
+versions
+versions
+```
+
+The first `ls` is the real prefix, with `.eb-local` in it; the second is the content of the archive at the same path.
+Options go before the archive name, and everything after `--` is the command.
+Inside:
+
+```bash
+eb-local closure exec --allowed-signers allowed_signers uf3-plugin.tar.zst -- sh -c 'id -u; findmnt -n -o TARGET,VFS-OPTIONS "$0"; touch "$0/new-file"' "$src"
+echo "exit status: $?"
+```
+
+```output
+1000
+/project/mygroup/eb-overlay ro,noatime
+touch: cannot touch '/project/mygroup/eb-overlay/new-file': Read-only file system
+exit status: 1
+```
+
+`id -u` prints your own number, the mount has the `ro` option, and a write fails.
+No module file is in play, so the run sets `LAMMPS_PLUGIN_PATH` itself:
+
+```bash
+source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
+module load LAMMPS/22Jul2025_update4-foss-2025a-kokkos
+export LAMMPS_PLUGIN_PATH=$src/$tree/software/$mod/lib/lammps/plugins
+cd ~/uf3-test
+eb-local closure exec --allowed-signers ~/uf3-closure/allowed_signers ~/uf3-closure/uf3-plugin.tar.zst -- lmp -in in.uf3.Nb -var nsteps 20 -log none
+echo "exit status: $?"
+```
+
+```output
+...
+LAMMPS (22 Jul 2025 - Update 4)
+...
+Loaded 1 plugins from /project/mygroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib/lammps/plugins
+...
+   Step          Temp          E_pair         E_mol          TotEng         Press     
+         0   300           -4.4256832      0             -4.3872081      90756.437    
+        10   294.36659     -4.4249607      0             -4.3872081      91006.427    
+        20   277.9021      -4.422849       0             -4.387208       91716.126    
+...
+exit status: 0
+```
+
+The plugin loads from `/project/mygroup/eb-overlay`, a path that on the receiving cluster exists inside this one command.
+`closure exec` asks for the same trust as `closure import`: without `--allowed-signers` or `--expect` it exits with status 2.
+
+::: spoiler
+
+### By hand
+
+```bash
+d=$(mktemp -d)
+zstd -dc uf3-hand.tar.zst | tar -xm -C "$d"
+unshare --user --map-root-user --mount sh -c 'mount --bind "$1" "$2" && shift 2 && exec "$@"' _ "$d" "$src" ls -A "$src"
+```
+
+```output
+versions
+```
+
+`unshare` makes the two namespaces, and `mount --bind` puts the unpacked directory over the prefix for the processes inside.
+The same questions as before:
+
+```bash
+unshare --user --map-root-user --mount sh -c 'mount --bind "$1" "$2" && shift 2 && exec "$@"' _ "$d" "$src" sh -c 'id -u; findmnt -n -o TARGET,VFS-OPTIONS "$0"; touch "$0/new-file"' "$src"
+echo "exit status: $?"
+ls -A "$d"
+```
+
+```output
+0
+/project/mygroup/eb-overlay rw,noatime
+exit status: 0
+new-file
+versions
+```
+
+Here `id -u` prints 0, because `--map-root-user` is what lets `mount` run.
+The mount is read-write, the `touch` succeeds, and `new-file` is in the unpacked directory afterwards: the command changed the copy it ran from.
+The directory also stays until you delete it, where `closure exec` removes its own.
+
+LAMMPS runs the same way:
+
+```bash
+source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
+module load LAMMPS/22Jul2025_update4-foss-2025a-kokkos
+export LAMMPS_PLUGIN_PATH=$src/$tree/software/$mod/lib/lammps/plugins
+cd ~/uf3-test
+unshare --user --map-root-user --mount sh -c 'mount --bind "$1" "$2" && shift 2 && exec "$@"' _ "$d" "$src" lmp -in in.uf3.Nb -var nsteps 20 -log none
+echo "exit status: $?"
+```
+
+```output
+...
+LAMMPS (22 Jul 2025 - Update 4)
+...
+Loaded 1 plugins from /project/mygroup/eb-overlay/versions/2025.06/software/linux/x86_64/amd/zen5/software/LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a/lib/lammps/plugins
+...
+   Step          Temp          E_pair         E_mol          TotEng         Press     
+         0   300           -4.4256832      0             -4.3872081      90756.437    
+        10   294.36659     -4.4249607      0             -4.3872081      91006.427    
+        20   277.9021      -4.422849       0             -4.387208       91716.126    
+...
+exit status: 0
+```
+
+The bind mount needs its mount point to exist.
+On this machine `/project/mygroup/eb-overlay` does; on the receiving cluster it would not:
+
+```bash
+unshare --user --map-root-user --mount sh -c 'mount --bind "$1" "$2" && shift 2 && exec "$@"' _ "$d" /project/nowhere/eb-overlay ls -A /project/nowhere/eb-overlay
+echo "exit status: $?"
+```
+
+```output
+mount: /project/nowhere/eb-overlay: mount point does not exist.
+       dmesg(1) may have more information after failed mount system call.
+exit status: 32
+```
+
+`closure exec` ran with the real prefix present, as the first `ls` showed, so this recording does not show it on a machine without that directory.
+
+:::
+
 ## What the request cost
 
 This cluster does not keep Slurm accounting, so `sacct` has nothing to say.
@@ -1377,14 +2275,16 @@ Each job printed its own `scontrol show job` record as its last step; the times 
 | Load with EESSI-extend alone | 1 | 4 s | 4 |
 | MPI run, three jobs | 2 | 1 s, 6 s, 6 s | 26 |
 | By hand: build, then `eb --show-config` | 2, 1 | 2 min 15 s, 7 s | 277 |
+| Step 8, four jobs | 2 | 6 s, 10 s, 8 s, 1 s | 50 |
 
-That is 1125 core-seconds, less than a third of a core-hour.
-The two failed builds are 44% of it.
+That is 1175 core-seconds, less than a third of a core-hour.
+The two failed builds are 42% of it.
 The compile was two seconds of each build; about two minutes of the second and third were the download that timed out.
 A rebuild of LAMMPS with its Kokkos backend, the other way to answer this request, is a job of a different size.
 Not run for this lesson.
 
 The prefix, the build space and the home directory of the recording together peaked at 678 MB during a build, and came to 191 MB afterwards.
+Step 8 added 14 MB in a directory of its own: the archives, the damaged copies and four more prefixes.
 
 :::: challenge
 ## The durable fix
@@ -1446,6 +2346,7 @@ For a recipe you do not want to edit, put `EASYBUILD_BUILDPATH` on a file system
 
 - [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
 - [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
+- [`eb-local closure` archive and command reference](https://stackhands.github.io/eb-local/reference/closure.html)
 - [`eb-local` configuration files](https://stackhands.github.io/eb-local/reference/configuration.html) and [environment variables](https://stackhands.github.io/eb-local/reference/environment.html)
 - [The `plugin` command](https://docs.lammps.org/plugin.html) and [the ML-UF3 package](https://docs.lammps.org/Packages_details.html#pkg-ml-uf3) in the LAMMPS manual
 
@@ -1456,5 +2357,7 @@ For a recipe you do not want to edit, put `EASYBUILD_BUILDPATH` on a file system
 - A failed build leaves its EasyBuild log under the project prefix; read it and name the cause before the next `sbatch`.
 - An age-based cleaner on scratch deletes freshly unpacked sources that carry old dates; `tar -m` in `extract_cmd` gives them the date of the build.
 - The result is a plain EESSI-extend tree: it loads without any stackhands tool, with two `module load` lines.
+- `closure export`, `verify` and `import` move the module to another prefix and leave a receipt; by hand it is more steps and no record.
+- A `closure_id` names what an archive holds; the file's checksum changes with every export.
 
 :::
