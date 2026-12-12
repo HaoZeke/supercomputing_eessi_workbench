@@ -18,6 +18,11 @@ episodes:
 - 05-safe-rebuilds-logs-and-provenance.md
 - 06-sharing-and-relocating-closures.md
 - 07-from-scratch-eon.md
+- 08-user-request-gromacs-plumed.md
+- 09-building-for-another-cpu.md
+- 10-on-your-own-machine.md
+- 11-fix-a-base-module-and-give-it-back.md
+- 12-user-request-lammps.md
 learners:
 - setup.md
 - reference.md

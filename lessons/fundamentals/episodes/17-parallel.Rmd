@@ -86,8 +86,7 @@ for 26.30 seconds, and no time was saved. The cluster can do better, if we ask.
 
 ## Running the Parallel Job
 
-The `amdahl` program uses the Message Passing Interface (MPI) for parallelism
--- this is a common tool on HPC systems.
+The `amdahl` program uses the Message Passing Interface (MPI) for parallelism. MPI is a common tool on HPC systems.
 
 :::::::::::::::::::::::::::::::::::::::::  callout
 
@@ -122,9 +121,7 @@ On their own, commands such as `mpiexec` can take many arguments specifying
 how many machines will participate in the execution,
 and you might need these if you would like to run an MPI program on your
 own (for example, on your laptop).
-In the context of a queuing system, however, it is frequently the case that
-MPI run-time will obtain the necessary parameters from the queuing system,
-by examining the environment variables set when the job is launched.
+Under a queuing system, the MPI run time usually reads those parameters from the environment variables the scheduler sets when the job starts.
 
 ::::::::::::::::::::::::::::::::::::::::::::::::::
 
@@ -136,9 +133,9 @@ snippets('parallel/four-tasks.Rmd')
 
 :::::::::::::::::::::::::::::::::::::::  challenge
 
-## Is it 4× faster?
+## Is it 4 times faster?
 
-The parallel job received 4× more processors than the serial job:
+The parallel job received 4 times as many processors than the serial job:
 does that mean it finished in ¼ the time?
 
 :::::::::::::::  solution
@@ -146,7 +143,7 @@ does that mean it finished in ¼ the time?
 ## Solution
 
 The parallel job did take *less* time: 11 seconds is better than 30!
-But it is only a 2.7× improvement, not 4×.
+But the run is 2.7 times faster, short of 4.
 
 Look at the job output:
 
@@ -159,9 +156,7 @@ Process 0 always has to finish its serial task before it can start on the
 parallel work. This sets a lower limit on the amount of time this job will
 take, no matter how many cores you throw at it.
 
-This is the basic principle behind [Amdahl's Law][amdahl], which is one way
-of predicting improvements in execution time for a **fixed** workload that
-can be subdivided and run in parallel to some extent.
+This is the basic principle behind [Amdahl's Law][amdahl], which predicts the gain in execution time for a **fixed** workload that can be split up and run partly in parallel.
 
 :::::::::::::::::::::::::
 
@@ -175,9 +170,7 @@ As we have just seen, real programs need some time for the MPI processes to
 communicate and coordinate, and some types of calculations can't be subdivided:
 they only run effectively on a single CPU.
 
-Additionally, if the MPI processes operate on different physical CPUs in the
-computer, or across multiple compute nodes, even more time is required for
-communication than it takes when all processes operate on a single CPU.
+MPI processes on different physical CPUs, or on different compute nodes, spend more time on communication than processes that share one CPU.
 
 In practice, it's common to evaluate the parallelism of an MPI program by
 
@@ -185,9 +178,7 @@ In practice, it's common to evaluate the parallelism of an MPI program by
 - recording the execution time on each run,
 - comparing each execution time to the time when using a single CPU.
 
-Since "more is better" -- improvement is easier to interpret from increases in
-some quantity than decreases -- comparisons are made using the speedup factor
-*S*, which is calculated as the single-CPU execution time divided by the multi-CPU
+An increase is easier to read than a decrease, so comparisons use the speedup factor *S*, which is calculated as the single-CPU execution time divided by the multi-CPU
 execution time. For a perfectly parallel program, a plot of the speedup *S*
 versus the number of CPUs *n* would give a straight line, *S* = *n*.
 
@@ -238,9 +229,7 @@ $$
 | 8              | 3\.50          | 8     |
 
 The job output files have been telling us that this program is performing 80%
-of its work in parallel, leaving 20% to run in serial. This seems reasonably
-high, but our quick study of speedup shows that in order to get a 4× speedup,
-we have to use 8 or 9 processors in parallel. In real programs, the speedup
+of its work in parallel, leaving 20% to run in serial. That sounds high, but the speedup study shows that a speedup of 4 takes 8 or 9 processors. In real programs, the speedup
 factor is influenced by
 
 - CPU design
@@ -248,8 +237,7 @@ factor is influenced by
 - MPI library implementations
 - details of the MPI program itself
 
-Using Amdahl's Law, you can prove that with this program, it is *impossible*
-to reach 8× speedup, no matter how many processors you have on hand. Details of
+Using Amdahl's Law, you can prove that with this program, it is *impossible* to reach a speedup of 8, no matter how many processors you have on hand. Details of
 that analysis, with results to back it up, are left for the next class in the
 HPC Carpentry workshop, *HPC Workflows*.
 
@@ -266,7 +254,7 @@ parallelization, see the [parallel novice lesson][parallel-novice] lesson.
 :::::::::::::::::::::::::::::::::::::::: keypoints
 
 - Parallel programming allows applications to take advantage of parallel hardware.
-- The queuing system facilitates executing parallel tasks.
+- The queuing system runs parallel tasks for you.
 - Performance improvements from parallel execution do not scale linearly.
 
 ::::::::::::::::::::::::::::::::::::::::::::::::::

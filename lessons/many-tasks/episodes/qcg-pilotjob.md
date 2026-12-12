@@ -26,7 +26,7 @@ QCG-PilotJob submits jobs inside one large allocation, including an allocation t
 
 The costs are concrete.
 
-- You estimate the total time of all the jobs combined, because the Slurm job has one time limit.
+- The Slurm job has one time limit, so you estimate the total time of all the jobs.
 - Job and service state files appear in the submission directory.
 - A Singularity container that embeds an MPI program gets harder to launch.
 - When something fails, the log files may say little.
@@ -37,7 +37,7 @@ Documentation: <https://qcg-pilotjob.readthedocs.io/en/develop/>.
 
 ## The Slurm script
 
-Load the real QCG-PilotJob installation from the course CernVM-FS repository. Initialize EESSI 2025.06, add the site module directory and load the exact module below inside the batch script. The year aliases are compatibility names; they do not install QCG-PilotJob.
+Load the real QCG-PilotJob installation from the course CernVM-FS repository. Initialize EESSI 2025.06, add the site module directory and load the exact module below inside the batch script. The year aliases are compatibility names only. The module line below loads QCG-PilotJob.
 
 The deck's smallest script is one node, 16 cores, partition `rome`, ten minutes, then:
 
@@ -184,7 +184,7 @@ qcg-finished
 task-0
 ```
 
-`printf` receives the format `task-0\n` for the first task, so `out_0.txt` holds `task-0` and a newline. `strip()` removes the newline. The script prints `out_0.txt` only. `task-1` and `task-2` stay in `out_1.txt` and `out_2.txt`. The task names in the description are `job_0`, `job_1`, and `job_2`.
+`printf` receives the format `task-0\n` for the first task, so `out_0.txt` contains `task-0` and a newline. `strip()` removes the newline. The script prints `out_0.txt` only. `task-1` and `task-2` stay in `out_1.txt` and `out_2.txt`. The task names in the description are `job_0`, `job_1`, and `job_2`.
 
 The script changes to a temporary directory before it submits, so those files are not left in the lesson tree. The two lines above are what the source prints. They do not depend on a hostname.
 

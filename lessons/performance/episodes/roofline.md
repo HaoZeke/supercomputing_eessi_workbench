@@ -14,7 +14,7 @@ exercises: 20
 ::: objectives
 
 - Place a kernel on the memory side or the compute side of the ridge.
-- Count FLOPs for an add, a multiply, and a dense matrix product.
+- Count the floating-point operations (FLOP) in an add, a multiply, and a dense matrix product.
 - Read the deck's uProf example as 2.5 FLOP/byte, and use the counter tab for your machine.
 
 :::
@@ -31,7 +31,7 @@ Double precision and single precision can be two flat roofs. The higher one is t
 
 The figure's bandwidth roof is the sloping side. The peak roof is the flat side. Your kernel is a point underneath one of them. The ridge is the corner where the two roofs meet. The figure has no numeric intensity for that corner. Compare a measured intensity with the ridge of the machine you measured.
 
-## Counting FLOPs
+## Counting FLOP
 
 An addition is 1 FLOP. A multiplication is 1 FLOP. One add and one multiply on each of N elements is `2N` FLOP.
 
@@ -41,7 +41,7 @@ A large code base is a poor place to do this by hand. The deck's answer is to us
 
 ## The deck's uProf example
 
-On Snellius the deck loads uProf and asks it for a roofline. The course cluster does not use this command. The tab below is the split: uProf on Snellius, `perf` and PAPI on the course cluster.
+On Snellius the deck loads uProf and asks it for a roofline. The course cluster does not use this command. The tabs split it: uProf on Snellius, `perf` and PAPI on the course cluster.
 
 ```bash
 module purge

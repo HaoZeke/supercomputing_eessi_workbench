@@ -35,11 +35,11 @@ The numbers match the letters. Read is 4, write is 2, execute is 1. Add them ins
 
 A new file's starting string depends on the account. On Snellius the hands-on files in the source notes are `-rw-r-----`. Your file may already lack group read. Set a known mode first, then remove the bit, so the change is visible.
 
-## Quota is a cap, not a suggestion
+## Quota is a hard cap
 
 Home on Snellius is 200 GiB, with a limit a little above the quota, and a separate cap on inodes. Scratch is 8 TiB across scratch-local and scratch-shared. A full home stops the next copy. It also stops you writing the script that would move the data.
 
-The command is in the tab. On Snellius it is `myquota`. On the course cluster, `myquota` identifies the home filesystem and reports shared BeeGFS capacity rather than a per-user quota. `df -h` prints size, used, and available for each mount you name. `du -sh ~` prints one total for home, not a line per file. `-s` is the summary. `-h` prints units you can read.
+The command is in the tab. On Snellius it is `myquota`. On the course cluster, `myquota` identifies the home filesystem and reports shared BeeGFS capacity rather than a per-user quota. `df -h` prints size, used, and available for each mount you name. `du -sh ~` prints one total for all of home. `-s` is the summary. `-h` prints units you can read.
 
 ::: sites quota
 :::

@@ -36,7 +36,7 @@ The same table has more partitions. GPU counts are per node. `gpu_a100` is 4 NVI
 | gpu_h100 | 88 | 64 | 768 GB | 768 | 1/4 |
 | staging | 10 | 16 | 256 GB | 32 | 1/32 |
 
-Login nodes are a separate row of 3 machines. Do not run a heavy task there. Their hardware is not one of the rows above.
+Login nodes are a separate row of 3 machines. Keep heavy tasks off them. Their hardware is not one of the rows above.
 
 The whole machine in the deck's summary line is 1,258 thin rome/genoa nodes, plus the fat and high-memory nodes, plus 604 GPUs. Home is 720 TB. Scratch and project together are 12.4 PB, on GPFS.
 
@@ -62,9 +62,9 @@ A full `rome` node for one hour is 128 cores, which is 128 SBU. Asking for fewer
 
 Each node has cores, memory, accelerators, and local disk. The allocation follows the most restrictive thing you asked for.
 
-If you request every CPU core and no GPU, the node is fully allocated. The GPUs sit idle, and nobody else can use them, because the CPUs are taken.
+If you request every CPU core and zero GPUs, the node is fully allocated. The GPUs sit idle. Nobody else can use them while your job has every CPU.
 
-If you request one core, the system rounds up to the smallest permitted unit. On `rome` that unit is 1/8 of the node. You then have every core in that unit, not the single core you typed.
+If you request one core, the system rounds up to the smallest permitted unit. On `rome` that unit is 1/8 of the node. You then have every core in that unit.
 
 ::: sites accounting
 :::

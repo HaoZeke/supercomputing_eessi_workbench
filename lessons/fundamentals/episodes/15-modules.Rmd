@@ -36,9 +36,7 @@ by Python 2. Software compiled against a newer version of the C libraries and
 then run on a machine that has older C libraries installed will result in an
 opaque `'GLIBCXX_3.4.20' not found` error.
 
-Software versioning is another common issue. A team might depend on a certain
-package version for their research project -- if the software version was to
-change (for instance, if a package was updated), it might affect their results.
+Software versioning is another common issue. A team can depend on one package version for a research project. If that version changes, for instance after an update, their results can change too.
 Having access to multiple software versions allows a set of researchers to
 prevent software versioning issues from affecting their results.
 
@@ -51,10 +49,7 @@ to work.
 
 ## Environment Modules
 
-Environment modules are the solution to these problems. A *module* is a
-self-contained description of a software package -- it contains the
-settings required to run a software package and, usually, encodes required
-dependencies on other software packages.
+Environment modules are the solution to these problems. A *module* is a self-contained description of a software package: the settings needed to run it and, usually, its dependencies on other packages.
 
 There are a number of different environment module implementations commonly
 used on HPC systems: the two most common are *TCL modules* and *Lmod*. Both of
@@ -80,10 +75,9 @@ snippets('modules/available-modules.Rmd')
 
 Note that piping the output through `less` allows us to search within the output using the <kbd>/</kbd> key.
 
-### Listing Currently Loaded Modules
+### Listing Loaded Modules
 
-You can use the `module list` command to see which modules you currently have
-loaded in your environment. If you have no modules loaded, you will see a
+`module list` shows the modules loaded in your environment. If you have no modules loaded, you will see a
 message telling you so.
 
 ```bash
@@ -136,10 +130,7 @@ variables, we can print it out using `echo`.
 
 You'll notice a similarity to the output of the `which` command. In this case,
 there is one important difference: an additional directory appears at the
-beginning. When we ran the `module load` command, it added a directory to the
-front of our `$PATH` -- or "prepended to PATH". Because this directory appears
-before `/usr/bin` in `$PATH`, the shell now finds the module-provided `python3`
-executable before the system version. Let's examine what's located there:
+beginning. `module load` added a directory to the front of `$PATH` (it "prepended to PATH"). That directory comes before `/usr/bin`, so the shell now finds the module's `python3` before the system one. Look at what is in it:
 
 ```{r, echo=FALSE, results='asis'}
 snippets('modules/python-executable-dir.Rmd')
@@ -156,8 +147,7 @@ snippets('modules/software-dependencies.Rmd')
 ```
 
 Note that this module loading process happens primarily through the
-manipulation of environment variables like `$PATH`. There is usually little
-or no data transfer involved.
+manipulation of environment variables like `$PATH`. Loading a module moves little or no data.
 
 The module system modifies other environment variables as well, including
 variables that influence where the shell and runtime linker look for software
@@ -174,21 +164,18 @@ PKG_CONFIG_PATH
 On some systems, modules may also configure environment variables that tell
 commercial software packages where to locate license servers.
 The `module` command restores these shell environment variables to their
-previous state when a module is unloaded. This allows users to switch between
-different software environments cleanly and reproducibly.
+previous state when a module is unloaded. You can switch between software environments and get the same state back each time.
 
 ## Software Versioning
 
-So far, we've learned how to load and unload software packages. This is very
-useful. However, we have not yet addressed the issue of software versioning. At
+So far you can load and unload software packages. Versions come next. At
 some point or other, you will run into issues where only one particular version
 of some software will be suitable. Perhaps a key bugfix only happened in a
 certain version, or version X broke compatibility with a file format you use.
 In either of these example cases, it helps to be very specific about what
 software is loaded.
 
-Let's examine the output of `module avail` more closely, using the pager since
-there may be reams of output:
+Page through the output of `module avail`, since it can run to hundreds of lines:
 
 ```{r, echo=FALSE, results='asis'}
 snippets('modules/available-modules.Rmd')
@@ -203,7 +190,7 @@ slash).
 
 ## Using Software Modules in Scripts
 
-Create a job that is able to run `python3 --version`. Remember, no software
+Create a job that runs `python3 --version`. Remember, no software
 is loaded by default! Running a job is just like logging on to the system
 (you should not assume a module loaded on the login node is loaded on a
 compute node).

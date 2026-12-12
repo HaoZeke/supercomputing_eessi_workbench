@@ -18,7 +18,7 @@ exercises: 25
 
 ## The shell starts in home
 
-Right after SSH, the current directory is your home directory. `pwd` prints that path. On Snellius it is `/home/$USER`. `cd` with no argument returns there from anywhere. `ls` prints the names in the current directory. An empty directory prints nothing. That empty print is success, not an error.
+Right after SSH, the current directory is your home directory. `pwd` prints that path. On Snellius it is `/home/$USER`. `cd` with no argument returns there from anywhere. `ls` prints the names in the current directory. An empty directory prints nothing. That empty print means success.
 
 The scratch directory in the first task is not home. On Snellius it is `/scratch-shared/$USER`. `mkdir -p` creates it, and a second run does not fail if it is already there. The course cluster has no `/scratch-shared`. The tab names the scratch path you do have. Make your directory under that path. The `pwd` and `ls` checks are the same: `ls` of a new directory prints nothing.
 
@@ -28,7 +28,7 @@ The scratch directory in the first task is not home. On Snellius it is `/scratch
 ::: caution
 ## Login node
 
-`pwd`, `mkdir`, and `cat` of one small file are what the login node is for. Do not generate a thousand files in this shell, and do not run the `print-n` program here. Those belong in the last episode, and they go through `sbatch`.
+`pwd`, `mkdir`, and `cat` of one small file are what the login node is for. Keep the thousand-file test and the `print-n` program out of this shell. Those belong in the last episode, and they go through `sbatch`.
 :::
 
 ::: callout
@@ -112,7 +112,7 @@ The last `ls notes.txt` still finds the original in home. `cp` left it there. `m
 
 ## Directories, empty and not
 
-`mkdir` creates a directory. `cd` enters it. `rmdir` removes a directory only when it is empty. That limit is useful. `rmdir` will not delete a tree of files because you pointed it at the wrong place.
+`mkdir` creates a directory. `cd` enters it. `rmdir` removes a directory only when it is empty. That limit is useful. Point `rmdir` at the wrong place and it refuses to delete the tree.
 
 If the directory still has a file, `rmdir` prints an error and leaves the directory in place. Remove the file, then run `rmdir` again.
 
@@ -137,7 +137,7 @@ ls
 
 `pwd` inside `demo-dir` ends in `/demo-dir`. `ls` there prints nothing.
 
-After `cd` back to home, `rmdir demo-dir` removes it because it is empty. The following `ls` does not list `demo-dir`.
+After `cd` back to home, `rmdir demo-dir` removes the empty directory. The following `ls` does not list `demo-dir`.
 :::
 ::::
 

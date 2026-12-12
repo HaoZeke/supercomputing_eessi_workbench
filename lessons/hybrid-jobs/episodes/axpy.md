@@ -74,7 +74,7 @@ Before you submit, write the value of `y[0]` for `N` = 10000000. Submit the sequ
 
 ## Hybrid AXPY
 
-`hands-on/ex2/axpy-hybrid.c` splits `N` across MPI ranks. If `N` divides evenly, each rank holds `N / ntasks` elements. Rank 0 prints that local length. Every rank fills its own arrays with the same 1 and 2, so `y[0]` on rank 0 is still 202. There is no halo and no reduction.
+`hands-on/ex2/axpy-hybrid.c` splits `N` across MPI ranks. If `N` divides evenly, each rank gets `N / ntasks` elements. Rank 0 prints that local length. Every rank fills its own arrays with the same 1 and 2, so `y[0]` on rank 0 is still 202. The kernel needs no halo and no reduction.
 
 The OpenMP loop is the outer element loop on that rank:
 

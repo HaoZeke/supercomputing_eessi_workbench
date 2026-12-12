@@ -5,7 +5,7 @@ permalink: /guide/
 
 ## Glossary
 
-The following list captures terms that need to be added to this glossary. This is a great way to contribute.
+The following terms still need glossary entries. Adding one is a good first contribution.
 
 ---
 
@@ -46,7 +46,7 @@ The following list captures terms that need to be added to this glossary. This i
 
 ### Accelerator {#accelerator}
 
-An **accelerator** in [high-performance computing (HPC)](#hpc) is a specialized hardware component designed to offload compute-intensive and parallelizable tasks from the [central processing unit](#cpu), enabling higher performance, energy efficiency, and throughput, particularly for highly parallel workloads.
+An **accelerator** in [high-performance computing (HPC)](#hpc) is a specialized hardware component designed to take compute-intensive, parallel tasks off the [central processing unit](#cpu). For highly parallel workloads it gives more speed and throughput per watt.
 
 More info: [Hardware Acceleration](https://en.wikipedia.org/wiki/Hardware_acceleration)
 
@@ -62,7 +62,7 @@ More info: [CPU](https://en.wikipedia.org/wiki/CPU)
 
 ### Cloud Computing {#cloud-computing}
 
-**Cloud computing** is the on-demand delivery of computing resources such as physical or virtual servers, data storage, networking, software, and analytics over the internet, typically using a pay-per-use pricing model, enabling scalable and elastic workloads.
+**Cloud computing** is the on-demand delivery of computing resources such as physical or virtual servers, data storage, networking, software, and analytics over the internet, usually paid per use. Workloads can grow and shrink with demand.
 
 More info: [Cloud computing](https://en.wikipedia.org/wiki/Cloud_computing)
 
@@ -134,7 +134,7 @@ More info: [Grid Engine](https://en.wikipedia.org/wiki/Oracle_Grid_Engine)
 
 ### High-Performance Computing (HPC) {#hpc}
 
-**High-Performance Computing (HPC)** uses clustered, interconnected computing nodes ([cluster](#cluster)) to solve complex, data-intensive problems far beyond the capacity of standard desktop computers, often utilizing [parallel](#parallel) processing.
+**High-Performance Computing (HPC)** uses clustered, interconnected computing nodes ([cluster](#cluster)) to solve data-intensive problems too large for a desktop computer, usually with [parallel](#parallel) processing.
 
 More info: [High-Performance Computing](https://en.wikipedia.org/wiki/High-performance_computing)
 
@@ -160,7 +160,7 @@ More info: [Interconnect](https://en.wikipedia.org/wiki/Supercomputer_architectu
 
 ### Massively Parallel {#massively-parallel}
 
-The term **massively parallel** means using a large number of processors to simultaneously perform a set of computations in parallel.
+The term **massively parallel** means running a set of computations in parallel on many processors at once.
 
 More info: [Massively Parallel](https://en.wikipedia.org/wiki/Massively_parallel)
 
@@ -211,7 +211,7 @@ More info: [Shared Memory](https://en.wikipedia.org/wiki/Shared_memory)
 
 ### Single Instruction, Multiple Data (SIMD) {#simd}
 
-**SIMD** is a computer architecture technique that enhances performance by applying one instruction to multiple data points simultaneously using specialized vector registers.
+**SIMD** is a computer architecture technique that applies one instruction to several data points at once, using vector registers.
 
 Examples:
 - `x86_64` architectures support "SSE", "AVX" and "AVX-512" instructions and
@@ -228,7 +228,7 @@ More info: [SIMT](https://en.wikipedia.org/wiki/Single_instruction,_multiple_thr
 
 ### Simple Linux Utility for Resource Management (Slurm) {#slurm}
 
-**Slurm** is an open-source, fault tolerant, and highly scalable cluster management and job scheduling system for Linux clusters.
+**Slurm** is an open-source, fault-tolerant cluster management and job scheduling system for Linux clusters of any size.
 
 More info: [Slurm](https://en.wikipedia.org/wiki/Slurm_Workload_Manager)
 

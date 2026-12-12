@@ -19,17 +19,14 @@ exercises: 15
 
 ::::::::::::::::::::::::::::::::::::::::::::::::::
 
-Performing work on a remote computer is not very useful if we cannot get files
-to or from the cluster. There are several options for transferring data between
-computing resources using CLI and GUI utilities, a few of which we will cover.
+Work on a remote computer needs files moving to and from the cluster. CLI and GUI tools both do this, and this episode covers a few.
 
 ## Download Lesson Files From the Internet
 
 One of the most straightforward ways to download files is to use either `curl`
 or `wget`. One of these is usually installed in most Linux shells, on Mac OS
 terminal and in GitBash. Any file that can be downloaded in your web browser
-through a direct link can be downloaded using `curl` or `wget`. This is a
-quick way to download datasets or source code. The syntax for these commands is
+through a direct link can be downloaded using `curl` or `wget`. Datasets and source code come down quickly this way. The syntax for these commands is
 
 - `wget [-O new_name] https://some/link/to/a/file`
 - `curl [-o new_name] https://some/link/to/a/file`
@@ -44,8 +41,7 @@ your local machine, using the URL of the current codebase:
 ## Download the "Tarball"
 
 The word "tarball" in the above URL refers to a compressed archive format
-commonly used on Linux, which is the operating system the majority of HPC
-cluster machines run.
+commonly used on Linux, the operating system on nearly every HPC cluster.
 A tarball is a lot like a `.zip` file.
 The actual file extension is `.tar.gz`, which reflects the two-stage process
 used to create the file:
@@ -86,10 +82,7 @@ After downloading the file, use `ls` to see it in your working directory:
 
 ## Archiving Files
 
-One of the biggest challenges we often face when transferring data between
-remote HPC systems is that of large numbers of files. There is an overhead to
-transferring each individual file and when we are transferring large numbers of
-files these overheads combine to slow down our transfers to a large degree.
+File count is one of the biggest problems when moving data between remote HPC systems. Each file carries its own overhead, and over thousands of files that overhead slows the whole transfer.
 
 The solution to this problem is to *archive* multiple files into smaller
 numbers of larger files before we transfer the data to improve our transfer
@@ -103,13 +96,13 @@ The most common archiving command you will use on a (Linux) HPC cluster is
 optionally, compress the result.
 Let's look at the file we downloaded from the lesson site, `amdahl.tar.gz`.
 
-The `.gz` part stands for *gzip*, which is a compression library.
+The `.gz` part means *gzip*, a compression library.
 It's common (but not necessary!) that this kind of file can be interpreted by
 reading its name: it appears somebody took files and folders relating to
 something called "amdahl," wrapped them all up into a single file with `tar`,
 then compressed that archive with `gzip` to save space.
 
-Let's see if that is the case, *without* unpacking the file.
+Check that *without* extracting the file.
 `tar` prints the "**t**able of contents" with the `-t` flag, for the file
 specified with the `-f` flag followed by the filename.
 Note that you can concatenate the two flags: writing `-t -f` is interchangeable
@@ -138,7 +131,7 @@ This example output shows a folder that contains several files.
 Here, `710cf57` is an 8-character [git][git-swc] commit hash that
 changes whenever the [amdahl][amdahl-git-repo] source code is updated.
 
-Now let's unpack the archive. We'll run `tar` with a few common flags:
+Next, extract the archive. Run `tar` with a few common flags:
 
 - `-x` to e**x**tract the archive
 - `-v` for **v**erbose output
@@ -149,8 +142,7 @@ Now let's unpack the archive. We'll run `tar` with a few common flags:
 
 ## Extract the Archive
 
-Using the flags above, unpack the source code tarball into a new
-directory named "amdahl" using `tar`.
+With the flags above, extract the source code tarball into a new directory named "amdahl" with `tar`.
 
 ```bash
 `r config$local$prompt` tar -xvzf amdahl.tar.gz
@@ -172,10 +164,7 @@ hpc-carpentry-amdahl-710cf57/amdahl/amdahl.py
 hpc-carpentry-amdahl-710cf57/pyproject.toml
 ```
 
-Note that we did not need to type out `-x -v -z -f`, thanks to flag
-concatenation, though the command works identically either way --
-so long as the concatenated list ends with `f`, because the next string
-must specify the name of the file to extract.
+Flag concatenation saves typing `-x -v -z -f`, and the command works the same either way. The concatenated list must end with `f`: the next string is the name of the file to extract.
 
 
 ::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -200,9 +189,7 @@ file size, using `du` for "**d**isk **u**sage".
 Text files (including Python source code) compress nicely:
 the "tarball" is approximately one-third of the total size of the raw data!
 
-If you want to reverse the process -- compressing raw data instead of
-extracting it -- set a `c` flag instead of `x`, set the archive filename,
-then provide a directory to compress:
+To go the other way and compress raw data, set a `c` flag instead of `x`, set the archive filename, then give a directory to compress:
 
 ```bash
 `r config$local$prompt` tar -cvzf compressed_code.tar.gz amdahl
@@ -337,8 +324,7 @@ the folder name you provided.
 
 ## Caution
 
-For a large directory -- either in size or number of files --
-copying with `-r` can take a long time to complete.
+Copying a large directory with `-r`, large in bytes or in file count, can take a long time.
 
 
 ::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -357,12 +343,10 @@ above the root `/`.
 A path that does not start with `/` is called *relative*, since it is not
 anchored to the root.
 
-If you want to upload a file to a location inside your home directory --
-which is often the case -- then you don't need a *leading* `/`. After the `:`,
+To upload a file to a place inside your home directory, leave out the *leading* `/`. After the `:`,
 you can type the destination path relative to your home directory.
 If your home directory *is* the destination, you can leave the destination
-field blank, or type `~` -- the shorthand for your home directory -- for
-completeness.
+field blank, or type `~`, the shorthand for your home directory.
 
 With `scp`, a trailing slash on the target directory is optional, and has no effect.
 A trailing slash on a source directory is important for other commands, like `rsync`.
@@ -455,11 +439,7 @@ default: 22.)
 ## Install the `amdahl` executable
 
 Downloading the software is only part of the process. Before we
-can run it, we need to install it. Advanced software, including
-simple examples like `amdahl`, have dependencies -- additional
-software that the software uses when it runs, and which is
-not included as part of the software itself, because many
-pieces of software may have the same dependency.
+can run it, we need to install it. Most software, even a small example like `amdahl`, has dependencies: other software it uses at run time. Dependencies come as separate packages, so many programs can share one copy.
 
 In our case, our software depends on both a compatible
 Python executable environment, and a set of communications
@@ -505,8 +485,7 @@ local machine and upload it, just as we did for Amdahl.
 
 ## Retrieve and Upload `mpi4py`
 
-If installing Amdahl failed because mpi4py could not be installed,
-retrieve the tarball from <https://github.com/mpi4py/mpi4py/tarball/master>
+If installing Amdahl failed on mpi4py, retrieve the tarball from <https://github.com/mpi4py/mpi4py/tarball/master>
 then `rsync` it to the cluster, extract, and install:
 
 ```bash

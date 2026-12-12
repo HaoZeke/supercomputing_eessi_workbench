@@ -21,7 +21,7 @@ exercises: 5
 
 ## From your own computer
 
-`scp` starts again from the first file if the transfer stops. `rsync` continues a partial file. Globus moves between endpoints you registered. On Snellius, the iRODS iCommands below are the documented 2023 modules. The Data Archive is `/archive/$USER` on login and staging nodes only. `daget` stages tape, and compute nodes do not mount `/archive`. Research Drive works as an rclone WebDAV remote. SURF documents the setup.
+`scp` starts again from the first file if the transfer stops. `rsync` continues a partial file. Globus moves between endpoints you registered. On Snellius, the iRODS iCommands in the next block are the documented 2023 modules. The Data Archive is `/archive/$USER` on login and staging nodes only. `daget` stages tape. `/archive` is on login and staging nodes only. Research Drive works as an rclone WebDAV remote. SURF documents the setup.
 
 `SRC` and `DEST` are Globus endpoints you registered. `RD` is the rclone remote in the SURF Research Drive example.
 
@@ -69,7 +69,7 @@ You started `scp -r run/ USER@snellius.surf.nl:/scratch-shared/$USER/run` and th
 
 - `scp` starts again from the first file. `rsync -a --partial` continues.
 - Globus uses endpoints you registered (`SRC`, `DEST`). iRODS iCommands on Snellius are the 2023 modules `iRODS-iCommands/4.3.0`.
-- `/archive/$USER` is on login and staging nodes. `daget` stages tape. Compute nodes do not mount `/archive`.
+- `/archive/$USER` is on login and staging nodes. `daget` stages tape. `/archive` is on login and staging nodes only.
 - `archive.surf.nl` is the Data Archive login host. `snellius.surf.nl` is the SSH host.
 - Research Drive is an rclone WebDAV remote named `RD` in the SURF example.
 

@@ -25,7 +25,7 @@ The file is `slides-data-movement/data-movement.org`, Rohit Goswami, 26 October 
 
 Give the room an empty directory on scratch before `predict.sh`. The script creates 20,000 one-line files plus a tar archive. Home is the wrong disk for that.
 
-The ext4 note on the deck (26 October 2026) says the order matches the prediction, the partial file was 4128768 bytes of 50331648, and `sha256sum -c` printed `src.tar: OK`. It does not record the three `real` times. Ask the room to write down their own `real` line. Do not fill in seconds.
+The ext4 note on the deck (26 October 2026) records the order as predicted, the partial file at 4128768 bytes of 50331648, and `sha256sum -c` printing `src.tar: OK`. It does not record the three `real` times. Ask the room to write down their own `real` line. Do not fill in seconds.
 
 `stage.slurm` is a ten-minute job. Submit it from scratch. The copy back is the second `rsync`, and it has to run inside that script.
 

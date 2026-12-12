@@ -5,9 +5,10 @@ exercises: 30
 ---
 
 ::: questions
-- What does it take to add a package that EESSI and EasyBuild do not ship, starting from the recipe another ecosystem already maintains?
+- What does it take to add a package that EESSI and EasyBuild do not provide, starting from the recipe another ecosystem already maintains?
 - Which steps of that work are judgement, and which are bookkeeping that a tool can carry?
 - How do the stackhands tools hand work to each other, from a conda-forge recipe to a verified, shareable build?
+
 :::
 
 ::: objectives
@@ -16,15 +17,101 @@ exercises: 30
 - Build the result in an owned, content-addressed prefix with the `easybuild-workflow-template` Snakemake workflow.
 - Add a variant as a small layer on top of the first build.
 - Say, for each step, what the manual equivalent is and what it costs.
+
 :::
 
-The earlier episodes introduced one tool at a time. This one follows a single package through all of them. The package is [eOn](https://eondocs.org/) 3.7.1, a code for long-timescale atomistic simulation. It is a fair test: a Meson build with a C++ client and a Python server, seven source archives, a Rust-built subproject, and three dependencies that EasyBuild 5.4.2 has no recipe for at the `foss/2026.1` toolchain. Nothing in the walkthrough is specific to one cluster. It needs EESSI 2026.06, a Slurm allocation with a node-local disk, and network access for source downloads.
+The earlier episodes introduced one tool at a time.
+This one follows a single package through all of them.
+The package is [eOn](https://eondocs.org/) 3.7.1, a code for long-timescale atomistic simulation.
+It is a fair test: a Meson build with a C++ client and a Python server, seven source archives, a Rust-built subproject, and three dependencies that EasyBuild 5.4.2 has no recipe for at the `foss/2026.1` toolchain.
+Nothing in the walkthrough is specific to one cluster.
+It needs EESSI 2026.06, a Slurm allocation with a node-local disk, and network access for source downloads.
 
-Each step shows the stackhands command first. A collapsed block under it shows the same step done by hand, so you can check what the tool replaces and decide whether you want it.
+Each step shows the stackhands command first.
+A collapsed block under it shows the same step done by hand, so you can check what the tool replaces and decide whether you want it.
+
+## What you need
+
+- A login on a Slurm cluster with EESSI 2026.06 mounted, nodes with a node-local disk, and network access from the node that builds.
+  On a machine without Slurm the callout in Step 3 applies.
+- `git` and [Pixi](https://pixi.sh/) on the login node.
+- A directory on project or scratch storage for the checkout, with room for the install prefix.
+- The partition names and the local-disk feature of your site, for `YOUR_PARTITION`, `YOUR_SERVICE_PARTITION` and `YOUR_LOCAL_DISK_FEATURE`.
+- The stackhands tools.
+  Step 0 installs them into the checkout: `eb-local` 3.14.0, `eb-stack` 0.14.1, `eb-staged-rebuild` 3.3.1, `eb-keep-logs` 0.5.0 and `eessi-arch-guard` 0.5.1.
+- For Step 7, an Ed25519 key pair for the [ledger](../learners/reference.md#glossary); the two `openssl` lines in [the rebuild episode](05-safe-rebuilds-logs-and-provenance.md) make one.
+  For Step 8, a project directory your group can write.
+- No result of an earlier episode.
+  Every input file is in the repository that Step 0 clones, and this episode shows each one it names.
+
+The example lives in one directory of that repository:
+
+```text
+examples/eon/
+|-- companions/
+|   `-- p/
+|       `-- PyTorch/
+|           `-- PyTorch-2.9.1-foss-2026.1-whl.eb
+|-- core.yaml
+|-- easyconfigs/
+|   |-- c/
+|   |   `-- CapnProto/
+|   |       `-- CapnProto-1.4.0-GCCcore-15.2.0.eb
+|   |-- e/
+|   |   `-- eOn/
+|   |       |-- eOn-3.7.1-foss-2026.1-metatomic.eb
+|   |       |-- eOn-3.7.1-foss-2026.1.eb
+|   |       |-- eOn-3.7.1_color-on-tty.patch
+|   |       |-- eOn-3.7.1_expand-subprojects.patch
+|   |       |-- eOn-3.7.1_install-rpath.patch
+|   |       `-- eOn-3.7.1_tarball-version-test.patch
+|   |-- m/
+|   |   |-- metatensor-torch/
+|   |   |   `-- metatensor-torch-0.10.9-foss-2026.1.eb
+|   |   |-- metatensor/
+|   |   |   `-- metatensor-0.2.7-foss-2026.1.eb
+|   |   `-- metatomic-torch/
+|   |       `-- metatomic-torch-0.1.20-foss-2026.1.eb
+|   `-- q/
+|       `-- quill/
+|           |-- fix.patch
+|           `-- quill-11.1.0-foss-2026.1.eb
+|-- metatomic.yaml
+|-- packages/
+|   |-- common.toml
+|   |-- eon-core.toml
+|   |-- eon-metatomic.toml
+|   |-- metatensor.toml
+|   |-- patches/
+|   |   |-- eOn-3.7.1_color-on-tty.patch
+|   |   |-- eOn-3.7.1_expand-subprojects.patch
+|   |   |-- eOn-3.7.1_install-rpath.patch
+|   |   `-- eOn-3.7.1_tarball-version-test.patch
+|   |-- quill.toml
+|   `-- torch-library.toml
+|-- plan.yaml
+|-- plans/
+|   |-- core/
+|   |   |-- build-order.json
+|   |   |-- closure.sbom.cdx.json
+|   |   `-- default.lock.json
+|   `-- metatomic/
+|       |-- build-order.json
+|       |-- closure.sbom.cdx.json
+|       `-- default.lock.json
+`-- stacks/
+    `-- foss-2026.1.toml
+```
+
+`packages/`, `stacks/` and `plan.yaml` are written by a person.
+`easyconfigs/` and `plans/` are written by `eb-stack` and committed, so you can read the results before you run anything.
+`companions/` has one recipe that a person finished by hand.
+`core.yaml` and `metatomic.yaml` are the workflow settings of the two builds.
 
 ## Step 0: a workspace with the tools in it
 
-The [easybuild-workflow-template](https://github.com/stackhands/easybuild-workflow-template) repository is the workspace. It carries a Snakemake workflow, a Pixi lockfile for Snakemake itself, and `tools.yaml`, which pins each stackhands tool by release and SHA-256.
+The [easybuild-workflow-template](https://github.com/stackhands/easybuild-workflow-template) repository is the workspace.
+It carries a Snakemake workflow, a Pixi lockfile for Snakemake itself, and a rule that installs the stackhands tools at pinned versions.
 
 ```bash
 git clone https://github.com/stackhands/easybuild-workflow-template.git eon-stack
@@ -32,6 +119,10 @@ cd eon-stack
 pixi install --locked
 pixi run tools
 ```
+
+`pixi run tools` is the task `tools = "snakemake --snakefile tools.smk --cores 1"` in the template's `pixi.toml`.
+The rule `tools` in `tools.smk` downloads each release file that `tools.yaml` pins for this machine's architecture, compares its SHA-256 with the pinned value, and copies the programs into `.tools/bin`.
+It needs the network, so run it on a login node.
 
 ```output
 eb-keep-logs 0.5.0 (x86_64-linux-musl, safe, zig 0.17.1, f11024d)
@@ -42,7 +133,10 @@ eessi-arch-guard 0.5.1 (x86_64-linux-musl, safe, zig 0.17.1, 003e460)
 tools: /home/you/eon-stack/.tools/bin
 ```
 
-`pixi run tools` downloads each release `tools.yaml` names, refuses one whose SHA-256 differs from the pinned value, and prints what each installed binary reports as its version. It needs the network, so run it where you log in; jobs only read `.tools/bin`. Every rule of the workflow puts that directory first on `PATH`, so a different `eb-local` in your login environment does not change what a run uses.
+`tools.yaml`, which [Setup](../learners/setup.md) shows in full, pins five tools: `eb-local` 3.14.0, `eessi-arch-guard` 0.5.1, `eb-keep-logs` 0.5.0, `eb-staged-rebuild` 3.3.1 and `eb-stack` 0.14.1.
+`eb-pipeline` is not in that file, and no rule of the workflow runs it.
+Step 9 is the one step that names it; to try it there, install its release file by hand as Setup describes.
+The workflow puts `.tools/bin` first on `PATH` inside each job, so a different `eb-local` in your login environment does not change what a run uses.
 
 ::: spoiler
 
@@ -57,56 +151,429 @@ sha256sum --check --ignore-missing SHA256SUMS
 install -m 755 eb-local-3.14.0-x86_64-linux-musl ~/.local/bin/eb-local
 ```
 
-Repeat for the other four tools. The cost is not the typing. It is that the versions now live in your shell history, and the next person who repeats the build has to guess them.
+Repeat for the other tools; [Setup](../learners/setup.md) lists each file name and release.
+The typing costs little.
+The versions now live in your shell history, and the next person who repeats the build has to guess them.
 
 :::
 
 ## Step 1: port the recipe
 
-conda-forge already maintains an eOn recipe. It records the sources with their checksums, the build options, and the dependencies. EasyBuild needs the same facts in a different shape. `eb-stack package plan` reads the conda-forge `recipe.yaml` and writes easyconfigs, but only from facts it can point to. Everything it cannot derive comes from a package-config file that you write and keep.
+conda-forge already maintains an eOn recipe.
+It records the sources with their checksums, the build options, and the dependencies.
+EasyBuild needs the same facts in a different shape.
+`eb-stack package plan` reads the conda-forge `recipe.yaml` and writes easyconfigs from facts it can point to and from nothing else.
+Everything it cannot derive comes from a [package config](../learners/reference.md#glossary), a file that you write and keep.
 
-The example directory `examples/eon/` holds the three inputs:
+The example directory `examples/eon/` contains the three inputs:
 
-| File | What it holds |
-| --- | --- |
+| File | Contents |
+|---|---|
 | `packages/common.toml` | Names that differ between ecosystems: `eigen` is `Eigen`, `libinih` is `inih`, `numpy` comes from `SciPy-bundle`. |
-| `packages/eon-core.toml` | Decisions about this package: the easyblock, the Meson options, which dependencies to leave out, the sanity checks. |
-| `stacks/foss-2026.1.toml` | Decisions about the stack: when two versions of a dependency exist, which one this toolchain generation uses. |
+| `packages/eon-core.toml` | Decisions about this package: the [easyblock](../learners/reference.md#glossary), the Meson options, which dependencies to leave out, the [sanity checks](../learners/reference.md#glossary). |
+| `stacks/foss-2026.1.toml` | The [stack file](../learners/reference.md#glossary). Decisions about the stack: when two versions of a dependency exist, which one this [toolchain](../learners/reference.md#glossary) [generation](../learners/reference.md#glossary) uses. |
 
-The package config is short. These are the parts that matter:
+`packages/common.toml` is shared by every package of the example.
+The table of names is the part to read:
+
+```toml
+[dependencies.aliases]
+python = "Python"
+pip = { provider = "Python", constraint = "drop" }
+setuptools = { provider = "Python", constraint = "drop" }
+"py-pip" = { provider = "Python", constraint = "drop" }
+"py-wheel" = { provider = "Python", constraint = "drop" }
+"py-setuptools" = { provider = "Python", constraint = "drop" }
+"py-build" = "build"
+cmake = "CMake"
+ninja = "Ninja"
+meson = "Meson"
+"pkg-config" = "pkgconf"
+boost = "Boost"
+hdf5 = "HDF5"
+eigen = "Eigen"
+highway = "Highway"
+libinih = "inih"
+gmake = "make"
+capnproto = "CapnProto"
+"py-pyyaml" = "PyYAML"
+pyyaml = "PyYAML"
+"py-numpy" = { provider = "SciPy-bundle", constraint = "drop" }
+numpy = { provider = "SciPy-bundle", constraint = "drop" }
+"py-scipy" = { provider = "SciPy-bundle", constraint = "drop" }
+```
+
+Source: [`examples/eon/packages/common.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/common.toml) in `easybuild-workflow-template`, lines 22-45.
+
+Each line maps a conda-forge name, on the left, to the EasyBuild name that provides it.
+`eigen = "Eigen"` and `libinih = "inih"` are renames.
+`numpy = { provider = "SciPy-bundle", constraint = "drop" }` says that the `SciPy-bundle` module provides NumPy and that conda-forge's version range for NumPy does not carry over.
+
+::: spoiler
+
+### examples/eon/packages/common.toml
+
+```toml
+# Copied from eb-stack v0.11.0 examples/packages/common.toml.
+schema_version = 1
+
+# EasyBuild targets are Linux systems. This context resolves foreign platform
+# selectors during manifest materialization; package layers can refine it.
+[[profiles]]
+name = "default"
+platform = "linux"
+
+# Cross-ecosystem names that cannot be derived by case and punctuation
+# normalization. Sites can layer another package config after this file.
+[dependencies]
+exclude_from_solve = [
+  "_openmp_mutex",
+  "cargo-bundle-licenses",
+  "libgcc-ng",
+  "libstdcxx-ng",
+  "sccache",
+  "sysroot_linux-64",
+]
+
+[dependencies.aliases]
+python = "Python"
+pip = { provider = "Python", constraint = "drop" }
+setuptools = { provider = "Python", constraint = "drop" }
+"py-pip" = { provider = "Python", constraint = "drop" }
+"py-wheel" = { provider = "Python", constraint = "drop" }
+"py-setuptools" = { provider = "Python", constraint = "drop" }
+"py-build" = "build"
+cmake = "CMake"
+ninja = "Ninja"
+meson = "Meson"
+"pkg-config" = "pkgconf"
+boost = "Boost"
+hdf5 = "HDF5"
+eigen = "Eigen"
+highway = "Highway"
+libinih = "inih"
+gmake = "make"
+capnproto = "CapnProto"
+"py-pyyaml" = "PyYAML"
+pyyaml = "PyYAML"
+"py-numpy" = { provider = "SciPy-bundle", constraint = "drop" }
+numpy = { provider = "SciPy-bundle", constraint = "drop" }
+"py-scipy" = { provider = "SciPy-bundle", constraint = "drop" }
+"py-matplotlib" = "matplotlib"
+libtorch = "PyTorch"
+pytorch = "PyTorch"
+libmetatensor = "metatensor"
+"libmetatensor-torch" = "metatensor-torch"
+"libmetatomic-torch" = "metatomic-torch"
+"py-mpi4py" = "mpi4py"
+"voro-plus-plus" = "Voro++"
+voro = "Voro++"
+libnetcdf = "netCDF"
+libpnetcdf = "PnetCDF"
+libcurl = "cURL"
+
+[dependencies.virtuals]
+mpi = "mpi"
+libblas = "blas"
+libcblas = "blas"
+liblapack = "lapack"
+liblapacke = "lapack"
+```
+
+Source: [`examples/eon/packages/common.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/common.toml) in `easybuild-workflow-template`.
+
+:::
+
+`stacks/foss-2026.1.toml` is sixteen lines:
+
+```toml
+schema_version = 1
+name = "eon-foss-2026.1"
+
+[toolchain]
+name = "foss"
+version = "2026.1"
+
+# EESSI 2026.06 ships Eigen 3.4.1 and 5.0.0; the conda-forge recipe asks
+# for 3.4.x, so prefer the 3.4 line.
+[[pins]]
+name = "Eigen"
+version_requirement = "==3.4.1"
+toolchain = { name = "GCCcore", version = "15.2.0" }
+versionsuffix = ""
+mode = "preferred"
+source = "conda-forge eigen >=3.4,<3.5"
+```
+
+Source: [`examples/eon/stacks/foss-2026.1.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/stacks/foss-2026.1.toml) in `easybuild-workflow-template`.
+
+`[toolchain]` names the toolchain every recipe is written for.
+The one `[[pins]]` entry chooses Eigen 3.4.1 where two versions exist; `mode = "preferred"` lets the solver fall back to the other if 3.4.1 cannot be combined with the rest, and `source` records why the pin is there.
+
+`packages/eon-core.toml` has 133 lines.
+Three parts of it carry the decisions.
+The build:
 
 ```toml
 [build]
 easyblock = "MesonNinja"
+build_systems = ["Meson", "Ninja"]
+moduleclass = "chem"
 # conda-forge unpacks the main tarball without its top directory and places
 # each subproject relative to that; EasyBuild keeps eOn-3.7.1/.
 source_root = "%(name)s-%(version)s"
-# The one feedstock patch only changes the MSVC build of rgpot.
-patches = []
+```
 
+Source: [`examples/eon/packages/eon-core.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/eon-core.toml) in `easybuild-workflow-template`, lines 11-17.
+
+`easyblock` names the EasyBuild easyblock that runs Meson and Ninja.
+`source_root` is the directory the sources unpack into, which differs between conda-forge and EasyBuild as the comment says.
+
+The dependencies:
+
+```toml
 [dependencies]
 # The conda-forge recipe always builds the metatomic and xtb backends; this
-# product leaves them out.
-exclude_from_solve = ["libtorch", "libmetatensor", "libmetatensor-torch", "libmetatomic-torch", "xtb", "patch"]
+# product leaves them out. eon-metatomic.toml is the variant that keeps them.
+exclude_from_solve = [
+  "libtorch",
+  "libmetatensor",
+  "libmetatensor-torch",
+  "libmetatomic-torch",
+  "xtb",
+  "patch",
+]
 
 # conda-forge lets Meson download these wraps; with --wrap-mode=nodownload
 # EasyBuild has to provide them.
 [[dependencies.requirements]]
 name = "Highway"
 
+[[dependencies.requirements]]
+name = "inih"
+
+[[dependencies.requirements]]
+name = "nlohmann_json"
+
+[[dependencies.requirements]]
+name = "Rust"
+roles = ["build"]
+
+[[dependencies.requirements]]
+name = "cargo-c"
+roles = ["build"]
+```
+
+Source: [`examples/eon/packages/eon-core.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/eon-core.toml) in `easybuild-workflow-template`, lines 45-74.
+
+`exclude_from_solve` lists six conda-forge requirements this build leaves out.
+Each `[[dependencies.requirements]]` entry adds one that the conda-forge recipe does not list: three libraries that Meson would otherwise download, and two build tools for the Rust subproject.
+
+The options:
+
+```toml
 [[profiles]]
 name = "default"
+default = true
 config_options = [
   "--wrap-mode=nodownload",
+  "-Dpython.install_env=prefix",
+  "-Dbuildtype=release",
+  "-Dwith_tests=true",
   "-Dwith_serve=true",
+  "-Dwith_rginstanton=true",
   "-Dwith_metatomic=false",
   "-Dwith_xtb=false",
 ]
 ```
 
-Every line is a decision a person made and can defend. None of it is a checksum, a URL or a version number: those come from the conda-forge recipe.
+Source: [`examples/eon/packages/eon-core.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/eon-core.toml) in `easybuild-workflow-template`, lines 76-88.
 
-`pixi run maintain eon_plan --config variant=core` fetches the conda-forge recipes at the commits `examples/eon/plan.yaml` pins and the EasyBuild easyconfig tree at the release EESSI-extend uses, then runs the plan:
+`config_options` are the arguments Meson gets.
+`--wrap-mode=nodownload` forbids downloads during configure, and the two `false` lines switch off the backends whose dependencies were excluded above.
+
+::: spoiler
+
+### examples/eon/packages/eon-core.toml
+
+```toml
+# eOn without the PyTorch/metatomic stack: rgpot, serve mode and the
+# fixed-energy LI-NEB solver, built from the conda-forge eon recipe.
+schema_version = 1
+
+[package]
+name = "eOn"
+homepage = "https://eondocs.org/"
+description = "eOn models the evolution of atomic-scale systems over long time scales."
+license = "BSD-3-Clause"
+
+[build]
+easyblock = "MesonNinja"
+build_systems = ["Meson", "Ninja"]
+moduleclass = "chem"
+# conda-forge unpacks the main tarball without its top directory and places
+# each subproject relative to that; EasyBuild keeps eOn-3.7.1/.
+source_root = "%(name)s-%(version)s"
+
+[build.easyconfig_parameters]
+# meson test --suite eon, the suite the eOn CI runs
+runtest = "meson"
+# One OpenMP/BLAS thread per test: the suite runs %(parallel)s tests at
+# once, and with a thread per core each test_process_search_threading
+# saw 16 threads where it expects 1, test_jobs took another reduction
+# order (1662 force calls, not 1640) and test_client_timing timed out.
+# Cargo links libreadcon_db.so with rustc's default cc, which is not
+# EasyBuild's RPATH wrapper, and the sanity check finds no RPATH in it.
+# The Cargo easyblock passes -C linker=gcc for the same reason.
+prebuildopts = 'RUSTFLAGS="-C linker=gcc" '
+pretestopts = "OMP_NUM_THREADS=1 "
+# The build suite holds test_build_version, which runs git rev-parse
+# HEAD and cannot pass in a release tarball.
+testopts = "test -C %(builddir)s/easybuild_obj --suite eon --no-suite build --num-processes %(parallel)s"
+sanity_check_commands = [
+  "eonclient --help",
+  "eonclient --version",
+  "python -s -c 'import eon'",
+]
+modextrapaths = { PYTHONPATH = "lib/python%(pyshortver)s/site-packages" }
+
+[build.easyconfig_parameters.sanity_check_paths]
+files = ["bin/eonclient", "lib/python%(pyshortver)s/site-packages/eon/__init__.py"]
+dirs = ["bin", "lib"]
+
+[dependencies]
+# The conda-forge recipe always builds the metatomic and xtb backends; this
+# product leaves them out. eon-metatomic.toml is the variant that keeps them.
+exclude_from_solve = [
+  "libtorch",
+  "libmetatensor",
+  "libmetatensor-torch",
+  "libmetatomic-torch",
+  "xtb",
+  "patch",
+]
+
+# conda-forge lets Meson download these wraps; with --wrap-mode=nodownload
+# EasyBuild has to provide them.
+[[dependencies.requirements]]
+name = "Highway"
+
+[[dependencies.requirements]]
+name = "inih"
+
+[[dependencies.requirements]]
+name = "nlohmann_json"
+
+[[dependencies.requirements]]
+name = "Rust"
+roles = ["build"]
+
+[[dependencies.requirements]]
+name = "cargo-c"
+roles = ["build"]
+
+[[profiles]]
+name = "default"
+default = true
+config_options = [
+  "--wrap-mode=nodownload",
+  "-Dpython.install_env=prefix",
+  "-Dbuildtype=release",
+  "-Dwith_tests=true",
+  "-Dwith_serve=true",
+  "-Dwith_rginstanton=true",
+  "-Dwith_metatomic=false",
+  "-Dwith_xtb=false",
+]
+verification_commands = [
+  { program = "bash", args = ["-lc", "module load {module} && eonclient --version"] },
+]
+
+[profiles.features]
+metatomic = false
+xtb = false
+serve = true
+
+[profiles.toolchain_options]
+pic = true
+
+# The conda-forge build script runs prepare_expanded_sources.py before Meson:
+# a subproject unpacked into its directory gets neither its wrap's diff_files
+# nor its patch_directory. This patch is the result of those steps on the
+# 3.7.1 sources. It replaces the one feedstock patch, which only changes the
+# MSVC build of rgpot.
+[[build.patches]]
+filename = "eOn-3.7.1_expand-subprojects.patch"
+sha256 = "889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa"
+source = "patches/eOn-3.7.1_expand-subprojects.patch"
+
+# A release tarball has no Git metadata, so the version id carries
+# "unknown" for the revision; test_relax_engine asks for 40 hex digits.
+[[build.patches]]
+filename = "eOn-3.7.1_tarball-version-test.patch"
+sha256 = "ae4bc24d83cf1a92ef433df6ec68f2fb942d8cce467629c3bd6c84b38f6f05fa"
+source = "patches/eOn-3.7.1_tarball-version-test.patch"
+
+# eOn adds the build directory of the bundled readcon-db to install_rpath
+# as well as build_rpath, so the installed libraries name a directory
+# that is gone after the build, and eb-local closure promote refuses
+# them. libreadcon_db is installed beside them, where $ORIGIN finds it.
+[[build.patches]]
+filename = "eOn-3.7.1_install-rpath.patch"
+sha256 = "2f34a7cf6d8b0b47483d81c77aed7e98ae8686b12461eaa856732f194ba4db55"
+source = "patches/eOn-3.7.1_install-rpath.patch"
+
+# eonclient wrote colour escapes even into pipes and files; the fix is
+# on TheochemUI/eOn develop (8c6883c9b) and is carried here until the
+# next release.
+[[build.patches]]
+filename = "eOn-3.7.1_color-on-tty.patch"
+sha256 = "d51d6a2e1054a356ed2c31796d92fcdc10e88d1ccd1b2556c4427e6ca93f0212"
+source = "patches/eOn-3.7.1_color-on-tty.patch"
+```
+
+Source: [`examples/eon/packages/eon-core.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/eon-core.toml) in `easybuild-workflow-template`.
+
+:::
+
+Every line shown is a decision a person made and can defend.
+None of it is a source URL, a source checksum or a version number: those come from the conda-forge recipe.
+The four `sha256` values at the end of the full file belong to patches that this example adds itself; Step 5 says where each came from.
+
+The rule `eon_plan` in `maintain.smk` fetches the conda-forge recipes at pinned commits and the EasyBuild [easyconfig](../learners/reference.md#glossary) tree at the release EESSI-extend uses, then runs the plan.
+`pixi run maintain eon_plan --config variant=core` starts it.
+The task `maintain` is `snakemake --snakefile maintain.smk --cores 1`, and the words after the task name go to Snakemake: the rule to run and its `variant` setting.
+The pins are in `examples/eon/plan.yaml`:
+
+```yaml
+# The conda-forge recipes eb-stack turns into examples/eon/easyconfigs, at
+# pinned commits, and the EasyBuild release that supplies the rest.
+toolchain: foss/2026.1
+easybuild:
+  url: https://github.com/easybuilders/easybuild-easyconfigs
+  ref: easybuild-easyconfigs-v5.4.2
+feedstocks:
+  eon-feedstock: {url: https://github.com/conda-forge/eon-feedstock, commit: 9ed0d474838116b26d5eb123c530e3f5b734ca77}
+  capnproto-feedstock: {url: https://github.com/conda-forge/capnproto-feedstock, commit: 4f2960ba5a4bd3db6ac651a5057e3c11c22cb3ca}
+  # quill 11.1.0: the eOn recipe asks for quill >=11.1.0,<12
+  quill-feedstock: {url: https://github.com/conda-forge/quill-feedstock, commit: 878fb2870ab694115d83328edd2ce919044f4092}
+  libmetatensor-feedstock: {url: https://github.com/conda-forge/libmetatensor-feedstock, commit: 79b73daf59aef8fa2bb0bec1b39b1f4ea14fe4dd}
+  libmetatensor-torch-feedstock: {url: https://github.com/conda-forge/libmetatensor-torch-feedstock, commit: 4939847b2f20bedbadf992e568fb109af755e68d}
+  libmetatomic-torch-feedstock: {url: https://github.com/conda-forge/libmetatomic-torch-feedstock, commit: 835d24f731335086ab603f3b6b79df62c410ac42}
+# conda-forge names these feedstocks lib<name>; the catalog says which recipe
+# provides each EasyBuild name and which package decisions apply to it.
+catalog:
+  - {name: quill, feedstock: quill-feedstock, recipe: meta.yaml, layer: quill}
+  - {name: metatensor, feedstock: libmetatensor-feedstock, recipe: meta.yaml, layer: metatensor}
+  - {name: metatensor-torch, feedstock: libmetatensor-torch-feedstock, recipe: meta.yaml, layer: torch-library}
+  - {name: metatomic-torch, feedstock: libmetatomic-torch-feedstock, recipe: meta.yaml, layer: torch-library}
+```
+
+Source: [`examples/eon/plan.yaml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/plan.yaml) in `easybuild-workflow-template`.
+
+`feedstocks` gives each conda-forge recipe repository with the commit to use, and `easybuild` the release of EasyBuild's easyconfigs.
+The rule clones both into `~/.cache/eon-plan` (or `EON_PLAN_CACHE`).
+The command it runs for the core variant, with the paths written relative to that directory and without the two options that Step 4 adds:
 
 ```bash
 eb-stack package plan \
@@ -126,7 +593,11 @@ The first run stops:
 error: no package source for quill (>=11.1.0,<12): scanned easybuild-easyconfigs/easybuild/easyconfigs, feedstocks but found no compatible recipe. Pass another --easyconfigs, or --easybuild-source, pointing at an upstream easybuild-easyconfigs tree (the easybuild/easyconfigs directory from scripts/fetch-upstream-trees.sh); 1 quill recipe(s) in those trees do not satisfy the requirement
 ```
 
-eOn asks for quill 11.1.x. EasyBuild has no quill recipe, and the conda-forge quill feedstock had moved on to 14.0.0. The tool names the requirement and where it looked, and does not pick a version. The fix is an input, not an edit to generated output: check out the quill feedstock at the commit that packaged 11.1.0 (`plan.yaml` pins it). The second run succeeds:
+eOn asks for quill 11.1.x.
+EasyBuild has no quill recipe, and the conda-forge quill feedstock had moved on to 14.0.0.
+The tool names the requirement and where it looked, and does not pick a version.
+Fix the input and leave the generated output alone: check out the quill feedstock at the commit that packaged 11.1.0 (the `quill-feedstock` line of `plan.yaml` pins it).
+The second run succeeds:
 
 ```output
 closure_plan=bundles/eon-core/closure.plan.json
@@ -139,13 +610,24 @@ easyconfig=bundles/eon-core/easyconfigs/q/quill/quill-11.1.0-foss-2026.1.eb
 companion_patch=bundles/eon-core/easyconfigs/q/quill/fix.patch
 ```
 
-One command wrote three easyconfigs. eOn and quill were ported from conda-forge. CapnProto was retargeted from an older EasyBuild recipe to `GCCcore-15.2.0`, because that is the closer source. The eOn easyconfig carries all seven sources with the checksums conda-forge recorded:
+One command wrote three easyconfigs. eOn and quill were ported from conda-forge.
+CapnProto was retargeted from an older EasyBuild recipe to `GCCcore-15.2.0`; that recipe was the closer source.
+
+The `eon_plan` rule copies the generated easyconfigs to `examples/eon/easyconfigs/`, and the build order and the lock to `examples/eon/plans/core/`, and the repository commits them.
+The files shown from here on are those committed copies.
+They are the recipes after the fixes of Step 5, so they carry four patches and test settings that the first run did not have.
+
+The eOn easyconfig carries all seven sources with the checksums conda-forge recorded.
+Its head, with the first two sources:
 
 ```python
 easyblock = 'MesonNinja'
 
 name = 'eOn'
 version = '3.7.1'
+
+homepage = 'https://eondocs.org/'
+description = "eOn models the evolution of atomic-scale systems over long time scales."
 
 toolchain = {'name': 'foss', 'version': '2026.1'}
 toolchainopts = {'pic': True}
@@ -158,9 +640,13 @@ sources = [
         'extract_cmd': 'mkdir -p %(builddir)s/%(name)s-%(version)s/subprojects/rgpot && ' +
             'tar -xf %s -C %(builddir)s/%(name)s-%(version)s/subprojects/rgpot --strip-components=1',
     },
-    # ... readcon-core, minimage, linkcell, readcon-db, rginstanton
-]
+```
 
+Source: [`examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb) in `easybuild-workflow-template`, lines 1-19.
+
+Its dependencies:
+
+```python
 builddependencies = [
     ('CMake', '4.2.1'),
     ('Meson', '1.10.2'),
@@ -182,7 +668,426 @@ dependencies = [
 ]
 ```
 
-The dependency versions are not typed anywhere in the package config. The plan resolved each name against the recipes that exist for `foss/2026.1` and recorded the result in `locks/default.lock.json`.
+Source: [`examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb) in `easybuild-workflow-template`, lines 96-114.
+
+::: spoiler
+
+### examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb
+
+```python
+easyblock = 'MesonNinja'
+
+name = 'eOn'
+version = '3.7.1'
+
+homepage = 'https://eondocs.org/'
+description = "eOn models the evolution of atomic-scale systems over long time scales."
+
+toolchain = {'name': 'foss', 'version': '2026.1'}
+toolchainopts = {'pic': True}
+
+sources = [
+    'https://github.com/TheochemUI/eOn/archive/refs/tags/v3.7.1.tar.gz',
+    {
+        'source_urls': ['https://github.com/OmniPotentRPC/rgpot/archive/'],
+        'filename': '672aef430855036125c902ace024756d682e180a.tar.gz',
+        'extract_cmd': 'mkdir -p %(builddir)s/%(name)s-%(version)s/subprojects/rgpot && ' +
+            'tar -xf %s -C %(builddir)s/%(name)s-%(version)s/subprojects/rgpot --strip-components=1',
+    },
+    {
+        'source_urls': ['https://github.com/lode-org/readcon-core/archive/refs/tags/'],
+        'filename': 'v0.20.0.tar.gz',
+        'extract_cmd': 'mkdir -p %(builddir)s/%(name)s-%(version)s/subprojects/readcon-core && ' +
+            'tar -xf %s -C %(builddir)s/%(name)s-%(version)s/subprojects/readcon-core --strip-components=1',
+    },
+    {
+        'source_urls': ['https://github.com/lode-org/minimage/archive/refs/tags/'],
+        'filename': 'v0.1.4.tar.gz',
+        'extract_cmd': 'mkdir -p %(builddir)s/%(name)s-%(version)s/subprojects/minimage && ' +
+            'tar -xf %s -C %(builddir)s/%(name)s-%(version)s/subprojects/minimage --strip-components=1',
+    },
+    {
+        'source_urls': ['https://github.com/d-SEAMS/linkcell/archive/'],
+        'filename': '2e26b83c0c9bbc07d09eb056011dd8e2cec6f4a5.tar.gz',
+        'extract_cmd': 'mkdir -p %(builddir)s/%(name)s-%(version)s/subprojects/linkcell && ' +
+            'tar -xf %s -C %(builddir)s/%(name)s-%(version)s/subprojects/linkcell --strip-components=1',
+    },
+    {
+        'source_urls': ['https://github.com/lode-org/readcon-db/archive/refs/tags/'],
+        'filename': 'v0.1.6.tar.gz',
+        'extract_cmd': 'mkdir -p %(builddir)s/%(name)s-%(version)s/subprojects/readcon-db && ' +
+            'tar -xf %s -C %(builddir)s/%(name)s-%(version)s/subprojects/readcon-db --strip-components=1',
+    },
+    {
+        'source_urls': ['https://github.com/lode-org/rginstanton/archive/refs/tags/'],
+        'filename': 'v0.1.0.tar.gz',
+        'extract_cmd': 'mkdir -p %(builddir)s/%(name)s-%(version)s/subprojects/rginstanton && ' +
+            'tar -xf %s -C %(builddir)s/%(name)s-%(version)s/subprojects/rginstanton --strip-components=1',
+    },
+]
+checksums = [
+    '69dc95c91631fb933c03cb1ff932d665ebb6a184592cc07770e18bbc0efd54b0',
+    '12bf508c774cd4ac6a0560b3c07e22398602eb958bd973004ea6d5425356b580',
+    '6380f41ad4835f6c4ae76c791236804e8d71195ddbfe768d657bb4bdd126df1c',
+    '8cee6dc9c6a1fc0c37abed305623b82c32a9404a544446f18b00ff8b5efa8b9d',
+    '571208a328bff920ff3f1f297357d0843f1aac9461bb58e238ddaa895dacdfba',
+    '51e5eb59bfa31c80838bf2876afeef3e0151c9c178cb9c2dbed45e6f8c798697',
+    '86870d0a8b28ec7fd3ec1228a1eb551cc5a9e744a6cec6d4d499ffa7701e1787',
+    '889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa',
+    'ae4bc24d83cf1a92ef433df6ec68f2fb942d8cce467629c3bd6c84b38f6f05fa',
+    '2f34a7cf6d8b0b47483d81c77aed7e98ae8686b12461eaa856732f194ba4db55',
+    'd51d6a2e1054a356ed2c31796d92fcdc10e88d1ccd1b2556c4427e6ca93f0212',
+]
+
+patches = [
+    'eOn-3.7.1_expand-subprojects.patch',
+    'eOn-3.7.1_tarball-version-test.patch',
+    'eOn-3.7.1_install-rpath.patch',
+    'eOn-3.7.1_color-on-tty.patch',
+]
+configopts = '--wrap-mode=nodownload -Dpython.install_env=prefix -Dbuildtype=release -Dwith_tests=true '
+configopts += '-Dwith_serve=true -Dwith_rginstanton=true -Dwith_metatomic=false -Dwith_xtb=false'
+modextrapaths = {
+    'PYTHONPATH': 'lib/python%(pyshortver)s/site-packages',
+}
+prebuildopts = 'RUSTFLAGS="-C linker=gcc" '
+pretestopts = 'OMP_NUM_THREADS=1 '
+runtest = 'meson'
+sanity_check_commands = [
+    'eonclient --help',
+    'eonclient --version',
+    'python -s -c \'import eon\'',
+]
+sanity_check_paths = {
+    'dirs': [
+        'bin',
+        'lib',
+    ],
+    'files': [
+        'bin/eonclient',
+        'lib/python%(pyshortver)s/site-packages/eon/__init__.py',
+    ],
+}
+testopts = 'test -C %(builddir)s/easybuild_obj --suite eon --no-suite build --num-processes %(parallel)s'
+
+builddependencies = [
+    ('CMake', '4.2.1'),
+    ('Meson', '1.10.2'),
+    ('Ninja', '1.13.2'),
+    ('Rust', '1.94.1'),
+    ('cargo-c', '0.10.23'),
+    ('pkgconf', '2.5.1'),
+]
+dependencies = [
+    ('CapnProto', '1.4.0'),
+    ('Eigen', '3.4.1'),
+    ('Highway', '1.4.0'),
+    ('PyYAML', '6.0.3'),
+    ('Python', '3.14.2'),
+    ('SciPy-bundle', '2026.05'),
+    ('inih', '62'),
+    ('nlohmann_json', '3.12.0'),
+    ('quill', '11.1.0'),
+]
+
+moduleclass = 'chem'
+```
+
+Source: [`examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb) in `easybuild-workflow-template`.
+
+:::
+
+The quill easyconfig is short enough to show in one piece:
+
+```python
+easyblock = 'CMakeNinja'
+
+name = 'quill'
+version = '11.1.0'
+
+homepage = 'https://github.com/odygrd/quill'
+description = """Quill is a high-performance, cross-platform asynchronous logging library 
+designed for C++17 and onwards"""
+
+toolchain = {'name': 'foss', 'version': '2026.1'}
+
+github_account = 'odygrd'
+source_urls = [GITHUB_SOURCE]
+sources = [
+    {
+        'download_filename': 'v%(version)s.tar.gz',
+        'filename': SOURCELOWER_TAR_GZ,
+    },
+]
+checksums = [
+    'a4c41068ec51979e1c6d95ae9ab6efc09e654b9815dcb7a1b58b7a430a5cbd13',
+    '0890d24573ade5cd0b1e86ee186022253e4596c16c588daf8bd68dc253544c72',
+]
+
+patches = ['fix.patch']
+sanity_check_paths = {
+    'dirs': [
+        'include/quill',
+    ],
+    'files': [
+        'include/quill/Frontend.h',
+        'include/quill/Backend.h',
+    ],
+}
+
+builddependencies = [('CMake', '4.2.1'), ('make', '4.4.1')]
+
+moduleclass = 'lib'
+```
+
+Source: [`examples/eon/easyconfigs/q/quill/quill-11.1.0-foss-2026.1.eb`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/easyconfigs/q/quill/quill-11.1.0-foss-2026.1.eb) in `easybuild-workflow-template`.
+
+The dependency versions are not typed anywhere in the package config.
+The plan resolved each name against the recipes that exist for `foss/2026.1` and recorded the result in `locks/default.lock.json`.
+The committed copy starts like this, one object per dependency with the recipe it resolved to and whether it is needed at build time alone:
+
+```json
+{
+  "schema_version": 1,
+  "package": "eOn",
+  "version": "3.7.1",
+  "profile": "default",
+  "toolchain": {
+    "name": "foss",
+    "version": "2026.1"
+  },
+  "versionsuffix": "",
+  "dependencies": [
+    {
+      "name": "CMake",
+      "version": "4.2.1",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/c/CMake/CMake-4.2.1-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "CapnProto",
+      "version": "1.4.0",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "CapnProto-1.4.0-GCCcore-15.2.0.eb",
+      "build": false
+```
+
+Source: [`examples/eon/plans/core/default.lock.json`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/plans/core/default.lock.json) in `easybuild-workflow-template`, lines 1-30.
+
+::: spoiler
+
+### examples/eon/plans/core/default.lock.json
+
+```json
+{
+  "schema_version": 1,
+  "package": "eOn",
+  "version": "3.7.1",
+  "profile": "default",
+  "toolchain": {
+    "name": "foss",
+    "version": "2026.1"
+  },
+  "versionsuffix": "",
+  "dependencies": [
+    {
+      "name": "CMake",
+      "version": "4.2.1",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/c/CMake/CMake-4.2.1-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "CapnProto",
+      "version": "1.4.0",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "CapnProto-1.4.0-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "Eigen",
+      "version": "3.4.1",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/e/Eigen/Eigen-3.4.1-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "Highway",
+      "version": "1.4.0",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/h/Highway/Highway-1.4.0-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "Meson",
+      "version": "1.10.2",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/m/Meson/Meson-1.10.2-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "Ninja",
+      "version": "1.13.2",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/n/Ninja/Ninja-1.13.2-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "PyYAML",
+      "version": "6.0.3",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/p/PyYAML/PyYAML-6.0.3-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "Python",
+      "version": "3.14.2",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/p/Python/Python-3.14.2-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "Rust",
+      "version": "1.94.1",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/r/Rust/Rust-1.94.1-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "SciPy-bundle",
+      "version": "2026.05",
+      "toolchain": {
+        "name": "gfbf",
+        "version": "2026.1"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/s/SciPy-bundle/SciPy-bundle-2026.05-gfbf-2026.1.eb",
+      "build": false
+    },
+    {
+      "name": "cargo-c",
+      "version": "0.10.23",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/c/cargo-c/cargo-c-0.10.23-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "inih",
+      "version": "62",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/i/inih/inih-62-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "nlohmann_json",
+      "version": "3.12.0",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/n/nlohmann_json/nlohmann_json-3.12.0-GCCcore-15.2.0.eb",
+      "build": false
+    },
+    {
+      "name": "pkgconf",
+      "version": "2.5.1",
+      "toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "easyconfig_path": "easybuild/easyconfigs/p/pkgconf/pkgconf-2.5.1-GCCcore-15.2.0.eb",
+      "build": true
+    },
+    {
+      "name": "quill",
+      "version": "11.1.0",
+      "toolchain": {
+        "name": "foss",
+        "version": "2026.1"
+      },
+      "easyconfig_path": "quill-11.1.0-foss-2026.1.eb",
+      "build": false
+    }
+  ],
+  "pin_outcomes": [
+    {
+      "name": "Eigen",
+      "requested": "==3.4.1",
+      "requested_toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "requested_versionsuffix": "",
+      "selected_version": "3.4.1",
+      "selected_toolchain": {
+        "name": "GCCcore",
+        "version": "15.2.0"
+      },
+      "fallback": false
+    }
+  ],
+  "exclusions": [],
+  "solver": "resolvo"
+}
+```
+
+Source: [`examples/eon/plans/core/default.lock.json`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/plans/core/default.lock.json) in `easybuild-workflow-template`.
+
+:::
+
+`build-order.json` from the same directory lists the recipes the plan wrote, in the order to build them:
+
+```json
+{
+  "schema_version": 1,
+  "recipes": [
+    "easyconfigs/c/CapnProto/CapnProto-1.4.0-GCCcore-15.2.0.eb",
+    "easyconfigs/q/quill/quill-11.1.0-foss-2026.1.eb",
+    "easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb"
+  ]
+}
+```
+
+Source: [`examples/eon/plans/core/build-order.json`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/plans/core/build-order.json) in `easybuild-workflow-template`.
 
 ::: spoiler
 
@@ -190,7 +1095,8 @@ The dependency versions are not typed anywhere in the package config. The plan r
 
 Open `recipe.yaml` beside an empty easyconfig and translate:
 
-1. Copy each of the seven `source:` entries. For each, work out the `extract_cmd` that puts it where Meson expects the subproject, because conda-forge's `target_directory` has no EasyBuild counterpart.
+1. Copy each of the seven `source:` entries. conda-forge's `target_directory` has no EasyBuild counterpart.
+   For each, work out the `extract_cmd` that puts it where Meson expects the subproject.
 2. Copy seven SHA-256 values in the same order.
 3. For each of about forty conda-forge requirement lines, decide whether it applies on Linux, find the EasyBuild name (`libinih` is `inih`, `numpy` is in `SciPy-bundle`), and look up which version exists at `GCCcore-15.2.0`:
 
@@ -201,13 +1107,17 @@ Open `recipe.yaml` beside an empty easyconfig and translate:
 4. Notice that conda-forge lets Meson download Highway, inih and nlohmann_json at build time, and that an offline EasyBuild build must list them as dependencies.
 5. Discover that quill and CapnProto have no recipe at this toolchain, and write those two easyconfigs as well.
 
-Every one of these steps is doable. The first working easyconfig for eOn on this toolchain took the author most of a day by this route, and nothing recorded why each line has the value it has. When eOn 3.8 appears, the day is spent again.
+Every one of these steps is doable.
+The first working easyconfig for eOn on this toolchain took the author most of a day by this route, and nothing recorded why each line has the value it has.
+When eOn 3.8 appears, the day is spent again.
 
 :::
 
 ## Step 2: check the recipes and order the builds
 
-Before any compiler runs, two questions have cheap answers. Does every dependency in the new easyconfig resolve to a recipe? And which of them does EESSI already provide?
+Before any compiler runs, two questions have cheap answers.
+Does every dependency in the new easyconfig resolve to a recipe?
+And which of them does EESSI already provide?
 
 ```bash
 eb-stack recipe check \
@@ -217,6 +1127,7 @@ eb-stack recipe check \
 ```
 
 ```output
+...
     "runtime:quill-11.1.0 (foss-2026.1)",
     "build:CMake-4.2.1 (GCCcore-15.2.0)",
     "build:Rust-1.94.1 (GCCcore-15.2.0)",
@@ -226,7 +1137,8 @@ eb-stack recipe check \
 recipe resolves
 ```
 
-`eb-stack stack order` then walks the dependency graph from eOn, drops every module that the EESSI module tree already holds, and writes what is left in build order. Run it with EESSI-extend loaded, so it reads the same `EASYBUILD_FILTER_DEPS` list that EasyBuild will use:
+`eb-stack stack order` then walks the dependency graph from eOn, drops every module that the EESSI module tree already provides, and writes what is left in build order.
+Run it with EESSI-extend loaded, so it reads the same `EASYBUILD_FILTER_DEPS` list that EasyBuild will use:
 
 ```bash
 module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
@@ -245,7 +1157,8 @@ installed=14
 order=build-order.txt builds=5
 ```
 
-Fourteen of eOn's dependencies are already in EESSI 2026.06. Five builds remain:
+Fourteen of eOn's dependencies are already in EESSI 2026.06.
+Five builds remain:
 
 ```output
 quill-11.1.0-foss-2026.1.eb
@@ -255,14 +1168,22 @@ CapnProto-1.4.0-GCCcore-15.2.0.eb
 eOn-3.7.1-foss-2026.1.eb
 ```
 
-Two of the five, inih and Highway, are stock EasyBuild recipes that EESSI has not built yet. `eon.hashes` holds one digest per build, computed over the recipe and the digests of everything it depends on:
+The command wrote three files.
+`build-order.txt` is the list just shown: one easyconfig on a line, in dependency order.
+`eon.hashes` is shown next.
+`eon.yml` is an easystack, the YAML file that `eb --easystack` reads: one `easyconfigs` list with the same five file names in the same order.
+This lesson has no recorded copy of `eon.yml`.
+
+Two of the five, inih and Highway, are stock EasyBuild recipes absent from the EESSI tree.
+`eon.hashes` has one [digest](../learners/reference.md#glossary) per build, computed over the recipe and the digests of everything it depends on:
 
 ```output
 28bc4d148ffdcf19b3f21bd82babd73e72c9f64fa58ca2c35dd5a615edfe6421  quill-11.1.0-foss-2026.1
 6e25af895e122befcfac41eef2c9c85695b5aa57ac23693a996ff8d92a6505c2  eOn-3.7.1-foss-2026.1
 ```
 
-If a later edit changes the eOn digest and no other, only eOn needs a rebuild. If the quill digest changes, eOn's changes with it.
+If a later edit changes the eOn digest and no other, eOn alone needs a rebuild.
+If the quill digest changes, eOn's changes with it.
 
 ::: spoiler
 
@@ -275,16 +1196,32 @@ module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
 eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --missing-modules
 ```
 
-This prints the missing modules. It does not write an easystack, it does not give you a digest to compare between two runs, and it needs the EasyBuild environment loaded, so it cannot run in CI on a machine without EESSI.
+This prints the missing modules.
+It does not write an easystack, it does not give you a digest to compare between two runs, and it needs the EasyBuild environment loaded, so it cannot run in CI on a machine without EESSI.
+
+`eb-stack recipe check` refuses a recipe that is not valid Python, and fails on invalid metadata, checksum structure or [robot](../learners/reference.md#glossary) dependencies.
+In the same loaded environment, the stock commands for those three are:
+
+```bash
+python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' eOn-3.7.1-foss-2026.1.eb
+eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --dry-run
+eb --check-contrib eOn-3.7.1-foss-2026.1.eb
+```
+
+The first prints nothing for valid Python.
+The second fails when a dependency has no recipe, where `recipe check` lists each dependency with its role.
+The third is the style and checksum check that EasyBuild's maintainers run on a contribution.
 
 :::
 
 ## Step 3: build in an owned prefix
 
-The build itself goes through the template's Snakemake workflow. Site settings live in `config.local.yaml`, which Git ignores:
+The build itself goes through the template's Snakemake workflow.
+Site settings live in `config.local.yaml`, which Git ignores:
 
 ```yaml
 target: x86_64/amd/zen2
+eb_local_version: "3.14.0"
 install_root: "~/eessi-workflow-installs"
 slurm:
   partition: YOUR_PARTITION
@@ -292,28 +1229,81 @@ slurm:
   constraint: YOUR_LOCAL_DISK_FEATURE
 ```
 
-`target` is the value of `EESSI_SOFTWARE_SUBDIR` on the compute nodes you build for. `eb-local` loads EESSI for that target itself, builds natively on a node of that target and behind a CPU mask elsewhere, and checks the instructions of every installed binary against it, so the workflow loads no modules. The package settings live in a second file, `examples/eon/core.yaml`, layered on top:
+You write this file.
+Start from a copy of `config.yaml`, which [Setup](../learners/setup.md) shows in full, and change four things: `target`, `install_root`, and the `partition` and `constraint` under `slurm`.
+`target` is the value of `EESSI_SOFTWARE_SUBDIR` on the compute nodes you build for.
+`runtime` is the time limit of the build job in minutes.
+`eb_local_version` stays as `config.yaml` has it: the workflow refuses an `eb-local` whose `--version` differs.
+The file has no `modules` key.
+`eb-local` loads EESSI for `target`, and the Snakefile prints `warning: modules is not used` when a config file sets one.
+
+The package settings live in a second file, `examples/eon/core.yaml`, layered on top:
 
 ```yaml
+# Variant layer for eOn without the PyTorch/metatomic stack.
+# Use after the site settings: pixi run build --configfile config.local.yaml examples/eon/core.yaml
 recipe: examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb
 robot_paths:
   - examples/eon/easyconfigs
+source_dir: sources
 sources: []
 threads: 16
 module: eOn/3.7.1-foss-2026.1
+# --version prints the compile date; --features names the compiled-in
+# backends, which is what tells the variants apart.
 smoke_command: [eonclient, --features]
+# The feature list as eonclient prints it into a pipe. With the
+# colour patch it carries no escape sequences.
+expected_output: |-
+  Compile-time features:
+    GPRD: disabled
+    GP Surrogate: disabled
+    CatLearn: disabled
+    VASP: disabled
+    Water: disabled
+    AMS: disabled
+    XTB: disabled
+    LAMMPS: enabled
+    ASE Potentials: disabled
+    MPI: disabled
+    Fortran: enabled
+    CuH2: enabled
+    ASE-ORCA: disabled
+    ASE-NWChem: disabled
+    Metatomic: disabled
+    Serve Mode: enabled
+    RGPOT direct in-process (NWChemPot/CPMDPot dlopen): enabled
+    Embedded Python: disabled
+    rgmin minimizers: disabled
+    rgsaddle band and min-mode: disabled
+    rgsaddle band exp metric and ODE12r: disabled
+    rginstanton fixed-energy LI-NEB: enabled
+    LI-NEB phase-resolved counts: enabled
+    LI-NEB rate orbit output: enabled
+    LI-NEB measured turning point: enabled
+    LI-NEB image Hessians and rate counts: enabled
+    LI-NEB GP-assisted search: disabled
 ```
 
-`threads` is how many cores the build job asks for and EasyBuild uses. Ask for a whole node when the site allows it: eOn's compile and its test suite both scale with cores, and a whole node is often no harder to get than a slice. A third file, layered last, keeps a site's node size out of the package settings:
+Source: [`examples/eon/core.yaml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/core.yaml) in `easybuild-workflow-template`.
+
+`recipe` and `module` name the easyconfig and the module it installs.
+`sources: []` says that EasyBuild downloads the sources itself.
+`smoke_command` and `expected_output` are the check of Step 6.
+`threads` is how many cores the build job asks for and EasyBuild uses.
+Ask for a full node when the site allows it: eOn's compile and its test suite both scale with cores, and a full node is often no harder to get than a slice.
+A third file, layered last, keeps a site's node size out of the package settings:
 
 ```yaml
 # site-threads.yaml
 threads: 128
 ```
 
-`robot_paths` names the directory with the dependency recipes from Step 1. The workflow passes it to EasyBuild's robot, which builds what Step 2 listed and nothing else.
+`robot_paths` names the directory with the dependency recipes from Step 1.
+The workflow passes it to EasyBuild's robot, which builds what Step 2 listed and nothing else.
 
-`eb-local` builds on a node-local disk and refuses shared or memory-backed storage. A site states once where Slurm mounts that disk:
+`eb-local` builds on a node-local disk and refuses shared or memory-backed storage.
+A site states once where Slurm mounts that disk:
 
 ```bash
 eb-local site install slurm \
@@ -322,30 +1312,95 @@ eb-local site install slurm \
 export EB_LOCAL_CONFIG=$PWD/site.toml
 ```
 
-Then submit the coordinator. It is a one-core batch job that runs Snakemake; Snakemake submits the build as a second job on the partition named in `config.local.yaml`, waits for it, and submits the check as a third:
+`site install` prints one line that names the file it wrote, and the `export` prints nothing.
+
+::: spoiler
+
+### By hand
+
+The site file is a short TOML file, and `site install` fills in a template.
+Written by hand it is:
+
+```toml
+[storage]
+node_local_root = "/path/where/slurm/mounts/local/disks"
+node_local_mount = "%u.%j"
+node_local_fstype = "xfs"
+shared_scratch = ["/path/of/shared/scratch"]
+
+[build]
+allocation_hint = "salloc -p cpu -n 16 -t 02:00:00"
+```
+
+`%u` is your user name and `%j` the job id, so the first two lines together name each job's own mount.
+`node_local_mount`, `node_local_fstype` and the partition in `allocation_hint` are the template's defaults; `--set` changes each.
+`eb-local site show slurm` with the same `--set` options prints the file and writes nothing.
+
+Two things to check on a file you wrote.
+`eb-local` reads it as a site file when it is a regular file that group and others cannot write, owned by root or by the owner of the `eb-local` program, so `chmod 644 site.toml`.
+And `eb-local site check site.toml` validates it, after which `eb-local config` shows each value with the file and line it came from.
+
+:::
+
+Then submit the coordinator.
+It is a one-core batch job that runs Snakemake; Snakemake submits the build as a second job on the partition named in `config.local.yaml`, waits for it, and submits the check as a third:
 
 ```bash
 sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=05:00:00 \
     --wrap "pixi run submit --configfile config.local.yaml examples/eon/core.yaml site-threads.yaml"
 ```
 
-`pixi run submit` is Snakemake with the template's Slurm-executor profile. Targets go right after the task name, before `--configfile`, which takes every word after it as a config file.
+`sbatch` prints one `Submitted batch job` line with the job number and returns at once.
+Nothing else appears in the terminal; the jobs do the work.
 
-Nothing long-lived runs on the login node, and nothing compiles there. Put the checkout on project or scratch storage, not in a home directory with a file-count quota: the workflow state, the Pixi environment and the install prefix all live under it.
+`pixi run submit` is the task `submit = "snakemake --configfile config.local.yaml --profile profiles/submit"` in `pixi.toml`, and `--wrap` makes that one line the batch script.
+The words after the task name go to Snakemake.
+`--configfile` takes every word after it as a config file, read in order, and the template's how-to starts that list with `config.local.yaml` again.
+The profile is what makes this Snakemake a coordinator:
+
+```yaml
+# Snakemake submits each build and check as its own Slurm job.
+# Run it from a login node; partition, time and constraints come from the
+# `slurm:` mapping in config.local.yaml.
+# Usage, as a one-core coordinator job that stays up for the whole run:
+#   sbatch --partition=P --cpus-per-task=1 --time=T --wrap "pixi run submit [targets...]"
+executor: slurm
+jobs: 1
+# Snakemake gives every job --cores equal to this process's CPU count when
+# cores is unset. The coordinator has one CPU, so each build would get one
+# thread whatever `threads` says. This is only a ceiling on a rule's threads;
+# the size of each job still comes from `threads`.
+cores: 256
+rerun-incomplete: true
+printshellcmds: true
+keep-going: false
+latency-wait: 60
+```
+
+Source: [`profiles/submit/config.yaml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/profiles/submit/config.yaml) in `easybuild-workflow-template`.
+
+`executor: slurm` has Snakemake call `sbatch` for each rule, and `jobs: 1` keeps it to one job at a time.
+The partition, the time limit and the constraint of those jobs come from the `slurm` mapping in `config.local.yaml`.
+A target such as `ledger` or `publish` goes directly after the task name, before `--configfile`: `pixi run submit ledger --configfile ...`.
+
+Nothing long-lived runs on the login node, and nothing compiles there.
+Put the checkout on project or scratch storage, not in a home directory with a file-count quota: the workflow state, the Pixi environment and the install prefix all live under it.
 
 ::: callout
 
 ### Running without a scheduler
 
-On a workstation or a single build host with EESSI mounted, set `workstation: true` in `config.local.yaml` and run the same workflow directly:
+On a workstation or a single build machine with EESSI mounted, set `workstation: true` in `config.local.yaml` and run the same workflow directly:
 
 ```bash
 pixi run build --configfile config.local.yaml examples/eon/core.yaml
 ```
 
-`pixi run build` runs every rule in the one process on the cores it may use. Inside an allocation you already hold, the same command is the whole job: `sbatch ... --wrap "pixi run build ..."`.
+This lesson has no recorded output of this form.
+`pixi run build` is the task `build = "snakemake --configfile config.local.yaml --profile profiles/slurm"`: every rule runs in this process, on the cores it may use.
 
-The prefix identity, the build and the check are the same. Only the scheduler is absent.
+The prefix identity, the build and the check are the same.
+The scheduler alone is absent.
 
 :::
 
@@ -373,48 +1428,228 @@ eb examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb \
     --robot=examples/eon/easyconfigs --parallel="$SLURM_CPUS_PER_TASK"
 ```
 
-This builds eOn. What it leaves to you:
+This builds eOn.
+The script was not run for this lesson.
+What it leaves to you:
 
-- `EESSI_USER_INSTALL` must exist before the module loads. With EESSI-extend 2026.06 a missing directory refuses to load; 2025.06 installs somewhere else without saying so.
-- The build tree lands wherever EasyBuild's default points, usually shared storage, where a Meson build of this size is slow.
-- A rebuild after any recipe edit overwrites the same prefix. If the new build is broken, the working one is gone.
+- `EESSI_USER_INSTALL` must exist before the module loads.
+  With EESSI-extend 2026.06 a missing directory refuses to load; 2025.06 installs somewhere else without saying so.
+- The build tree goes where EasyBuild's default points.
+  On most sites that is shared storage, where a Meson build of this size is slow.
+- A rebuild after any recipe edit overwrites the same prefix.
+  If the new build is broken, the working one is gone.
 - Nothing checks that the node Slurm picked has the CPU the stack was loaded for, or that `eonclient` on `PATH` afterwards is the one you built.
 
-Each of these is one of the failure modes from Episodes 2 and 3. The template and `eb-local` close them without a line in your job script.
+Each of these is one of the failure modes from Episodes 2 and 3.
+The template and `eb-local` close them without a line in your job script.
 
 :::
 
 ## Step 4: add a variant
 
-eOn can drive machine-learning potentials through the metatomic interface. That build needs libtorch and three libraries from the metatensor project, none of which EESSI 2026.06 or EasyBuild 5.4.2 provides at `foss/2026.1`. A site that wants both builds side by side adds a variant: the same package, a different set of decisions, a different module name.
+eOn can drive machine-learning potentials through the metatomic interface.
+That build needs libtorch and three libraries from the metatensor project, none of which EESSI 2026.06 or EasyBuild 5.4.2 provides at `foss/2026.1`.
+A site that wants both builds side by side adds a variant: the same package, a different set of decisions, a different module name.
 
-In `eb-stack` a variant that changes dependencies is its own package config. `packages/eon-metatomic.toml` differs from `eon-core.toml` in four places:
+In `eb-stack` a variant that changes dependencies is its own package config.
+`packages/eon-metatomic.toml` differs from `eon-core.toml` in four places:
 
 ```toml
 [dependencies]
 # The xtb backend stays out; the metatomic stack is what this variant adds.
-exclude_from_solve = ["xtb", "patch"]
+exclude_from_solve = [
+  "xtb",
+  "patch",
+]
+```
+
+Source: [`examples/eon/packages/eon-metatomic.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/eon-metatomic.toml) in `easybuild-workflow-template`, lines 45-50.
+
+```toml
+[[profiles]]
+name = "default"
+default = true
+versionsuffix = ["-metatomic"]
+config_options = [
+  "--wrap-mode=nodownload",
+  "-Dpython.install_env=prefix",
+  "-Dbuildtype=release",
+  "-Dwith_tests=true",
+  "-Dwith_serve=true",
+  "-Dwith_rginstanton=true",
+  "-Dwith_metatomic=true",
+  "-Dtorch_path=$EBROOTPYTORCH/lib/python%(pyshortver)s/site-packages/torch",
+  "-Dwith_xtb=false",
+]
+```
+
+Source: [`examples/eon/packages/eon-metatomic.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/eon-metatomic.toml) in `easybuild-workflow-template`, lines 71-85.
+
+```toml
+[profiles.features]
+metatomic = true
+xtb = false
+serve = true
+```
+
+Source: [`examples/eon/packages/eon-metatomic.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/eon-metatomic.toml) in `easybuild-workflow-template`, lines 90-93.
+
+The four places: `exclude_from_solve` keeps two names where the core file has six; `versionsuffix` is a new line; `config_options` has `-Dwith_metatomic=true` and a `-Dtorch_path` line; and `metatomic = true` under `[profiles.features]`.
+Every other line is the same in both files.
+
+::: spoiler
+
+### examples/eon/packages/eon-metatomic.toml
+
+```toml
+# eOn with the metatomic machine-learning potential interface, which needs
+# libtorch, metatensor, metatensor-torch and metatomic-torch.
+schema_version = 1
+
+[package]
+name = "eOn"
+homepage = "https://eondocs.org/"
+description = "eOn models the evolution of atomic-scale systems over long time scales."
+license = "BSD-3-Clause"
+
+[build]
+easyblock = "MesonNinja"
+build_systems = ["Meson", "Ninja"]
+moduleclass = "chem"
+# conda-forge unpacks the main tarball without its top directory and places
+# each subproject relative to that; EasyBuild keeps eOn-3.7.1/.
+source_root = "%(name)s-%(version)s"
+
+[build.easyconfig_parameters]
+# meson test --suite eon, the suite the eOn CI runs
+runtest = "meson"
+# One OpenMP/BLAS thread per test: the suite runs %(parallel)s tests at
+# once, and with a thread per core each test_process_search_threading
+# saw 16 threads where it expects 1, test_jobs took another reduction
+# order (1662 force calls, not 1640) and test_client_timing timed out.
+# Cargo links libreadcon_db.so with rustc's default cc, which is not
+# EasyBuild's RPATH wrapper, and the sanity check finds no RPATH in it.
+# The Cargo easyblock passes -C linker=gcc for the same reason.
+prebuildopts = 'RUSTFLAGS="-C linker=gcc" '
+pretestopts = "OMP_NUM_THREADS=1 "
+# The build suite holds test_build_version, which runs git rev-parse
+# HEAD and cannot pass in a release tarball.
+testopts = "test -C %(builddir)s/easybuild_obj --suite eon --no-suite build --num-processes %(parallel)s"
+sanity_check_commands = [
+  "eonclient --help",
+  "eonclient --version",
+  "python -s -c 'import eon'",
+]
+modextrapaths = { PYTHONPATH = "lib/python%(pyshortver)s/site-packages" }
+
+[build.easyconfig_parameters.sanity_check_paths]
+files = ["bin/eonclient", "lib/python%(pyshortver)s/site-packages/eon/__init__.py"]
+dirs = ["bin", "lib"]
+
+[dependencies]
+# The xtb backend stays out; the metatomic stack is what this variant adds.
+exclude_from_solve = [
+  "xtb",
+  "patch",
+]
+
+# conda-forge lets Meson download these wraps; with --wrap-mode=nodownload
+# EasyBuild has to provide them.
+[[dependencies.requirements]]
+name = "Highway"
+
+[[dependencies.requirements]]
+name = "inih"
+
+[[dependencies.requirements]]
+name = "nlohmann_json"
+
+[[dependencies.requirements]]
+name = "Rust"
+roles = ["build"]
+
+[[dependencies.requirements]]
+name = "cargo-c"
+roles = ["build"]
 
 [[profiles]]
 name = "default"
+default = true
 versionsuffix = ["-metatomic"]
 config_options = [
-  # ... as before, then:
+  "--wrap-mode=nodownload",
+  "-Dpython.install_env=prefix",
+  "-Dbuildtype=release",
+  "-Dwith_tests=true",
+  "-Dwith_serve=true",
+  "-Dwith_rginstanton=true",
   "-Dwith_metatomic=true",
   "-Dtorch_path=$EBROOTPYTORCH/lib/python%(pyshortver)s/site-packages/torch",
+  "-Dwith_xtb=false",
+]
+verification_commands = [
+  { program = "bash", args = ["-lc", "module load {module} && eonclient --version"] },
 ]
 
 [profiles.features]
 metatomic = true
+xtb = false
+serve = true
+
+[profiles.toolchain_options]
+pic = true
+
+# The conda-forge build script runs prepare_expanded_sources.py before Meson:
+# a subproject unpacked into its directory gets neither its wrap's diff_files
+# nor its patch_directory. This patch is the result of those steps on the
+# 3.7.1 sources. It replaces the one feedstock patch, which only changes the
+# MSVC build of rgpot.
+[[build.patches]]
+filename = "eOn-3.7.1_expand-subprojects.patch"
+sha256 = "889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa"
+source = "patches/eOn-3.7.1_expand-subprojects.patch"
+
+# A release tarball has no Git metadata, so the version id carries
+# "unknown" for the revision; test_relax_engine asks for 40 hex digits.
+[[build.patches]]
+filename = "eOn-3.7.1_tarball-version-test.patch"
+sha256 = "ae4bc24d83cf1a92ef433df6ec68f2fb942d8cce467629c3bd6c84b38f6f05fa"
+source = "patches/eOn-3.7.1_tarball-version-test.patch"
+
+# eOn adds the build directory of the bundled readcon-db to install_rpath
+# as well as build_rpath, so the installed libraries name a directory
+# that is gone after the build, and eb-local closure promote refuses
+# them. libreadcon_db is installed beside them, where $ORIGIN finds it.
+[[build.patches]]
+filename = "eOn-3.7.1_install-rpath.patch"
+sha256 = "2f34a7cf6d8b0b47483d81c77aed7e98ae8686b12461eaa856732f194ba4db55"
+source = "patches/eOn-3.7.1_install-rpath.patch"
+
+# eonclient wrote colour escapes even into pipes and files; the fix is
+# on TheochemUI/eOn develop (8c6883c9b) and is carried here until the
+# next release.
+[[build.patches]]
+filename = "eOn-3.7.1_color-on-tty.patch"
+sha256 = "d51d6a2e1054a356ed2c31796d92fcdc10e88d1ccd1b2556c4427e6ca93f0212"
+source = "patches/eOn-3.7.1_color-on-tty.patch"
 ```
 
-Running the plan with this config stops twice. Each stop is the tool declining to guess.
+Source: [`examples/eon/packages/eon-metatomic.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/eon-metatomic.toml) in `easybuild-workflow-template`.
+
+:::
+
+Running the plan with this config stops twice.
+Each stop is the tool declining to guess.
 
 ```output
 error: ambiguous package sources for PyTorch (>=0): 2 compatible candidates
 ```
 
-EasyBuild 5.4.2 has PyTorch recipes for the 2025 toolchains, one that compiles PyTorch and one that installs the upstream wheel. Either could be moved to `foss/2026.1`. Which one a site wants is a policy question: a from-source PyTorch is a build of several hours with its own patch set, and the wheel is a five-minute install of upstream's binary. For this walkthrough the wheel is the right size. `eb-stack package bump` retargets the existing recipe:
+EasyBuild 5.4.2 has PyTorch recipes for the 2025 toolchains, one that compiles PyTorch and one that installs the upstream wheel.
+Either could be moved to `foss/2026.1`.
+Which one a site wants is a policy question: a from-source PyTorch is a build of several hours with its own patch set, and the wheel is a five-minute install of upstream's binary.
+For this walkthrough the wheel is the right size.
+`eb-stack package bump` retargets the existing recipe:
 
 ```bash
 eb-stack package bump \
@@ -428,7 +1663,75 @@ eb-stack package bump \
 easyconfig=bundles/pytorch/easyconfigs/p/PyTorch/PyTorch-2.9.1-foss-2026.1-whl.eb
 ```
 
-The bump moved Python to 3.14.2, SciPy-bundle to 2026.05 and networkx to 3.6.1. It left the wheel checksums keyed by the old file names (`cp313`), because the recipe stores them in a dictionary that the bump does not rewrite. That part is finished by hand: the wheel index publishes the SHA-256 of the `cp314` wheels, and the two keys and two values are replaced. The finished recipe is kept in `examples/eon/companions/`, apart from generated output, because a person edited it.
+The bump moved Python to 3.14.2, SciPy-bundle to 2026.05 and networkx to 3.6.1.
+It left the wheel checksums keyed by the old file names (`cp313`).
+The recipe stores them in a dictionary that the bump skips.
+That part is finished by hand: the wheel index publishes the SHA-256 of the `cp314` wheels, and the two keys and two values are replaced.
+A person edited the finished recipe, so it lives in `examples/eon/companions/`, apart from generated output.
+
+::: spoiler
+
+### examples/eon/companions/p/PyTorch/PyTorch-2.9.1-foss-2026.1-whl.eb
+
+```python
+easyblock = 'PythonBundle'
+
+name = 'PyTorch'
+version = '2.9.1'
+versionsuffix = '-whl'
+
+homepage = 'https://pytorch.org/'
+description = """PyTorch is an optimized tensor library for deep learning using GPUs and CPUs.
+Used for applications such as computer vision, deep learning research and
+natural language processing.
+This module provides the official wheels of PyTorch from pytorch.org"""
+
+toolchain = {'name': 'foss', 'version': '2026.1'}
+
+_torch_wheel_pyver = 'cp%(pymajver)s%(pyminver)s-cp%(pymajver)s%(pyminver)s'
+_torch_wheel_source = {
+    'aarch64': f'torch-{version}%2Bcpu-{_torch_wheel_pyver}-manylinux_2_28_aarch64.whl',
+    'x86_64': f'torch-{version}%2Bcpu-{_torch_wheel_pyver}-manylinux_2_28_x86_64.whl'
+}
+
+dependencies = [
+    ('Python', '3.14.2'),
+    ('SciPy-bundle', '2026.05'),
+    ('networkx', '3.6.1'),
+]
+
+exts_list = [
+    ('sympy', '1.14.0', {
+        'source_urls': ['https://download.pytorch.org/whl'],
+        'sources': [SOURCE_PY3_WHL],
+        'checksums': ['e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5'],
+        'skipsteps': ['test'],  # wheel does not provide tests
+    }),
+    ('torch', '2.9.1+cpu', {
+        'source_urls': ['https://download.pytorch.org/whl/cpu'],
+        'sources': [_torch_wheel_source[ARCH]],
+        'checksums': [{
+            'torch-2.9.1%2Bcpu-cp314-cp314-manylinux_2_28_aarch64.whl':
+                '65010ab4aacce6c9a1ddfc935f986c003ca8638ded04348fd326c3e74346237c',
+            'torch-2.9.1%2Bcpu-cp314-cp314-manylinux_2_28_x86_64.whl':
+                '88adf5157db5da1d54b1c9fe4a6c1d20ceef00e75d854e206a87dbf69e3037dc',
+        }],
+    }),
+]
+
+_torch_site_packages = 'lib/python%(pyshortver)s/site-packages/torch'
+modextrapaths = {
+    'CMAKE_PREFIX_PATH': _torch_site_packages,
+    'LD_LIBRARY_PATH': f'{_torch_site_packages}/lib',
+    'LIBRARY_PATH': f'{_torch_site_packages}/lib',
+}
+
+moduleclass = 'ai'
+```
+
+Source: [`examples/eon/companions/p/PyTorch/PyTorch-2.9.1-foss-2026.1-whl.eb`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/companions/p/PyTorch/PyTorch-2.9.1-foss-2026.1-whl.eb) in `easybuild-workflow-template`.
+
+:::
 
 The second stop:
 
@@ -436,7 +1739,11 @@ The second stop:
 error: no package source for metatomic-torch (>=0.1.15,<0.2): scanned easybuild-easyconfigs/easybuild/easyconfigs, companions, feedstocks but found no compatible recipe.
 ```
 
-conda-forge calls the feedstock `libmetatomic-torch`, and EasyBuild's name is `metatomic-torch`. A package catalog states which recipe provides which name, and which decisions apply to it:
+conda-forge calls the feedstock `libmetatomic-torch`, and EasyBuild's name is `metatomic-torch`.
+A package catalog states which recipe provides which name, and which decisions apply to it.
+The repository does not commit a catalog file.
+The `eon_plan` rule writes one from the `catalog` list at the end of `plan.yaml`, shown in Step 1, one entry per line of that list.
+The entry for metatensor, with the paths shortened:
 
 ```toml
 [[packages]]
@@ -447,13 +1754,23 @@ toolchain = { name = "foss", version = "2026.1" }
 package_config = ["packages/common.toml", "packages/metatensor.toml"]
 ```
 
-`packages/metatensor.toml` holds the one fact conda-forge expresses in a way that does not carry over: metatensor's core is Rust, and conda-forge requests the Rust compiler through a macro.
+`packages/metatensor.toml` records the one fact conda-forge expresses in a way that does not carry over: metatensor's core is Rust, and conda-forge requests the Rust compiler through a macro.
 
 ```toml
+# metatensor's core is Rust behind a C API, built through CMake. conda-forge
+# names the Rust compiler with a macro, which has no EasyBuild counterpart.
+schema_version = 1
+
 [[dependencies.requirements]]
 name = "Rust"
 roles = ["build"]
+
+[[profiles]]
+name = "default"
+config_options = ["-DBUILD_SHARED_LIBS=ON"]
 ```
+
+Source: [`examples/eon/packages/metatensor.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/metatensor.toml) in `easybuild-workflow-template`.
 
 With the catalog and the companion directory passed to the plan (`pixi run maintain eon_plan --config variant=metatomic` does both), it succeeds and writes four more easyconfigs:
 
@@ -466,52 +1783,110 @@ easyconfig=bundles/eon-metatomic/easyconfigs/m/metatomic-torch/metatomic-torch-0
 easyconfig=bundles/eon-metatomic/easyconfigs/q/quill/quill-11.1.0-foss-2026.1.eb
 ```
 
-The dependency chain between them was derived, not written:
+The dependency chain between them was derived, not written.
+The committed recipe for `metatomic-torch`, whose `dependencies` name the other three:
 
 ```python
-# metatomic-torch-0.1.20-foss-2026.1.eb
+easyblock = 'CMakeNinja'
+
+name = 'metatomic-torch'
+version = '0.1.20'
+
+homepage = 'https://github.com/metatensor/metatomic'
+description = "Atomistic machine learning models you can use everywhere for everything"
+
+toolchain = {'name': 'foss', 'version': '2026.1'}
+
+sources = [
+    ('https://github.com/metatensor/metatomic/releases/download/metatomic-torch-v0.1.20/'
+     + 'metatomic-torch-cxx-0.1.20.tar.gz'),
+]
+checksums = ['90a400028ebea9ce5ceeb272aca25825eebd9f872b0e9b0f29cc59ff52521f7d']
+
+configopts = '-DBUILD_SHARED_LIBS=ON'
+builddependencies = [('CMake', '4.2.1'), ('Ninja', '1.13.2')]
 dependencies = [
     ('PyTorch', '2.9.1', '-whl'),
     ('metatensor', '0.2.7'),
     ('metatensor-torch', '0.10.9'),
 ]
+
+moduleclass = 'lib'
 ```
 
-On the workflow side the variant is one more small file, `examples/eon/metatomic.yaml`, which names the other recipe and module. The site settings do not change:
+Source: [`examples/eon/easyconfigs/m/metatomic-torch/metatomic-torch-0.1.20-foss-2026.1.eb`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/easyconfigs/m/metatomic-torch/metatomic-torch-0.1.20-foss-2026.1.eb) in `easybuild-workflow-template`.
+
+On the workflow side the variant is one more small file, `examples/eon/metatomic.yaml`, which names the other recipe and module:
+
+```yaml
+# Variant layer for eOn with the metatomic interface (PyTorch, metatensor,
+# metatensor-torch, metatomic-torch).
+# Use after the site settings: pixi run build --configfile config.local.yaml examples/eon/metatomic.yaml
+recipe: examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1-metatomic.eb
+robot_paths:
+  - examples/eon/easyconfigs
+  - examples/eon/companions
+source_dir: sources
+sources: []
+threads: 16
+module: eOn/3.7.1-foss-2026.1-metatomic
+# --version prints the compile date; --features names the compiled-in
+# backends, which is what tells the variants apart.
+smoke_command: [eonclient, --features]
+expected_output: "PLACEHOLDER"
+```
+
+Source: [`examples/eon/metatomic.yaml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/metatomic.yaml) in `easybuild-workflow-template`.
+
+The metatomic variant is not finished in the template.
+At `main` its `expected_output` is the word `PLACEHOLDER`, and the check of Step 6 compares the output of `eonclient --features` with that value exactly, so the check fails for this variant after the build itself has succeeded.
+To finish it in your checkout, replace the word with the feature list that your build's `eonclient --features` prints.
+The site settings do not change:
 
 ```bash
 sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=05:00:00 \
-    --wrap "pixi run submit --configfile config.local.yaml examples/eon/metatomic.yaml site-threads.yaml"
+    --wrap "pixi run submit --configfile config.local.yaml examples/eon/metatomic.yaml"
 ```
 
-The workflow hashes the recipe, every dependency recipe under `robot_paths`, the target and the tool version into the name of the install prefix. The two variants therefore land in two prefixes and never overwrite each other. Editing one line of one dependency recipe gives a third.
+As before, `sbatch` prints the one `Submitted batch job` line and nothing else.
+
+The workflow hashes the recipe, every dependency recipe under `robot_paths`, the target and the tool version into the name of the install prefix.
+The two variants therefore land in two prefixes and never overwrite each other.
+Editing one line of one dependency recipe gives a third.
 
 ::: spoiler
 
 ### By hand
 
-Copy `eOn-3.7.1-foss-2026.1.eb` to a second file, add `versionsuffix = '-metatomic'`, change the two Meson options, and add four dependencies. Then write the four dependency easyconfigs: find each release tarball and its checksum, work out that metatensor needs Rust at build time, decide how to provide libtorch, and order the three libraries correctly.
+Copy `eOn-3.7.1-foss-2026.1.eb` to a second file, add `versionsuffix = '-metatomic'`, change the two Meson options, and add four dependencies.
+Then write the four dependency easyconfigs: find each release tarball and its checksum, work out that metatensor needs Rust at build time, decide how to provide libtorch, and order the three libraries correctly.
 
-The copy is the lasting cost. From this point two eOn easyconfigs share fifty lines of sources and checksums by duplication, and the next version bump has to be applied to both without a tool that knows they are related.
+The copy is the lasting cost.
+From this point two eOn easyconfigs share fifty lines of sources and checksums by duplication, and the next version bump has to be applied to both without a tool that knows they are related.
 
 :::
 
 ## Step 5: when a build fails
 
-Builds of this size fail, and the first question is always which command failed and why. EasyBuild keeps a session log, but `eb-local` builds on the node-local disk of the job, and that disk is wiped when the job ends. The workflow's install rule runs the build under `eb-keep-logs`:
+Builds of this size fail, and the first question is always which command failed and why.
+EasyBuild keeps a session log, but `eb-local` builds on the node-local disk of the job, and that disk is wiped when the job ends.
+The workflow writes the build's own output to `.work/<identity>/logs/` and, when the build fails, runs `eb-keep-logs` before the job exits:
 
 ```bash
 eb-keep-logs run --name eOn-3.7.1-foss-2026.1 --log-dir .work/<identity>/logs \
     --tmp-logdir <prefix>/.eb-local/logs -- eb-local --cpu-target x86_64/amd/zen2 eOn-3.7.1-foss-2026.1.eb ...
 ```
 
-`run` writes the build's output to `eOn-3.7.1-foss-2026.1.stdout.log` while it passes it through. When the build fails, it copies the EasyBuild session log, the output of the failing command and, for Meson, the test log next to it before the job ends, and exits with the build's status. To read them:
+[The rebuild episode](05-safe-rebuilds-logs-and-provenance.md) shows `eb-keep-logs failed` with its output.
+That copies the EasyBuild session log, the output of the failing command and, for Meson, the test log next to `eOn-3.7.1-foss-2026.1.stdout.log`.
+To read them:
 
 ```bash
 eb-keep-logs why --root .work/<identity>/logs --latest --package eOn
 ```
 
-The first build of this example failed exactly this way. CapnProto, Highway and inih built; quill did not:
+The first build of this example failed exactly this way.
+CapnProto, Highway and inih built; quill did not:
 
 ```output
 == sanity checking...
@@ -528,7 +1903,10 @@ $WORK/installs/a056632195b060792e03/versions/2026.06/software/linux/x86_64/amd/z
    * [SKIPPED] eOn/3.7.1-foss-2026.1
 ```
 
-quill is a header-only library. The generated recipe set no `sanity_check_paths`, so EasyBuild's default check for a CMake build asked for `bin/`. The conda-forge recipe already says what to check: its test runs `test -f ${PREFIX}/include/quill/Frontend.h`. The fix is a decision written down once, in `examples/eon/packages/quill.toml`, and a catalog entry that applies it:
+quill installs headers and nothing else.
+The generated recipe set no `sanity_check_paths`, so EasyBuild's default check for a CMake build asked for `bin/`.
+The conda-forge recipe already says what to check: its test runs `test -f ${PREFIX}/include/quill/Frontend.h`.
+The fix is a decision written down once, in `examples/eon/packages/quill.toml`, and a catalog entry that applies it:
 
 ```toml
 [build.easyconfig_parameters.sanity_check_paths]
@@ -536,7 +1914,13 @@ files = ["include/quill/Frontend.h", "include/quill/Backend.h"]
 dirs = ["include/quill"]
 ```
 
-Run `pixi run maintain eon_plan --config variant=core` again and the regenerated recipe carries the check. Every recipe under `robot_paths` is part of the prefix identity, so the rerun builds into a new prefix, all five packages again. The failed prefix stays as it was, with its logs, until you remove it; nothing a user loads ever pointed at it.
+Source: [`examples/eon/packages/quill.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/quill.toml) in `easybuild-workflow-template`, lines 5-7.
+The file has nothing else but a comment and `schema_version = 1`.
+The catalog entry is the `quill` line under `catalog` in `plan.yaml`, whose `layer: quill` names this file.
+
+Run the `eon_plan` rule again and the regenerated recipe carries the check.
+Every recipe under `robot_paths` is part of the prefix identity, so the rerun builds into a new prefix, all five packages again.
+The failed prefix stays as it was, with its logs, until you remove it; nothing a user loads ever pointed at it.
 
 The second run got past quill and stopped in eOn's own configure step:
 
@@ -546,7 +1930,11 @@ ERROR: Subproject rginstanton is buildable: NO
 ../eOn-3.7.1/client/meson.build:436:28: ERROR: Automatic wrap-based subproject downloading is disabled
 ```
 
-This one is a porting gap, and an instructive one. eOn pulls six libraries in as Meson subprojects, each described by a `.wrap` file that says where to fetch it and which patches and extra files to lay over it. A cluster build cannot download during configure, so the recipe lists the six archives as sources and unpacks each into `subprojects/<name>`. Meson then finds the directories and uses them as they are: it applies a wrap's patches only when it fetches the archive itself. The conda-forge recipe solves this in its build script, which runs a helper, `prepare_expanded_sources.py`, before Meson. The port carried the sources over and did not carry that script.
+This one is a porting gap, and an instructive one. eOn pulls six libraries in as Meson subprojects, each described by a `.wrap` file that says where to fetch it and which patches and extra files to lay over it.
+A cluster build cannot download during configure, so the recipe lists the six archives as sources and unpacks each into `subprojects/<name>`.
+Meson then finds the directories and uses them as they are: it applies a wrap's patches when it fetches the archive itself and not otherwise.
+The conda-forge recipe solves this in its build script, which runs a helper, `prepare_expanded_sources.py`, before Meson.
+The port carried the sources over and did not carry that script.
 
 The fix is a patch on the eOn sources, made by running the same steps on an unpacked tree and taking the difference:
 
@@ -563,6 +1951,7 @@ sed -i 's/^directory = rginstanton-0.1.0$/directory = rginstanton/' rginstanton.
 # then: diff -ruN original copy > eOn-3.7.1_expand-subprojects.patch
 ```
 
+This lesson has no recorded output of these lines; their result is the patch file.
 The package config names it, with its checksum, and the plan copies it beside the generated recipe:
 
 ```toml
@@ -572,7 +1961,12 @@ sha256 = "889528ae22f000a3293b9114c9f1d40e562a416dd5d4b1df6f13b107fa0fe7aa"
 source = "patches/eOn-3.7.1_expand-subprojects.patch"
 ```
 
-A first attempt put the same steps into `preconfigopts` as one long shell line. `eb-stack package plan` refused it: a staged shell pipeline in a recipe is the kind of thing EasyBuild maintainers send back, and the check says to use a patch or an easyblock instead. From release 0.11.1, `eb-stack` also names the steps of a conda build script that the generated recipe leaves out, so the gap shows up in the plan rather than in a failed job.
+Source: [`examples/eon/packages/eon-core.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/eon-core.toml) in `easybuild-workflow-template`, lines 106-109.
+The patch has 1204 lines, too many to show here: [`eOn-3.7.1_expand-subprojects.patch`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/patches/eOn-3.7.1_expand-subprojects.patch).
+
+A first attempt put the same steps into `preconfigopts` as one long shell line.
+`eb-stack recipe check` refused it: a staged shell pipeline in a recipe is the kind of thing EasyBuild maintainers send back, and the check says to use a patch or an easyblock instead.
+From release 0.11.1, `eb-stack` also names the steps of a conda build script that the generated recipe leaves out, so the gap shows up in the plan rather than in a failed job.
 
 The third run got further, into `rgpot`, which builds a small Rust library with Cargo during configure:
 
@@ -585,14 +1979,21 @@ rgpot| [77] Problem with the SSL CA cert (path? access rights?)
        (error adding trust anchors from file: /etc/ssl/certs/ca-certificates.crt)
 ```
 
-The node can reach the network, so the failure is the certificate path. EESSI's own `cargo` and `curl` look for the certificate bundle where the EESSI compatibility layer keeps it, `/etc/ssl/certs/ca-certificates.crt`. Red Hat-family systems keep it at `/etc/pki/tls/certs/ca-bundle.crt`, so any build that downloads crates fails on them. `eb-local dev` already pointed `SSL_CERT_FILE` and `CARGO_HTTP_CAINFO` at the host's bundle; from release 3.8.1, builds do the same. With an older `eb-local`, export them in the job script:
+The node can reach the network, so the failure is the certificate path.
+EESSI's own `cargo` and `curl` look for the certificate bundle where the EESSI compatibility layer keeps it, `/etc/ssl/certs/ca-certificates.crt`.
+Red Hat-family systems keep it at `/etc/pki/tls/certs/ca-bundle.crt`, so any build that downloads crates fails on them.
+`eb-local dev` already pointed `SSL_CERT_FILE` and `CARGO_HTTP_CAINFO` at the host's bundle; from release 3.8.1, builds do the same.
+With an older `eb-local`, export them in the job script:
 
 ```bash
 export SSL_CERT_FILE=/etc/pki/tls/certs/ca-bundle.crt
 export CARGO_HTTP_CAINFO=$SSL_CERT_FILE
 ```
 
-The prefix did not change, so this run rebuilt only eOn: the four dependencies were already installed in it.
+The two `export` lines print nothing.
+They take effect in the next build the script starts.
+
+The prefix did not change, so this run rebuilt eOn alone: the four dependencies were already installed in it.
 
 The fourth run compiled eOn and stopped in its test step, which the recipe sets to `meson test --suite eon`, the suite eOn's own CI runs:
 
@@ -608,7 +2009,9 @@ Fail:              4
 Timeout:           8
 ```
 
-A test summary says which tests failed, not why. The why is in Meson's test log, `meson-logs/testlog.txt` in the build directory, and that directory is on the node-local disk. To read it, build eOn once more by itself with the test output printed, and copy the log out from inside the test command, before `eb-local` removes a finished build's workspace:
+A test summary says which tests failed, not why.
+The why is in Meson's test log, `meson-logs/testlog.txt` in the build directory, and that directory is on the node-local disk.
+To read it, build eOn once more by itself with the test output printed, and copy the log out from inside the test command, before `eb-local` removes a finished build's workspace:
 
 ```bash
 eb-local examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb \
@@ -617,7 +2020,8 @@ eb-local examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb \
     --ignore-test-failure --stop=test
 ```
 
-`--stop=test` ends the build after the test step, so nothing is installed, and `--ignore-test-failure` lets it get there. The log held three separate causes:
+`--stop=test` ends the build after the test step, so nothing is installed, and `--ignore-test-failure` lets it get there.
+The log held three separate causes:
 
 ```output
 RelaxEngineAbiTest.cpp:320: FAILED:
@@ -636,8 +2040,13 @@ with expansion:
   1662 (0x67e) == 1640 (0x668)
 ```
 
-- Two tests assume a Git checkout. `test_build_version` runs `git rev-parse HEAD`, and `test_relax_engine` wants a 40-digit revision in the version string. A release tarball has no Git metadata, so eOn writes `unknown` (seven characters) there. These are tests of how eOn is developed, not of what it computes.
-- The rest is threads. Meson runs as many tests at once as there are cores, and each eOn process starts one OpenMP thread per core on top. A client asked to run on one thread showed 16; an optimisation summed in another order and took 22 more force calls; the slow tests ran out of time.
+- Two tests need a Git checkout.
+  `test_build_version` runs `git rev-parse HEAD`, and `test_relax_engine` wants a 40-digit revision in the version string.
+  A release tarball has no Git metadata, so eOn writes `unknown` (seven characters) there.
+  These are tests of how eOn is developed, not of what it computes.
+- The rest is threads.
+  Meson runs as many tests at once as there are cores, and each eOn process starts one OpenMP thread per core on top.
+  A client asked to run on one thread showed 16; an optimisation summed in another order and took 22 more force calls; the slow tests ran out of time.
 
 The recipe now says all three things, each with its reason in the package config:
 
@@ -649,7 +2058,36 @@ testopts = "test -C %(builddir)s/easybuild_obj --suite eon --no-suite build --nu
 filename = "eOn-3.7.1_tarball-version-test.patch"
 ```
 
-The patch lets `test_relax_engine` accept `unknown` as the revision and changes nothing else. With one thread per test the same build passes 79 of 80 tests, and the one left is the test the patch fixes. Leaving a test out or patching it is a decision for the recipe, written where the next maintainer reads it, never a `--ignore-test-failure` left in a build that installs.
+The patch lets `test_relax_engine` accept `unknown` as the revision and changes nothing else.
+With one thread per test the same build passes 79 of 80 tests, and the one left is the test the patch fixes.
+Leaving a test out or patching it is a decision for the recipe, written where the next maintainer reads it, never a `--ignore-test-failure` left in a build that installs.
+
+The three lines above are lines 30, 33 and 113 to 114 of `eon-core.toml`, shown in full in Step 1.
+The patch is nineteen lines:
+
+```diff
+Let the relax engine ABI test pass on a release tarball.
+Without Git metadata client/get_version.py writes "unknown" for the
+revision, so the version id holds "+git.unknown+feat." and not a
+40-digit hash.
+
+--- a/client/unit_tests/RelaxEngineAbiTest.cpp
++++ b/client/unit_tests/RelaxEngineAbiTest.cpp
+@@ -317,7 +317,10 @@
+   REQUIRE(git_pos != std::string::npos);
+   const auto feat_pos = std::string(id).find("+feat.", git_pos);
+   REQUIRE(feat_pos != std::string::npos);
+-  REQUIRE(feat_pos - (git_pos + 5) == 40);
++  // A release tarball has no Git metadata; get_version.py then writes
++  // "unknown" in place of the 40-digit revision.
++  const auto revision = std::string(id).substr(git_pos + 5, feat_pos - (git_pos + 5));
++  REQUIRE((revision.size() == 40 || revision == "unknown"));
+ }
+ 
+ TEST_CASE("relax engine destroy NULL is a no-op", "[relax][abi]") {
+```
+
+Source: [`examples/eon/packages/patches/eOn-3.7.1_tarball-version-test.patch`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/patches/eOn-3.7.1_tarball-version-test.patch) in `easybuild-workflow-template`.
 
 The fifth run passed the tests and failed the sanity check:
 
@@ -659,11 +2097,18 @@ found in 'readelf -d' output for
 .../software/eOn/3.7.1-foss-2026.1/lib/libreadcon_db.so
 ```
 
-EESSI builds with RPATH: every library records where its dependencies live, so it loads the same ones whatever `LD_LIBRARY_PATH` says. EasyBuild arranges that by putting wrappers for `gcc`, `g++` and `gfortran` first on `PATH`, and checks the result after installing. `libreadcon_db.so` is a Rust library that eOn's Meson build hands to Cargo, and Cargo links with `rustc`'s default linker, `cc`, which has no wrapper. EasyBuild's own Cargo easyblock meets the same problem and passes `-C linker=gcc` to `rustc`. The Meson easyblock does not know a Cargo build is inside, so the recipe says it. From release 0.11.1, `eb-stack` adds this line when it ports a recipe that builds Rust under another easyblock, and `eb-stack recipe lint` warns with `EB_RUST_LINKER_RPATH` when a recipe lacks it:
+EESSI builds with [RPATH](../learners/reference.md#glossary): every library records where its dependencies live, so it loads the same ones whatever `LD_LIBRARY_PATH` says.
+EasyBuild arranges that by putting wrappers for `gcc`, `g++` and `gfortran` first on `PATH`, and checks the result after installing.
+`libreadcon_db.so` is a Rust library that eOn's Meson build hands to Cargo, and Cargo links with `rustc`'s default linker, `cc`, which has no wrapper.
+EasyBuild's own Cargo easyblock has to deal with this as well and passes `-C linker=gcc` to `rustc`.
+The Meson easyblock does not know a Cargo build is inside, so the recipe says it.
+From release 0.11.1, `eb-stack` adds this line when it ports a recipe that builds Rust under another easyblock, and `eb-stack recipe lint` warns with `EB_RUST_LINKER_RPATH` when a recipe lacks it:
 
 ```toml
 prebuildopts = 'RUSTFLAGS="-C linker=gcc" '
 ```
+
+That is line 29 of `eon-core.toml`, and line 76 of the committed eOn easyconfig carries it.
 
 This is the general shape of a mixed-language build in EasyBuild: each language's own build tool has to be pointed at the wrapped compilers, and the sanity check is what tells you one was missed.
 
@@ -711,7 +2156,8 @@ The workflow passes it to `eb-local --audit-allow` (release 3.14.0 and later), w
 
 ### Downloads during a build
 
-conda-forge's eOn build fetches Rust crates while it builds, and so does this recipe. A site that builds without network access lists the crates as sources instead, which is how EasyBuild's Cargo easyblocks work, at the cost of a recipe several hundred lines longer.
+conda-forge's eOn build fetches Rust crates during the build, and so does this recipe.
+An offline build site lists the crates as sources instead, which is how EasyBuild's Cargo easyblocks work, at the cost of a recipe several hundred lines longer.
 
 :::
 
@@ -719,13 +2165,17 @@ conda-forge's eOn build fetches Rust crates while it builds, and so does this re
 
 ### By hand
 
-Add `--tmp-logdir` to the `eb` command so the session log lands on shared storage, and copy the build directory out in the job script's error path before Slurm removes the node-local disk. EasyBuild keeps the session log but not the output of the command that failed; that is in the build directory, which is the part that disappears.
+Add `--tmp-logdir` to the `eb` command so the session log goes to shared storage, and copy the build directory out in the job script's error path before Slurm removes the node-local disk.
+EasyBuild keeps the session log but not the output of the command that failed; that is in the build directory, and the build directory disappears.
 
 :::
 
 ## Step 6: check the build as a user would
 
-The check rule asks `eb-local dev --json` for the environment the module sets when a user loads it, applies it, and runs `eonclient --features` in it. Two things must hold: the executable on `PATH` resolves inside the new prefix, not to some other `eonclient` already installed, and its output matches `expected_output` exactly. `eonclient --version` would be the obvious choice, but it prints the date eOn was compiled, so no fixed `expected_output` matches the next build. The feature list is fixed by the recipe, and it is what tells the core build from the metatomic one.
+The check rule starts a fresh shell, loads the module the way a user would, and runs `eonclient --features`.
+Two things must hold: the executable on `PATH` resolves inside the new prefix, not to some other `eonclient` already installed, and its output matches `expected_output` exactly.
+`eonclient --version` prints the date eOn was compiled, so no fixed `expected_output` matches the next build.
+The feature list is fixed by the recipe, and it is what tells the core build from the metatomic one.
 
 When the check passes, the rule writes what the command printed to `.work/<identity>/verified.txt`:
 
@@ -764,9 +2214,14 @@ Compile-time features:
   LI-NEB GP-assisted search: disabled
 ```
 
-Metatomic is disabled and the LI-NEB solver is enabled, as the core variant's recipe asks. `eonclient` colours this list even when it is not writing to a terminal, so the `expected_output` in `examples/eon/core.yaml` carries the colour escapes too.
+Metatomic is disabled and the LI-NEB solver is enabled, as the core variant's recipe asks.
+`eonclient` 3.7.1 colours this list even when it is not writing to a terminal.
+The fourth patch of the package config, `eOn-3.7.1_color-on-tty.patch`, stops that, so the `expected_output` in `examples/eon/core.yaml` is the plain list above, without colour escapes.
 
-A job that runs eOn on a node of another CPU type needs the stack for that CPU. `eessi-arch-guard` reloads EESSI for the node the job landed on when the inherited environment was loaded for a different one. `eb-local` consults it before every build, so a build job never compiles against the wrong stack. In your own job scripts, keep the exit status:
+A job that runs eOn on a node of another CPU type needs the stack for that CPU.
+`eessi-arch-guard` reloads EESSI for the node the job runs on when the inherited environment was loaded for a different one.
+The workflow's jobs call it before they check the target.
+In your own job scripts, keep the exit status:
 
 ```bash
 if guard=$(eessi-arch-guard --shell --strict); then
@@ -777,6 +2232,7 @@ else
 fi
 ```
 
+[The guard episode](03-guarding-heterogeneous-jobs.md) shows what the guard prints in a job step.
 Never write `eval "$(eessi-arch-guard --shell --strict)"`: the command substitution discards the exit status, and the job runs on with the wrong stack.
 
 ::: spoiler
@@ -792,13 +2248,17 @@ command -v eonclient     # check it is under $PREFIX
 eonclient --features
 ```
 
-The step that is easy to forget is the `command -v` check. Without it, a broken install still passes when an older `eonclient` is on `PATH`.
+Not run for this lesson; the feature list above is what the last line prints for this build.
+The step most often left out is the `command -v` check.
+Without it, a broken install still passes when an older `eonclient` is on `PATH`.
 
 :::
 
 ## Step 7: share it, with a record
 
-A colleague on another cluster with the same EESSI version and CPU target can use this build without rebuilding it. `eb-local closure export` packs the new modules and their software trees into one archive and leaves out everything EESSI already provides. The workflow's `ledger` rule does the export, then appends a record of the archive to an append-only signed log, and writes an inclusion proof beside the archive:
+A colleague on another cluster with the same EESSI version and [CPU target](../learners/reference.md#glossary) can use this build without rebuilding it.
+`eb-local closure export` packs the new modules and their software trees into one archive and leaves out everything EESSI already provides.
+The workflow's `ledger` rule does the export, then appends a record of the archive to a signed log whose entries are never changed, and writes an [inclusion proof](../learners/reference.md#glossary) beside the archive:
 
 ```yaml
 # config.local.yaml
@@ -814,6 +2274,29 @@ sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=01:00:00 \
     --wrap "pixi run submit ledger --configfile config.local.yaml examples/eon/core.yaml site-threads.yaml"
 ```
 
+`sbatch` prints the one `Submitted batch job` line and returns.
+The four keys of the `ledger` block are the ones `config.yaml` lists in a comment:
+
+```yaml
+# Optional settings for `snakemake ledger`: record the exported closure in an
+# append-only signed log (RFC 9162) and write an inclusion proof beside it.
+# ledger:
+#   log: ""         # JSON Lines log, e.g. /project/stack/ledger/2026.06.jsonl
+#   key: ""         # Ed25519 PKCS#8 PEM signing key, kept outside the log's directory
+#   public_key: ""  # the matching public key, given to receivers
+#   actor: ""       # who publishes, e.g. a team or site name
+#   stack: "2026.06" # the stack the record names; the EESSI version by default
+```
+
+Source: [`config.yaml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/config.yaml) in `easybuild-workflow-template`, lines 40-47.
+
+Change all four values.
+`log` is created by the first record.
+`key` and `public_key` are the key pair from "What you need", and the key has to be outside the directory of the log.
+
+`sbatch` again prints its one `Submitted batch job` line.
+The step appends one entry for the archive to the log at `ledger.log` and writes the proof beside the archive; its own output goes to `ledger.log` in the run directory:
+
 ```output
 appended record 0 id 7d34ae07829d6a50a626ce2149956fd3614fb9a95a8ae57ee59bc3964a9dda47; head size 1 root 5c7bb7484b7c26cd1bab356320a4af70d87cec0400a2f502ef9ec00b01dd7d71
 tile log size 1 root 5c7bb7484b7c26cd1bab356320a4af70d87cec0400a2f502ef9ec00b01dd7d71 at /project/stack/ledger/2026.06.jsonl.tiles; 1 appended
@@ -822,7 +2305,10 @@ wrote inclusion proof for record 0 id 7d34ae07829d6a50a626ce2149956fd3614fb9a95a
 OK: .work/6347e37803ad279b4c82/closure.tar.zst closure_id=91f135b27d95a5b5 modules=5 entries=848 expect=none sig=unsigned ledger=verified
 ```
 
-The record is the ledger's first, so the tree has one leaf and its root is that record's hash. The last line is the rule checking its own work: it verifies the archive against the proof it just wrote before it reports success. `sig=unsigned` means the archive itself carries no signature; the ledger record and its proof are what a receiver checks.
+The record is the ledger's first, so the tree has one leaf and its root is that record's hash.
+The last line is the rule checking its own work: it verifies the archive against the proof it just wrote before it reports success.
+`sig=unsigned` means the archive itself carries no signature; the ledger record and its proof are what a receiver checks.
+Send the proof and `ledger.pub` with the archive.
 
 The receiver checks the archive against the proof and the public key before importing it:
 
@@ -833,6 +2319,8 @@ eb-local closure import eon.tar.zst \
     --ledger-proof eon.tar.zst.ledger-proof.json --ledger-pubkey ledger.pub
 ```
 
+This lesson has no recorded output of these two commands; Step 8 of [episode 12](12-user-request-lammps.md) shows `closure verify` and `closure import` with a signature in place of the proof.
+
 ::: spoiler
 
 ### By hand
@@ -842,13 +2330,20 @@ tar -C "$PREFIX" -czf eon.tar.gz software/eOn software/quill software/CapnProto 
 sha256sum eon.tar.gz > eon.tar.gz.sha256
 ```
 
-This copies the files and lists nothing that relates them. The receiver has to unpack into exactly the same path, because binaries, module files and Python bytecode embed it, and the checksum file says only that the archive arrived intact, not who made it or when. Episode 6 covers the relocation problem in detail.
+Not run for this lesson; Step 8 of [episode 12](12-user-request-lammps.md) packs a module by hand and shows the output.
+This copies the files and lists nothing that relates them.
+Binaries, module files and Python bytecode embed the path, so the receiver has to extract into exactly the same one.
+The checksum file says the archive arrived intact.
+It says nothing about who made it or when.
+Episode 6 covers the relocation problem in detail.
 
 :::
 
 ## Step 8: publish into a shared tree and replace it safely
 
-So far the build lives in a prefix named by its inputs, which only the workflow knows about. Users load software from a project tree. The `publish` rule puts the verified build there:
+So far the build lives in a prefix named by its inputs, which nothing but the workflow knows about.
+Users load software from a project tree.
+The `publish` rule puts the verified build there:
 
 ```yaml
 # config.local.yaml
@@ -861,7 +2356,28 @@ sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=04:00:00 \
     --wrap "pixi run submit publish --configfile config.local.yaml examples/eon/core.yaml site-threads.yaml"
 ```
 
-The first time, the module is not in the project tree yet, and the rule copies the verified build there with `eb-local closure promote`. Nothing is rebuilt.
+Here too the terminal shows the one `Submitted batch job` line and nothing more.
+
+`publish` is the last block of `config.yaml`:
+
+```yaml
+# Optional settings for `snakemake publish`: put the verified build into a
+# shared project tree with `eb-local closure publish`. The first publication
+# copies it there; a later one rebuilds beside the live tree with
+# eb-staged-rebuild and exchanges the directories atomically.
+# publish:
+#   project: ""        # EESSI_PROJECT_INSTALL of the shared tree
+#   ledger_config: ""  # optional eb-staged-rebuild --ledger-config JSON
+```
+
+Source: [`config.yaml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/config.yaml) in `easybuild-workflow-template`, lines 49-55.
+
+Change `project` to your project directory.
+`ledger_config` is optional; it names the JSON file that [the rebuild episode](05-safe-rebuilds-logs-and-provenance.md) shows.
+
+The rule runs `eb-local closure publish`.
+The first time, the module is not in the project tree yet, and `publish` copies the verified build there as `eb-local closure promote` does.
+Nothing is rebuilt.
 
 On a GPFS file system, use `eb-local` 3.9.0 or later. EasyBuild leaves each install directory read-only, and older releases stopped `promote` with `AccessDenied` while moving one into the project tree. They also forced every rewritten file to disk one at a time, which GPFS answers in about a second each.
 
@@ -871,15 +2387,177 @@ The first attempt at this step stopped before copying anything:
 eb-local: closure: import: required external path .../build/eOn/3.7.1/foss-2026.1/easybuild_obj/subprojects/readcon-db (from eOn/3.7.1-foss-2026.1:lib/libeonclib.so) does not exist
 ```
 
-Before it copies a build, `promote` reads the run path of every library and refuses one that names a directory outside the closure and outside EESSI. eOn's Meson build adds the build directory of its bundled `readcon-db` library to the installed run path as well as the build-time one. The installed library still loads, because `libreadcon_db.so` sits beside it and `$ORIGIN` finds it first, so neither the sanity check nor the smoke check noticed. But every installed library names a directory that was deleted with the build, and a copy on another system would search a path there that someone else may own. The fix is a third patch, `eOn-3.7.1_install-rpath.patch`, which keeps that directory in the build-time run path, where eOn's tests need it, and out of the installed one.
+Before it copies a build, `promote` reads the run path of every library and refuses one that names a directory outside the [closure](../learners/reference.md#glossary) and outside EESSI. eOn's Meson build adds the build directory of its bundled `readcon-db` library to the installed run path as well as the build-time one.
+The installed library still loads: `libreadcon_db.so` sits beside it and `$ORIGIN` finds it first.
+Neither the sanity check nor the smoke check noticed.
+But every installed library names a directory that was deleted with the build, and a copy on another system would search a path there that someone else may own.
+The fix is a third patch, `eOn-3.7.1_install-rpath.patch`, which keeps that directory in the build-time run path, where eOn's tests need it, and out of the installed one.
 
-This is what a relocatable closure buys: a mistake that only shows when the build is moved is caught on the first move, before anyone else depends on it.
+::: spoiler
+
+### examples/eon/packages/patches/eOn-3.7.1_install-rpath.patch
+
+```diff
+Keep the build tree of the bundled readcon-db out of the installed run path.
+libreadcon_db is installed into libdir, which $ORIGIN covers; its build
+directory was added to install_rpath as well, so every installed library
+named a directory that is gone after the build.
+
+--- a/client/meson.build
++++ b/client/meson.build
+@@ -4,6 +4,9 @@
+ # thirdparty/ stays beside sources for catch2 etc.
+ _incdirs += [include_directories('thirdparty')]
+ _runtime_rpath = []
++# Build-tree directories the tests need; installed binaries find the same
++# libraries in libdir through $ORIGIN.
++_build_only_rpath = []
+ 
+ cmake = import('cmake')
+ fs = import('fs')
+@@ -1186,7 +1189,7 @@
+     _readcon_db_inner = readcon_db_proj.get_variable('readcon_dep')
+     _readcon_db_so = readcon_db_proj.get_variable('readcon_cargo')[0]
+     _readcon_db_version = _readcon_db_inner.version()
+-    _runtime_rpath += [fs.parent(_readcon_db_so.full_path())]
++    _build_only_rpath += [fs.parent(_readcon_db_so.full_path())]
+     # full_path() in link_args is a string, so ninja has no edge to the
+     # cargo target and a parallel link runs while that library is absent.
+     # link_with is that edge on Unix. link.exe rejects a DLL (LNK1181 /
+@@ -2376,7 +2379,7 @@
+         link_depends: _ring_modules,
+         cpp_args: _args,
+         link_args: _linkargs,
+-        build_rpath: ':'.join(_runtime_rpath),
++        build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+         install_rpath: _lib_install_rpath,
+         install: true,
+     )
+@@ -2428,7 +2431,7 @@
+     cpp_args: _args + ['-DEON_RELAX_ENGINE_BUILD'],
+     link_with: _linkto,
+     include_directories: _incdirs + [include_directories('.')],
+-    build_rpath: ':'.join(_runtime_rpath),
++    build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+     install_rpath: _lib_install_rpath,
+     install: true,
+     gnu_symbol_visibility: 'inlineshidden',
+@@ -2447,7 +2450,7 @@
+         cpp_args: _args + ['-DRGPOT_MTA_ENGINE_BUILD', '-DEON_MTA_POT_BUILD'],
+         link_with: [eclib, eoncbase],
+         include_directories: _incdirs,
+-        build_rpath: ':'.join(_runtime_rpath),
++        build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+         install_rpath: _lib_install_rpath,
+         install: true,
+         gnu_symbol_visibility: 'default',
+@@ -2517,7 +2520,7 @@
+     link_with: _linkto,
+     cpp_args: [_args, '-w'],
+     link_args: _linkargs,
+-    build_rpath: ':'.join(_runtime_rpath),
++    build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+     install_rpath: _exe_install_rpath,
+     pie: false,
+     # Standalone pyeonclient wheels only need the extension + shared libs.
+@@ -2854,7 +2857,7 @@
+             'unit_tests/fixtures/cpmdc/cpmdc_fake_engine.cc',
+             dependencies: [rgpot_dep, _coverage_schema_dep, capnp_dep],
+             include_directories: _incdirs,
+-            build_rpath: ':'.join(_runtime_rpath),
++            build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+             install: false,
+         )
+     endif
+@@ -2914,7 +2917,7 @@
+             link_with: test.get(0) == 'test_relax_engine'
+             ? test_link + [eon_relax_engine]
+             : test_link,
+-            build_rpath: ':'.join(_runtime_rpath),
++            build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+         )
+         _test_prog = _test_exe
+         _test_args = []
+@@ -2970,7 +2973,7 @@
+                 link_args: _linkargs,
+                 dependencies: test_deps,
+                 link_with: test_link,
+-                build_rpath: ':'.join(_runtime_rpath),
++                build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+             ),
+             timeout: 60,
+             env: _test_env,
+@@ -2985,7 +2988,7 @@
+             include_directories: _incdirs,
+             cpp_args: test_args,
+             link_with: test_link,
+-            build_rpath: ':'.join(_runtime_rpath),
++            build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+             install: false,
+         )
+     endif
+@@ -3038,7 +3041,7 @@
+             include_directories: _incdirs,
+             cpp_args: test_args,
+             link_with: test_link,
+-            build_rpath: ':'.join(_runtime_rpath),
++            build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+         )
+         _rgpot_test_env = environment()
+         _rgpot_test_env.set(
+@@ -3107,7 +3110,7 @@
+                 cpp_args: test_args,
+                 link_args: _linkargs,
+                 link_with: test_link,
+-                build_rpath: ':'.join(_runtime_rpath),
++                build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+             )
+             _rgpot_mpi_script = (
+                 meson.project_source_root()
+--- a/client/python/meson.build
++++ b/client/python/meson.build
+@@ -128,7 +128,7 @@
+         link_args: _linkargs,
+         install: true,
+         subdir: 'pyeonclient',
+-        build_rpath: ':'.join(_runtime_rpath),
++        build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+         install_rpath: ':'.join(_runtime_rpath),
+         gnu_symbol_visibility: 'hidden',
+     )
+@@ -148,7 +148,7 @@
+             link_args: _linkargs,
+             install: true,
+             subdir: 'pyeonclient',
+-            build_rpath: ':'.join(_runtime_rpath),
++            build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+             install_rpath: ':'.join(_runtime_rpath),
+             gnu_symbol_visibility: 'hidden',
+             limited_api: '3.12',
+@@ -168,7 +168,7 @@
+             link_args: _linkargs,
+             install: true,
+             subdir: 'pyeonclient',
+-            build_rpath: ':'.join(_runtime_rpath),
++            build_rpath: ':'.join(_runtime_rpath + _build_only_rpath),
+             install_rpath: ':'.join(_runtime_rpath),
+             gnu_symbol_visibility: 'hidden',
+         )
+```
+
+Source: [`examples/eon/packages/patches/eOn-3.7.1_install-rpath.patch`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/patches/eOn-3.7.1_install-rpath.patch) in `easybuild-workflow-template`.
+
+:::
+
+A relocatable closure catches this class of mistake: one that stays hidden until the build is moved is caught on the first move, before anyone else depends on it.
 
 To see a library's run path yourself:
 
 ```bash
 readelf -d $PREFIX/software/eOn/3.7.1-foss-2026.1/lib/libeonclib.so | grep -E 'RPATH|RUNPATH'
 ```
+
+This lesson has no recorded output of this command.
 
 The rule keeps what `promote` reported in `.work/<identity>/published.json`:
 
@@ -899,9 +2577,14 @@ The rule keeps what `promote` reported in `.work/<identity>/published.json`:
 }
 ```
 
-`"mode_used": "rewrite"` means the paths inside the build that named its prefix were rewritten to name the project tree. The closure id is the one the ledger step printed, there cut to its first 16 characters: what landed in the tree is what the ledger describes.
+`"mode_used": "rewrite"` means the paths inside the build that named its prefix were rewritten to name the project tree.
+The closure id is the one the ledger step printed, there cut to its first 16 characters: what landed in the tree is what the ledger describes.
 
-Later, the recipe changes: a patch, a newer dependency. The workflow builds and checks the new version in a new prefix as before. When it publishes, the module already exists in the project tree, and jobs may be running from it. Overwriting the directory in place would change files under those jobs. The rule instead runs `eb-staged-rebuild`, which builds into a stage beside the live directory, checks the stage, and exchanges the two directories in one `renameat2` call where the file system offers `RENAME_EXCHANGE`:
+Later, the recipe changes: a patch, a newer dependency.
+The workflow builds and checks the new version in a new prefix as before.
+When it publishes, the module already exists in the project tree, and jobs may be running from it.
+Overwriting the directory in place would change files under those jobs.
+`eb-local closure publish` instead runs `eb-staged-rebuild`, which builds into a staging directory under its state root, on the same file system as the live directory, checks the stage, and exchanges the two directories in one `renameat2` call:
 
 ```output
 eb-staged-rebuild: run 20261212-161823-866675 backend installpath generation /project/team/eessi/versions/2026.06/software/linux/x86_64/amd/zen2/.eb-staged-rebuild/generations/20261212-161823-866675
@@ -912,7 +2595,10 @@ eb-staged-rebuild: published module all/eOn/3.7.1-foss-2026.1.lua
 eb-staged-rebuild: run 20261212-161823-866675 published 1 module(s)
 ```
 
-The build ran in a hidden generation directory beside the live one. `verify` then checked the stage before anything users see changed: that every library in it finds what it needs, that nothing in it names the build directory, that the module file loads, and that publishing would not change who may use the installation. Only then were the directories swapped. `rename-fallback` says how: this run was on GPFS, which has no atomic exchange, as described below.
+The build ran in a hidden generation directory beside the live one.
+`verify` then checked the stage before anything users see changed: that every library in it finds what it needs, that nothing in it names the build directory, that the module file loads, and that publishing would not change who may use the installation.
+Only then were the directories swapped.
+`rename-fallback` says how: this run was on GPFS, which has no atomic exchange, as described below.
 
 The first attempt at this replacement failed that last check, and nothing was swapped:
 
@@ -921,7 +2607,11 @@ eb-staged-rebuild: verify: access: eOn/3.7.1-foss-2026.1: the staged tree has mo
 eb-staged-rebuild: verify failed; the live directory was not swapped. Fix the stage and resume 20261212-154208-666772, or resume it with --force to publish it anyway
 ```
 
-The first publication had copied a build whose files only the owner and the group could read. The rebuild ran under the project install's default umask, 002, and produced a tree anyone on the system could read. Whether that matters depends on the site and the licence of what is installed; the point is that a replacement should not decide it by accident. From release 3.14.1, `eb-local closure publish` reads the mode of the published installation and gives the rebuild the `--umask` that reproduces it, 027 here, and says so. Where a site wants different access for a new build, an `--umask` among `eb_options`, or an `eb-staged-rebuild --prepare` program, states it on purpose.
+The first publication had copied a build whose files only the owner and the group could read.
+The rebuild ran under the project install's default umask, 002, and produced a tree anyone on the system could read.
+Whether that matters depends on the site and the licence of what is installed; the point is that a replacement should not decide it by accident.
+From release 3.14.1, `eb-local closure publish` reads the mode of the published installation and gives the rebuild the `--umask` that reproduces it, 027 here, and says so.
+Where a site wants different access for a new build, an `--umask` among `eb_options`, or an `eb-staged-rebuild --prepare` program, states it on purpose.
 
 The ledger gains a second record, and its tree a second leaf:
 
@@ -930,19 +2620,15 @@ appended record 1 id 84f9ca3822551d092132dc0cb99b4d72677a8b9ca89f81cbedc2704492e
 OK: .work/0723bb5dc6448c633104/closure.tar.zst closure_id=230d51550d09b2f9 modules=5 entries=848 expect=none sig=unsigned ledger=verified
 ```
 
-A job that started before the exchange keeps the files it has open, under the old directory's new hidden name. A job that starts after it loads the new build.
-
-GPFS and NFS do not offer that exchange. There, `eb-staged-rebuild` renames the live directory aside, renames the stage into its place, and records each step in a journal. For the moment between the two renames, the path does not exist, and a job that starts in that moment fails to load the module. Check what the project tree's file system offers before you rely on it:
-
-```bash
-eb-staged-rebuild probe --path "$TREE/software"
-```
-
-Where nothing may ever see the path missing, `eb-staged-rebuild run --require-exchange` refuses to publish without the exchange. If the new build turns out to be wrong:
+A job that started before the exchange keeps the files it has open, under the old directory's new hidden name.
+A job that starts after it loads the new build.
+If the new build turns out to be wrong:
 
 ```bash
 eb-staged-rebuild rollback --state-root "$TREE/.eb-staged-rebuild" --latest
 ```
+
+[Episode 11](11-fix-a-base-module-and-give-it-back.md) shows a `rollback` with its output.
 
 ::: spoiler
 
@@ -954,27 +2640,450 @@ module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
 eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --rebuild
 ```
 
-`--rebuild` removes the installed directory and builds into the same path. For the length of the build, which for eOn is tens of minutes, the module points at a directory that is empty or half written, and every job that loads it in that window fails. If the build fails, the old one is already gone.
+Not run for this lesson.
+`--rebuild` removes the installed directory and builds into the same path.
+For the length of the build, which for eOn is tens of minutes, the module points at a directory that is empty or half written, and every job that loads it in that window fails.
+If the build fails, the old one is already gone.
 
 :::
 
 ## Step 9: the same chain at site scale
 
-Everything above is one package and its dependencies. A site keeps hundreds. `eb-pipeline` runs the same steps for a whole stack from one site file: it reads the build order `eb-stack` writes, builds each line through `eb-local` or `eb-staged-rebuild`, keeps failed logs with `eb-keep-logs`, and publishes closures with ledger proofs. Episodes 4 and 5 cover it. The package config, catalog and stack policy from this episode are its inputs unchanged: `eb-pipeline run --package-plan` takes the directory `eb-stack package plan` wrote.
+So far the episode has built one package and its dependencies.
+A site keeps hundreds.
+`eb-pipeline` runs the same steps for a full stack from one site file: it reads the build order `eb-stack` writes, builds each line through `eb-local` or `eb-staged-rebuild`, keeps failed logs with `eb-keep-logs`, and publishes closures with ledger proofs.
+Episodes 4 and 5 cover it.
+The package config, catalog and stack policy from this episode are its inputs unchanged: `eb-pipeline run --package-plan` takes the directory `eb-stack package plan` wrote.
 
 ## What you have now
 
 | Step | Tool | Kept in the repository |
-| --- | --- | --- |
+|---|---|---|
 | Port | `eb-stack package plan` | package config, stack policy, catalog, generated easyconfigs, lock |
 | Order | `eb-stack stack order` | build order and input hashes |
 | Build and check | workflow template, `eb-local` | site settings, variant files, prefix identity |
 | Failure | `eb-keep-logs` | logs under `.work/` |
 | Run | `eessi-arch-guard` | nothing: it runs in each job |
 | Share | `eb-local closure`, `eb-stack ledger` | archive, signed log, proof |
-| Publish | `eb-local closure promote`, `eb-staged-rebuild` | journal under the tree's state root |
+| Publish | `eb-local closure publish`, `eb-staged-rebuild` | journal under the tree's state root |
 
-Every line in the right-hand column is a file someone can read in a review. That is the difference from the manual route, which in each step produces the same software and leaves the reasons in somebody's shell history.
+Every line in the right-hand column is a file someone can read in a review.
+That is the difference from the manual route, which in each step produces the same software and leaves the reasons in somebody's shell history.
+
+:::: challenge
+## Which digests change?
+
+After the first failed build you add `sanity_check_paths` to the quill recipe through its package config and run `eb-stack stack order` again with `--hashes-out eon.hashes`.
+Which of the five lines in `eon.hashes` have a new digest?
+How many packages does the workflow then build, and why are the two numbers different?
+
+::: solution
+## Solution
+
+Two digests change: quill's and eOn's.
+A digest covers the recipe and the digests of everything it depends on.
+The quill recipe changed, and eOn lists `('quill', '11.1.0')` among its dependencies. inih, Highway and CapnProto are `GCCcore` builds, which cannot depend on a `foss` build such as quill, so their lines stay as they were.
+
+The workflow builds all five again.
+It names the install prefix by a hash over the recipe, every dependency recipe under `robot_paths`, the target and the tool version.
+One edited dependency recipe gives a new prefix, and a new prefix is empty.
+The failed prefix stays where it was, with its logs.
+
+The digests say what has to be rebuilt in a tree that is kept.
+The prefix identity says which tree a build belongs to.
+
+:::
+
+::::
+
+:::: challenge
+## Which file gets the fix?
+
+The first build stops with `Sanity check failed: no (non-empty) directory found at 'bin'` for quill.
+A colleague opens the generated `quill-11.1.0-foss-2026.1.eb` under `bundles/eon-core/easyconfigs/` and starts to type `sanity_check_paths` into it.
+Which file do you edit instead, where does the content of the fix come from, and what do you run next?
+
+::: solution
+## Solution
+
+Edit `examples/eon/packages/quill.toml`, and make sure the catalog has an entry that applies it:
+
+```toml
+[build.easyconfig_parameters.sanity_check_paths]
+files = ["include/quill/Frontend.h", "include/quill/Backend.h"]
+dirs = ["include/quill"]
+```
+
+The easyconfig under `bundles/` is generated output, and the next plan writes it again.
+A fix there is lost at the next run and leaves no record of why the check has that value.
+The package config is the file a person writes and keeps.
+
+The content comes from the conda-forge recipe, whose test already runs `test -f ${PREFIX}/include/quill/Frontend.h`: quill consists of headers alone, so there is no `bin/` to find.
+
+Then run the `eon_plan` rule again (`pixi run maintain eon_plan --config variant=core`).
+The regenerated recipe carries the check, and the next coordinator job builds into a new prefix.
+
+:::
+
+::::
+
+## More commands for this problem
+
+Two questions about a recipe that somebody else wrote and sent with a ticket.
+Both commands were run with `eb-stack` 0.14.0, and every output block is what the command printed.
+
+### Is this recipe well formed?
+
+Save this recipe as `~/recipe-demo/greet-1.0-GCCcore-15.2.0.eb`.
+The software does not exist; the file has four faults of the kind a reviewer of `easybuild-easyconfigs` sends back.
+
+```python
+easyblock = 'ConfigureMake'
+
+name = 'greet'
+version = '1.0'
+
+homepage = 'https://example.org/greet'
+description = "A program and a library that print a greeting."
+
+toolchain = {'name': 'GCCcore', 'version': '15.2.0'}
+
+source_urls = ['https://example.org/download']
+sources = [SOURCE_TAR_GZ]
+checksums = ['0000000000000000000000000000000000000000000000000000000000000000']
+
+builddependencies = [('binutils', '2.45')]
+
+dependencies = [
+    ('zlib', '1.3.1'),
+    ('zlib', '1.3.1'),
+]
+
+greeting = 'hello'
+configopts = '--with-greeting=%s' % greeting
+
+sanity_check_paths = {
+    'files': ['bin/greet', 'lib/libgreet.so'],
+    'dirs': ['include'],
+}
+
+sanity_check_commands = ['greet --version']
+
+moduleclass = 'tools'
+```
+
+`recipe lint` reports style and review findings as JSON.
+When `eb` is on `PATH` it also runs `eb --check-contrib` and adds what that finds; `EB_STACK_EB=none` leaves that out, so the output here is the same on a machine with no EasyBuild.
+
+```bash
+cd ~/recipe-demo
+EB_STACK_EB=none eb-stack recipe lint greet-1.0-GCCcore-15.2.0.eb
+```
+
+```output
+{
+  "check_contrib": {
+    "detail": "EB_STACK_EB=none: eb --check-contrib skipped; local easyconfig style checks still ran",
+    "ran": false
+  },
+  "clean": false,
+  "error_free": false,
+  "maintainer_acceptability": [],
+  "style": [
+    {
+      "code": "EB_DEP_DUPLICATE",
+      "column": 5,
+      "line": 19,
+      "mechanical": false,
+      "message": "duplicate entry ('zlib', '1.3.1') in dependencies (first on line 18)",
+      "path": "greet-1.0-GCCcore-15.2.0.eb",
+      "severity": "warning"
+    },
+    {
+      "code": "EB_LOCAL_VAR_NAMING",
+      "column": 1,
+      "line": 22,
+      "mechanical": false,
+      "message": "'greeting' is not a generic easyconfig parameter; if it is a local variable rename it to 'local_greeting' (unless it is an extra option of the easyblock in use)",
+      "path": "greet-1.0-GCCcore-15.2.0.eb",
+      "severity": "error"
+    },
+    {
+      "code": "EB_FMT_PERCENT",
+      "column": 14,
+      "line": 23,
+      "mechanical": false,
+      "message": "%-formatting of a string literal; use an f-string instead (e.g. f'lib/libfoo.{SHLIB_EXT}') and keep %(...)s templates as they are. `'--with-greeting=%s' % greeting` becomes `f'--with-greeting={greeting}'`",
+      "path": "greet-1.0-GCCcore-15.2.0.eb",
+      "severity": "warning"
+    },
+    {
+      "code": "EB_SHLIB_HARDCODED",
+      "column": 28,
+      "line": 26,
+      "mechanical": false,
+      "message": "hardcoded '.so'; use SHLIB_EXT in an f-string (e.g. f'lib/libfoo.{SHLIB_EXT}')",
+      "path": "greet-1.0-GCCcore-15.2.0.eb",
+      "severity": "warning"
+    }
+  ]
+}
+error: 1 style errors (4 findings in total), 0 maintainer-acceptability errors
+```
+
+There are four findings, each with its line and column.
+The one of severity `error` is the variable `greeting`, which EasyBuild would take for an unknown parameter, and it makes the exit status 1.
+The last line goes to standard error, so a pipe gets the JSON alone:
+
+```bash
+EB_STACK_EB=none eb-stack recipe lint greet-1.0-GCCcore-15.2.0.eb 2>/dev/null | jq -r '.style[] | [.line, .severity, .code] | @tsv'
+```
+
+```output
+19	warning	EB_DEP_DUPLICATE
+22	error	EB_LOCAL_VAR_NAMING
+23	warning	EB_FMT_PERCENT
+26	warning	EB_SHLIB_HARDCODED
+```
+
+`recipe check`, in step 2 above, asks another question: whether the dependencies exist and the checksums have the right form.
+
+::: spoiler
+
+### By hand
+
+The first line was run for this lesson, with EasyBuild 5.4.2.
+With EasyBuild loaded, its own style check covers the line-length and whitespace codes, and `flake8` covers the Python ones:
+
+```bash
+eb --check-contrib greet-1.0-GCCcore-15.2.0.eb
+flake8 --max-line-length 120 greet-1.0-GCCcore-15.2.0.eb
+```
+
+```output
+...
+ERROR: Failed to process easyconfig /home/alice/recipe-demo/greet-1.0-GCCcore-15.2.0.eb: Use of 1 unknown easyconfig parameters detected in greet-1.0-GCCcore-15.2.0.eb: greeting
+If these are just local variables please rename them to start with 'local_', or try using --fix-deprecated-easyconfigs to do this automatically.
+For more information, see https://docs.easybuild.io/easyconfig-files-local-variables/ .
+...
+```
+
+EasyBuild stops at the variable `greeting` and exits 1 before its style check starts.
+With the variable renamed to `local_greeting`, the same command passes its style check and its checksum check.
+`flake8` was not installed on that machine, so the second line was not run.
+`flake8` reads the file as Python with no knowledge of EasyBuild, so it reports `SOURCE_TAR_GZ` as an undefined name.
+The duplicate dependency, the `local_` prefix and the hard-coded `.so` are review conventions and tests of the `easybuild-easyconfigs` repository; by hand you find them by reading.
+
+:::
+
+### Which easyblock does a name get?
+
+A recipe with no `easyblock` line gets the class that EasyBuild derives from the software name.
+`recipe easyblock` prints that class name:
+
+```bash
+eb-stack recipe easyblock GROMACS
+eb-stack recipe easyblock netCDF-Fortran
+```
+
+```output
+EB_GROMACS
+EB_netCDF_minus_Fortran
+```
+
+A dash in the name becomes `_minus_`.
+If no easyblock of that name exists, the recipe has to name a generic one, as the `greet` recipe does with `ConfigureMake`.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson with EasyBuild 5.4.2.
+With EasyBuild loaded, list the easyblocks it has and search for the name:
+
+```bash
+eb --list-easyblocks | grep -i -E 'gromacs|netcdf'
+```
+
+```output
+|   |   |-- EB_GROMACS
+|   |   |-- EB_netCDF
+|   |-- EB_netCDF_minus_Fortran
+|   |   |-- EB_netcdf4_minus_python
+|   |   |-- EB_netcdf4_minus_python
+```
+
+The lines are cut from a tree, so each starts with the marks of its depth, and `EB_netcdf4_minus_python` is in it twice.
+The list has the classes that exist.
+It does not say which name a new package would get; that rule is `encode_class_name` in the EasyBuild framework.
+
+:::
+
+### What do the templates of a recipe expand to?
+
+A recipe writes `%(namelower)s` or `%(version_major_minor)s` and EasyBuild fills them in.
+`recipe templates` prints the values for one name and version:
+
+```bash
+eb-stack recipe templates --name greet --version 1.0
+```
+
+```output
+{
+  "arch": "x86_64",
+  "bitbucket_account": "greet",
+  "github_account": "greet",
+  "name": "greet",
+  "nameletter": "g",
+  "nameletterlower": "g",
+  "namelower": "greet",
+  "toolchain_name": "system",
+  "toolchain_version": "",
+  "version": "1.0",
+  "version_major": "1",
+  "version_major_minor": "1.0",
+  "version_minor": "0",
+  "versionsuffix": ""
+}
+```
+
+These are the values that depend on name and version alone; the toolchain is taken as `system`.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+With EasyBuild loaded, `eb --avail-easyconfig-templates` lists every template with its meaning, and you work out the values yourself.
+
+:::
+
+### Which findings can be fixed mechanically?
+
+`recipe format` wraps lines longer than 120 characters and leaves every other finding to the author.
+With `--dry-run` it writes nothing:
+
+```bash
+eb-stack recipe format greet-1.0-GCCcore-15.2.0.eb --dry-run
+```
+
+```output
+greet-1.0-GCCcore-15.2.0.eb: rewritten=0 remaining=4
+greet-1.0-GCCcore-15.2.0.eb:19:5: EB_DEP_DUPLICATE duplicate entry ('zlib', '1.3.1') in dependencies (first on line 18)
+greet-1.0-GCCcore-15.2.0.eb:22:1: EB_LOCAL_VAR_NAMING 'greeting' is not a generic easyconfig parameter; if it is a local variable rename it to 'local_greeting' (unless it is an extra option of the easyblock in use)
+greet-1.0-GCCcore-15.2.0.eb:23:14: EB_FMT_PERCENT %-formatting of a string literal; use an f-string instead (e.g. f'lib/libfoo.{SHLIB_EXT}') and keep %(...)s templates as they are. `'--with-greeting=%s' % greeting` becomes `f'--with-greeting={greeting}'`
+greet-1.0-GCCcore-15.2.0.eb:26:28: EB_SHLIB_HARDCODED hardcoded '.so'; use SHLIB_EXT in an f-string (e.g. f'lib/libfoo.{SHLIB_EXT}')
+```
+
+No line of the `greet` recipe is too long, so `rewritten=0`, and the four findings of `recipe lint` remain, each as `FILE:LINE:COLUMN`.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson.
+
+```bash
+awk 'length > 120 { print FILENAME ":" FNR ": " length }' greet-1.0-GCCcore-15.2.0.eb
+```
+
+It prints nothing: no line of the recipe is longer than 120 characters.
+That finds the long lines; breaking one inside a list or a string so that it stays valid Python is by hand.
+
+:::
+
+### Which compilers belong to a toolchain generation?
+
+A recipe built with `foss/2026.1` may depend on software built with `GCCcore/15.2.0`, because both are members of one generation.
+`recipe hierarchy` prints the generations `eb-stack` knows, as JSON:
+
+```bash
+eb-stack recipe hierarchy | jq -r '.generations[] | [.parent.name + "/" + .parent.version, (.members | map(.name + (if .version == "" then "" else "/" + .version end)) | join(" "))] | @tsv'
+```
+
+```output
+foss/2023b	system GCCcore/13.2.0 GCC/13.2.0 gfbf/2023b gompi/2023b foss/2023b
+foss/2024a	system GCCcore/13.3.0 GCC/13.3.0 gfbf/2024a gompi/2024a foss/2024a
+foss/2025a	system GCCcore/14.2.0 GCC/14.2.0 gfbf/2025a gompi/2025a foss/2025a
+foss/2025b	system GCCcore/14.3.0 GCC/14.3.0 gfbf/2025b gompi/2025b foss/2025b
+foss/2026.1	system GCCcore/15.2.0 GCC/15.2.0 gfbf/2026.1 gompi/2026.1 foss/2026.1
+```
+
+Each line is a generation, named by its largest toolchain, with its members from the smallest up.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson with EasyBuild 5.4.2.
+With EasyBuild loaded, ask it for the members of one toolchain:
+
+```bash
+eb --list-toolchains | grep -E 'foss|gfbf|gompi'
+eb --search '^foss-2026.1.eb'
+```
+
+```output
+	cgompi: Clang, GCC, OpenMPI
+	foss: BLACS, FFTW, GCC, OpenBLAS, OpenMPI, ScaLAPACK
+	fosscuda: BLACS, CUDA, FFTW, GCC, OpenBLAS, OpenMPI, ScaLAPACK
+	gfbf: FFTW, FlexiBLAS, GCC
+	gompi: GCC, OpenMPI
+	gompic: CUDA, GCC, OpenMPI
+	lfoss: BLACS, FFTW, FlexiBLAS, OpenMPI, ScaLAPACK, llvm-compilers
+	rfoss: BLACS, FFTW, FlexiBLAS, OpenMPI, ScaLAPACK, rocm-compilers
+...
+ * /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen5/software/EasyBuild/5.4.2/easybuild/easyconfigs/f/foss/foss-2026.1.eb
+```
+
+The `grep` also matches `fosscuda`, `lfoss` and the other names that hold one of the three words, and the `...` stands for three lines EasyBuild printed about its index.
+The first names the components of each toolchain, and the versions are in the dependencies of the `foss-2026.1.eb` the second finds.
+
+:::
+
+### Which site file templates does `eb-local` have?
+
+Step 3 installs a site file from a template.
+`site list` prints the templates built into the program and the placeholders each one asks for:
+
+```bash
+eb-local site list
+```
+
+```output
+slurm        placeholders: node_local_root, node_local_mount, node_local_fstype, shared_scratch, partition
+workstation  placeholders: prefix
+```
+
+There are two: `slurm`, which needs the node-local storage and the partition of your cluster, and `workstation`, which needs a prefix alone.
+`eb-local site show slurm` prints the file a template would write.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+The templates are compiled into the program, so by hand you read them in the source:
+
+```bash
+git clone https://github.com/stackhands/eb-local.git
+ls eb-local/src/sites eb-local/examples/sites
+```
+
+`src/sites` holds the two built-in templates, and `examples/sites` a worked site file.
+
+:::
+
+## Reference
+
+- [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
+- [`eb-stack` command reference](https://eb-stack.rgoswami.me/reference/cli.html)
+- [`eb-stack` package bundles](https://eb-stack.rgoswami.me/reference/package-bundles.html)
+- [`eb-local` command reference](https://stackhands.github.io/eb-local/reference/cli.html)
+- [`easybuild-workflow-template` reference](https://stackhands.github.io/easybuild-workflow-template/reference/index.html)
+- [`eb-keep-logs` command reference](https://stackhands.github.io/eb-keep-logs/reference/cli.html)
+- [`eessi-arch-guard` command reference](https://stackhands.github.io/eessi-arch-guard/reference/cli.html)
+- [`eb-staged-rebuild` command reference](https://stackhands.github.io/eb-staged-rebuild/reference/cli.html)
 
 ::: keypoints
 - A foreign recipe is ported from facts it records; the decisions it cannot carry go in a package config that a person writes and keeps.
@@ -982,4 +3091,5 @@ Every line in the right-hand column is a file someone can read in a review. That
 - A variant that changes dependencies is its own package config and its own small workflow file; its prefix never collides with the first build's.
 - The workflow builds and checks as batch jobs, keeps failure logs, and writes nothing long-running on a login node.
 - A closure with a ledger proof says who made an archive and when; a staged rebuild replaces a live installation without breaking running jobs.
+
 :::

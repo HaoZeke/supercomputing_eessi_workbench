@@ -2,6 +2,8 @@
 title: "Licenses"
 ---
 
+<!-- vale off -->
+
 ## Instructional Material
 
 All Carpentries (Software Carpentry, Data Carpentry, and Library Carpentry)
@@ -77,3 +79,5 @@ Carpentry" and their respective logos are registered trademarks of [The Carpentr
 [ci]: https://communityinitiatives.org/
 [osi]: https://opensource.org
 [the-carpentries]: https://carpentries.org
+
+<!-- vale on -->

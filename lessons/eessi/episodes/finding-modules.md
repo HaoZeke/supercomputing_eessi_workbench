@@ -94,7 +94,7 @@ A Conda environment and a loaded module often conflict. The site stack is the su
 
 `module spider QCG-PilotJob` in an EESSI-only shell does not find it. The tool is not part of the 2025.06 release. Do not spend the episode walking the CVMFS tree looking for it.
 
-On the clusters it is a site module. The load line is the tab, not a path you guess.
+On the clusters it is a site module. Take the load line from the tab.
 
 ::: sites qcg-modules
 :::
@@ -139,9 +139,9 @@ Python 3.11.5
 
 The first comes from `Python/3.13.5-GCCcore-14.3.0` on EESSI 2025.06. The second comes from `Python/3.11.5-GCCcore-13.2.0` on EESSI 2023.06. `module purge` between them is required. `which python3` for the first load starts with `/cvmfs/software.eessi.io/versions/2025.06/`.
 
-On Snellius, if the 3.13.5 module name is absent, the version line is the one for the module you actually loaded. Record that name. A missing `EESSI/2023.06` is a stop, not a reason to skip the purge.
+On Snellius, if the 3.13.5 module name is absent, the version line is the one for the module you actually loaded. Record that name. If `EESSI/2023.06` is missing, stop there and keep the purge.
 
-If the init script stops because a variable is unset, run `set +u` before `source` and `set -u` afterwards. The two version lines do not change.
+If the init script stops on an unset variable, run `set +u` before `source` and `set -u` afterwards. The two version lines do not change.
 :::
 ::::
 
@@ -153,7 +153,7 @@ Load the 2025.06 default Python. Run `module list`. Unload that Python module an
 ::: solution
 ## Solution
 
-After the load, `module list` includes `Python/3.13.5-GCCcore-14.3.0`. Other modules may be there too, because loading Python also loads the libraries it needs. That is expected.
+After the load, `module list` includes `Python/3.13.5-GCCcore-14.3.0`. Loading Python also loads the libraries it needs, so `module list` shows those too. That is expected.
 
 After `module unload Python/3.13.5-GCCcore-14.3.0`, that name is gone. The stack module can still be listed.
 

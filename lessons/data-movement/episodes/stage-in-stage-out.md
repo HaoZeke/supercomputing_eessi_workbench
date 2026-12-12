@@ -89,7 +89,7 @@ The script already asks for one task. When a published script in the room asks f
 4. Use `rsync -a --partial`, and run the same command again to resume.
 5. Open several streams only for large files.
 6. Stage into `$TMPDIR`, copy results out, then delete the scratch copy.
-7. The Data Archive is not mounted on compute nodes. Run `daget` on a login or staging node first.
+7. The Data Archive is on login and staging nodes only. Run `daget` on a login or staging node first.
 
 Point 6 is the one this script exists for. The copy out happens before the script exits.
 
@@ -129,7 +129,7 @@ A collaborator copies 20,000 small files with four `rsync` streams into home, sk
 
 ## Solution
 
-Point 1: pack the small files before a wide copy. Point 3: the heavy copy belongs on scratch. Point 2: checksum before the move and again after it. Point 5: several streams are for large files. Point 7: compute nodes do not mount the Data Archive, so `daget` on a login or staging node comes first.
+Point 1: pack the small files before a wide copy. Point 3: the heavy copy belongs on scratch. Point 2: checksum before the move and again after it. Point 5: several streams are for large files. Point 7: the Data Archive is on login and staging nodes only, so run `daget` there first.
 
 :::
 

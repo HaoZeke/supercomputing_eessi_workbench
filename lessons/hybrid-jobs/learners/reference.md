@@ -17,7 +17,7 @@ core
 : A hardware processor. `--cpus-per-task` is how many cores Slurm reserves for the threads of one task.
 
 AXPY
-: The update `y = a * x + y`, applied element by element. There is no reduction.
+: The update `y = a * x + y`, applied element by element. The kernel needs no reduction.
 
 dot product
 : The sum of `x[i] * y[i]`. The hybrid program reduces that sum with OpenMP and with MPI.

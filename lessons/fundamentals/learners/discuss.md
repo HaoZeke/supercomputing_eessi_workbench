@@ -42,9 +42,7 @@ Things you could discuss with the instructors and helpers could include:
 There are a number of different options for practical work during this session.
 The challenges below include: exploring your own work; an extended example
 using a parallel HPC application; an extended example using high throughput
-computing on multiple serial analyses. If you have something else you want to
-use the session for (e.g. to discuss things with the instructors/helpers as
-described above) then please feel free to do this. The idea of the session is
+computing on multiple serial analyses. You can also use the session for something else, such as talking to the instructors and helpers as described above. The idea of the session is
 to help you bootstrap your use of advanced computing and this will differ from
 individual to individual!
 
@@ -54,8 +52,7 @@ individual to individual!
 
 If you have a practical example of something from your area of work that you
 would like help with getting up and running on an HPC system or exploring the
-performance of on an HPC system, this is great! Please feel free to discuss
-this with us and ask questions (both technical and non-technical).
+performance of on an HPC system, this is great! Bring it, and ask us questions, technical or not.
 
 
 ::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -87,8 +84,7 @@ will involve:
 - Using the results from this study to propose a good resource choice for
   this GROMACS calculation
 
-If you want to explore further than this initial task then there are a number
-of different interesting ways to do this. For example:
+To go further than this first task, try one of these:
 
 - Vary the number of threads used per process
 - Reduce the number of cores used per node
@@ -109,9 +105,7 @@ compares nucleotide or protein sequences to sequence databases and calculates
 the statistical significance.
 
 In this exercise, you should use what you have learned so far to set up a way
-to run multiple serial BLAST+ analyses in parallel. There are many different
-ways to do this that can be used on their own or in combination. Some ideas
-include:
+to run multiple serial BLAST+ analyses in parallel. Several approaches work, alone or together. Some ideas:
 
 - Using {{ site.sched.name }} job arrays to run multiple copies across
   different nodes

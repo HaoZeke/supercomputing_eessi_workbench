@@ -98,7 +98,7 @@ The alternatives README gives the module as `snakemake/9.22.0-foss-2025b`. It al
 
 ## FireWorks
 
-FireWorks stores the workflow in a LaunchPad. Here the LaunchPad is a file under `$TMPDIR` (`MONGOMOCK_SERVERSTORE_FILE`). There is no MongoDB server. `rlaunch rapidfire` starts one worker, which runs each Firework that is ready until none remain.
+FireWorks stores the workflow in a LaunchPad. Here the LaunchPad is a file under `$TMPDIR` (`MONGOMOCK_SERVERSTORE_FILE`). The run needs no MongoDB server. `rlaunch rapidfire` starts one worker, which runs each Firework that is ready until none remain.
 
 A file LaunchPad allows one writer. The comment in `average.sh` says several `rlaunch` workers lose Firework states. The aggregate then never runs. Parallel workers need a MongoDB server. The header is one node and one task:
 
@@ -109,7 +109,7 @@ A file LaunchPad allows one writer. The comment in `average.sh` says several `rl
 #SBATCH --partition=rome
 ```
 
-`profile.sh` uses the same `--ntasks=1`. The tasks run one after another, because there is one worker.
+`profile.sh` uses the same `--ntasks=1`. One worker runs the tasks one after another.
 
 The dependency is `parents=averages` on the aggregate Firework in `alternatives/fireworks/workflow.py`:
 
@@ -131,7 +131,7 @@ On Snellius the one worker took 9 s for 100 files and 212 s for all 1000 files, 
 
 ## One measured run
 
-The slides and `alternatives/README.md` report one run on 25 October 2026: two-core nodes, each job alone, `--nodes=1 --ntasks=2` (FireWorks `--ntasks=1`), the 32 tasks of `times_short.txt` at their original lengths, 338 task-seconds in all. The slide says this is one run, and it is not a general result. A 16-core Snellius allocation was not measured for this table.
+The slides and `alternatives/README.md` report one run on 25 October 2026: two-core nodes, each job alone, `--nodes=1 --ntasks=2` (FireWorks `--ntasks=1`), the 32 tasks of `times_short.txt` at their original lengths, 338 task-seconds in all. The slide says this is one run, and it is not a general result. The table has no 16-core Snellius row.
 
 Idle is `1 - busy / (slots * span)`. Span is `END - START`. Busy is the sum of the task durations. The lanes in `plot_profile.py` are the CPU number a task reported when it started. Tasks are not pinned, so overlapping bars can leave white space in a lane. That white space is not the idle figure. The idle figure comes from the start and end times.
 
@@ -236,7 +236,7 @@ You are on a 2-core node and you want the short profile from all three tools. Wh
 
 ## Solution
 
-HyperQueue and Snakemake take `--ntasks=2` on the command line. Their scripts still say `--ntasks=16`. FireWorks keeps `--ntasks=1`, because the file LaunchPad has one worker.
+HyperQueue and Snakemake take `--ntasks=2` on the command line. Their scripts still say `--ntasks=16`. FireWorks keeps `--ntasks=1`: the file LaunchPad has one worker.
 
 ```bash
 TIMES_FILE=../../example_05/times_short.txt sbatch --ntasks=2 profile.sh
@@ -245,7 +245,7 @@ TIMES_FILE=../../example_05/times_short.txt sbatch profile.sh
 
 The second line is the FireWorks directory. The first is HyperQueue or Snakemake, from that tool's directory.
 
-`episodes/files/hands-on/alternatives/measurements/sacct.txt` lists the nine jobs from 25 October 2026: job id, name, node, allocated CPUs, Elapsed, state, and exit code. The idle percentages are computed from `START`, `END`, and `TASK` lines, not from the Elapsed column.
+`episodes/files/hands-on/alternatives/measurements/sacct.txt` lists the nine jobs from 25 October 2026: job id, name, node, allocated CPUs, Elapsed, state, and exit code. The idle percentages come from the `START`, `END`, and `TASK` lines.
 
 :::
 
@@ -254,7 +254,7 @@ The second line is the FireWorks directory. The first is HyperQueue or Snakemake
 ::: keypoints
 
 - HyperQueue waits with `hq submit --wait`. The aggregate command is the next line.
-- Snakemake waits because the aggregate rule's `input` lists every average file.
+- Snakemake waits: the aggregate rule's `input` lists every average file.
 - FireWorks waits with `parents=averages`. The file LaunchPad has one worker and the script asks for one task.
 - HyperQueue and Snakemake scripts request 16 tasks. On 2 cores, override with `--ntasks=2`.
 - The 25 October 2026 table is one run: pipeline 267 s and 37% idle, QCG 181 s and 7%, HyperQueue 172 s and 2%, Snakemake 250 s and 32%, FireWorks 344 s and 2% of one slot.

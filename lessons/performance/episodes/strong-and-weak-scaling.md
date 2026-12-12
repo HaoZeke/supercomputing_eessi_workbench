@@ -67,7 +67,7 @@ Strong scaling: keep `n` fixed and run 1, 2, 4, and 8 tasks. You are asking the 
 
 Weak scaling: multiply `n` by the task count, so each task's local length stays about the same. One task at length `n`, two tasks at length `2n`, four at `4n`, eight at `8n`.
 
-Weak scaling stays flatter. Each task still moves about the same number of bytes, so the time stays nearer the one-task time. Strong scaling of this kernel drops and then flattens, because the bytes still have to move and the memory path fills up. This episode does not include a measured AXPY table. The shape is the point. The hybrid lesson is where you record the times.
+Weak scaling stays flatter. Each task still moves about the same number of bytes, so the time stays nearer the one-task time. Strong scaling of this kernel drops and then flattens. The bytes still have to move, and the memory path fills up. This episode does not include a measured AXPY table. The shape is the point. The hybrid lesson is where you record the times.
 
 A two-core node cannot hold eight tasks at one core each. Pass a smaller request on the `sbatch` command line. The tab says how, and it says to check `sinfo` first.
 

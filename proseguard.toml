@@ -4,6 +4,12 @@
 [scope]
 pages = ["index.md", "episodes", "learners", "instructors", "profiles"]
 
+# Lesson roots. The [scope] pages are looked up under each root as well, and
+# every page found there, plus the markdown at the top of the root, goes
+# through `proseguard check` with scripts/proseguard-gate.toml.
+[lessons]
+roots = ["lessons/stackhands"]
+
 [voice]
 pages = ["index.md", "episodes", "learners"]
 phrases = ["the user", "one must", "we will", "simply", "obviously", "easy to"]

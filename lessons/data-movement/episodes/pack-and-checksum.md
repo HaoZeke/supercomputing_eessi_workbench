@@ -67,7 +67,7 @@ Before you run the script, write the order of the three real times. Which copy i
 
 ## Solution
 
-Tar then `cp` is fastest because it moves one file. `cp -r` and `rsync -a` each create 20,000 files.
+Tar then `cp` is fastest: it moves one file. `cp -r` and `rsync -a` each create 20,000 files.
 
 A reference run on a local ext4 disk, 26 October 2026, matched that order. Record your own seconds. The deck does not list the three real times from that run. After the copy, `sha256sum -c` prints `src.tar: OK`.
 
@@ -85,7 +85,7 @@ Change to an empty directory on scratch, then run `bash` on `episodes/files/pred
 
 ## Solution
 
-The file count line is 20000. The real time for `cp src.tar` is the smallest of the three, because that copy is one file. `cp -r` and `rsync -a` each create 20,000 files, so they take longer. The check line is:
+The file count line is 20000. The real time for `cp src.tar` is the smallest of the three. That copy is one file. `cp -r` and `rsync -a` each create 20,000 files, so they take longer. The check line is:
 
 ```text
 src.tar: OK
@@ -101,7 +101,7 @@ Your seconds will differ from the ext4 run on 26 October 2026. The order is the 
 
 - `--sort=name` keeps the tar bytes stable from one run to the next.
 - `mksquashfs run run.sqfs -comp zstd` packs the directory into one mountable file.
-- On 20,000 small files, tar then `cp` is fastest because it moves one file.
+- On 20,000 small files, tar then `cp` is fastest. It moves one file.
 - `sha256sum -c` prints `src.tar: OK` when the copied archive matches.
 
 :::

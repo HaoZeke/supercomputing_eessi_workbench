@@ -1,3 +1,5 @@
+<!-- vale off -->
+
 ## Contributing
 
 [The Carpentries][cp-site] ([Software Carpentry][swc-site], [Data
@@ -121,3 +123,5 @@ email][contact].
 [swc-site]: https://software-carpentry.org/
 [lc-site]: https://librarycarpentry.org/
 [template-doc]: https://carpentries.github.io/workbench/
+
+<!-- vale on -->

@@ -378,14 +378,15 @@ tbody tr:last-child td { border-bottom: 0; }
   color: var(--text-muted);
 }
 
-.arch-dark { display: none; }
-.arch-light { display: block; }
+/* Each selector names the figure, so it outranks `.arch-figure img` above:
+   a bare `.arch-dark` loses to it and both images show in the light theme. */
+.arch-figure img.arch-dark { display: none; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .arch-light { display: none; }
-  :root:not([data-theme="light"]) .arch-dark { display: block; }
+  :root:not([data-theme="light"]) .arch-figure img.arch-light { display: none; }
+  :root:not([data-theme="light"]) .arch-figure img.arch-dark { display: block; }
 }
-:root[data-theme="dark"] .arch-light { display: none; }
-:root[data-theme="dark"] .arch-dark { display: block; }
+:root[data-theme="dark"] .arch-figure img.arch-light { display: none; }
+:root[data-theme="dark"] .arch-figure img.arch-dark { display: block; }
 
 details.lesson-details {
   background: var(--surface);

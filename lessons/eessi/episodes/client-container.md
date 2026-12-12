@@ -23,7 +23,7 @@ The cluster episodes use a module command the site provides. When you have no lo
 
 The client is an Apptainer container. Apptainer 1.0 or newer is required, with `--fusemount` support. The mount makes `/cvmfs/software.eessi.io` exist inside the container. That is why the init script path works. The image is `docker://ghcr.io/eessi/client:rocky8`.
 
-There is no Slurm inside the container. `sbatch` and `squeue` are not installed. `hostname` prints the container's own name, not a cluster node. Use the container for `module` and `python3`. Use Snellius or the course cluster when the work must go through a queue.
+There is no Slurm inside the container. The container has no `sbatch` or `squeue`. `hostname` prints the container's own name. Use the container for `module` and `python3`. Use Snellius or the course cluster when the work must go through a queue.
 
 The first launch downloads the image and can take a few minutes. Later launches are shorter.
 
@@ -73,7 +73,7 @@ printf '%s\n' "$EESSI_CVMFS_REPO"
 
 `$EESSI_VERSION` prints `2025.06`. `$EESSI_CVMFS_REPO` prints `/cvmfs/software.eessi.io`.
 
-If either line is empty, the init script did not run in this shell. Source it again. Do not also `module load 2025` here. The container has no module by that name, and stacking a second init on top of the first is the same mistake as loading two stacks.
+An empty line means this shell never sourced the init script. Source it again. Do not also `module load 2025` here. The container has no module by that name, and stacking a second init on top of the first is the same mistake as loading two stacks.
 
 Then load the default Python from the previous episode:
 
@@ -108,12 +108,12 @@ printf '%s\n' "$EESSI_CVMFS_REPO"
 /cvmfs/software.eessi.io
 ```
 
-The first line is the stack the init script loaded. The second is the CVMFS repository, not a directory under your home. An empty line means the init script has not been sourced in this shell.
+The first line is the stack the init script loaded. The second is the CVMFS repository under `/cvmfs`. An empty line means the init script has not been sourced in this shell.
 :::
 ::::
 
 :::: challenge
-## Your CPU line, not the example
+## Use your own CPU line
 
 Copy the CPU line the init script printed into your notes. Does it have to be `x86_64/intel/sapphirerapids`? What would go wrong if a job script hardcoded that directory?
 
@@ -122,7 +122,7 @@ Copy the CPU line the init script printed into your notes. Does it have to be `x
 
 It does not have to be `x86_64/intel/sapphirerapids`. That string is one host's example. Your line should contain a CPU target under `x86_64/` (or another architecture the script supports) and the words that name the compatible CPU.
 
-A hardcoded `sapphirerapids` path fails on a machine whose init script selected a different CPU. The builds in that directory match the CPU that was detected, not the CPU written in someone else's notes. Let the init script select the directory.
+A hardcoded `sapphirerapids` path fails on a machine whose init script selected a different CPU. The builds in that directory match the CPU the init script detected on this machine. Let the init script select the directory.
 :::
 ::::
 
@@ -147,7 +147,7 @@ no-sbatch
 Python 3.13.5
 ```
 
-`command -v sbatch` prints nothing and returns a failure status, so the shell prints `no-sbatch`. The client has no Slurm. `squeue` is missing for the same reason.
+`command -v sbatch` prints nothing and returns a failure status, so the shell prints `no-sbatch`. The client has no Slurm. `squeue` is missing too.
 
 `Python 3.13.5` is the EESSI 2025.06 default module, the same string as on a cluster that has `Python/3.13.5-GCCcore-14.3.0`. The stack matches. The queue does not. Submit jobs on Snellius or the course cluster, not in this shell.
 :::

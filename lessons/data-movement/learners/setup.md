@@ -8,7 +8,7 @@ Run the 20,000-file exercise from an empty directory on scratch. Home is the wro
 
 The stage exercise needs Slurm. The script in `episodes/files/stage.slurm` is the published ten-minute job. Submit it from scratch.
 
-`mksquashfs` is the squashfs command in the pack episode. If it is missing, the `tar` exercise still stands.
+`mksquashfs` is the squashfs command in the pack episode. If it is missing, the `tar` exercise still works.
 
 `fpsync` comes from the fpart package. The `xargs` form in the several-streams episode does the same kind of copy.
 

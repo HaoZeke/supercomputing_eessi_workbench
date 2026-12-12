@@ -47,4 +47,4 @@ mpiFileUtils
 : MPI programs for a large tree: `dwalk`, `dcp`, `dsync`, `drm`, `dtar`. EESSI 2023.06 and 2025.06 do not provide them. The course cluster has them installed.
 
 Data Archive
-: Tape at `/archive/$USER` on Snellius login and staging nodes. Compute nodes do not mount `/archive`. The login host is `archive.surf.nl`.
+: Tape at `/archive/$USER` on Snellius login and staging nodes. `/archive` is on login and staging nodes only. The login host is `archive.surf.nl`.

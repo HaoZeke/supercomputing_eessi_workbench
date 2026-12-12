@@ -91,7 +91,7 @@ export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 
 Run the same `n` as the sequential checksum. What must `Matrix checksum:` do?
 
-One core and 16 threads do not run 16 ways at once. `--cpus-per-task` is the number of cores. Match it to the thread count on a node that has the cores. The checksum check itself does not need 16 cores.
+On one core, 16 threads take turns. `--cpus-per-task` is the number of cores. Match it to the thread count on a node that has the cores. The checksum check itself does not need 16 cores.
 
 ::: solution
 ## Solution

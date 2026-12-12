@@ -18,7 +18,7 @@ Sign in to the SURF user portal before the first SSH login. If the network you a
 
 ## The course cluster
 
-Your trainer sends a setup link and a welcome note. The note has the address and the login. There is one login node.
+Your trainer sends a setup link and a welcome note. The note has the address and the login. The course cluster has one login node.
 
 ``` bash
 ssh YOUR_LOGIN@MANAGER

@@ -268,7 +268,7 @@ def page(title: str, body: str, *, wide: bool = False, show_heading: bool = True
       <a href="/">Home</a>
       <a href="/stackhands/">stackhands Lesson</a>
       <a href="/#why-stackhands">Compare</a>
-      <a href="/#components">9 Tools</a>
+      <a href="/#components">Tools</a>
       <a href="/#curriculum">Workshop</a>
       <a href="/setup.html">Setup</a>
       <a href="/commands.html">Commands</a>
@@ -337,10 +337,9 @@ def part_one_table(data: dict) -> str:
         raise ValueError("Part I must include exactly 240 minutes")
     return (
         '<h3 id="part-one">Part I: four-hour Introduction to HPC route</h3>'
-        '<p>Elapsed times include the break. Start with this route for introductory cohorts rather than '
-        'the complete episode estimates below. The <a href="/instructors.html">'
-        'class plan</a> gives the running order and exercise checkpoints, and '
-        '<a href="/downloads/introduction-slides.zip">course slides (ZIP)</a> are bundled directly.</p>'
+        '<p>Elapsed times include the break. Use this route for a first cohort. '
+        'The <a href="/instructors.html">class plan</a> gives the running order and the exercise checkpoints, and '
+        'the <a href="/downloads/introduction-slides.zip">course slides</a> are in one ZIP.</p>'
         '<div class="table-wrap"><table><thead><tr><th>Elapsed</th><th>Minutes</th><th>Block</th></tr></thead>'
         '<tbody>' + "".join(rows) + '</tbody></table></div>'
     )
@@ -369,7 +368,7 @@ STACKHANDS_COMPONENTS = [
         "eessi-arch-guard",
         "Zig",
         "Runtime Guard",
-        "Detects inherited Slurm CPU/GPU mismatches and reloads EESSI in 3.5 ms cold / 0.17 ms warm (270x faster than Python) with fail-fast exit code 78.",
+        "Checks that the loaded EESSI target matches the node's CPU and reloads it when it does not. With `--strict` it exits 78 when no build fits.",
         "https://stackhands.github.io/eessi-arch-guard/",
         "https://github.com/stackhands/eessi-arch-guard",
         "/stackhands/03-guarding-heterogeneous-jobs.html",
@@ -438,10 +437,10 @@ def stackhands_cards_html() -> str:
             '<article class="card">'
             f'<span class="card-tag">{html.escape(role)} · {html.escape(lang)}</span>'
             f'<h3><code>{html.escape(name)}</code></h3>'
-            f'<p>{html.escape(desc)}</p>'
+            f'<p>{inline_from_raw(desc)}</p>'
             '<div class="card-links">'
-            f'<a href="{html.escape(docs_url, quote=True)}">Diátaxis Docs</a>'
-            f'<a href="{html.escape(ep_url, quote=True)}">Hands-on Episode</a>'
+            f'<a href="{html.escape(docs_url, quote=True)}">Docs</a>'
+            f'<a href="{html.escape(ep_url, quote=True)}">Episode</a>'
             f'<a href="{html.escape(repo_url, quote=True)}">Source</a>'
             '</div>'
             '</article>'
@@ -451,8 +450,8 @@ def stackhands_cards_html() -> str:
 
 COMPARISON_HTML = """
 <section id="why-stackhands">
-  <h2>Why stackhands over stock EasyBuild, EESSI, and Slurm</h2>
-  <p>Stock EESSI distributes curated scientific builds over CVMFS, EasyBuild compiles individual recipes, and Slurm schedules jobs. Production outages happen at the handoffs between them. Each <code>stackhands</code> component replaces fragile site shell glue with one verifiable binary or crate.</p>
+  <h2>Where stock EasyBuild and EESSI stop</h2>
+  <p>EESSI ships builds over CVMFS. EasyBuild builds one recipe at a time. Slurm runs the jobs. The table lists the places where I saw these stop short on a shared cluster, and the tool I wrote for each.</p>
   <div class="table-wrap">
     <table>
       <thead>
@@ -466,20 +465,20 @@ COMPARISON_HTML = """
       <tbody>
         <tr>
           <td><strong>Heterogeneous Slurm jobs</strong><br>(<code>zen2</code> login -&gt; <code>zen4</code> / GPU)</td>
-          <td><code>sbatch</code> exports login <code>EESSI_*</code> variables verbatim; jobs run suboptimal code or crash with <code>SIGILL</code>. Python guards add ~46 ms/task.</td>
-          <td><code>eessi-arch-guard</code> verifies and reloads EESSI in <strong>3.5 ms cold / 0.17 ms warm</strong> (270x faster than Python) and exits <strong>78</strong> on impossible targets.</td>
+          <td><code>sbatch</code> passes on the login node's <code>EESSI_*</code> variables, so a job runs code built for another CPU or crashes with <code>SIGILL</code>.</td>
+          <td><code>eessi-arch-guard</code> checks the target in 2.1 ms per call on a <code>zen4</code> node when it is already right, and reloads EESSI when it is not. With <code>--strict</code> it exits 78 when the target cannot load.</td>
           <td><a href="/stackhands/03-guarding-heterogeneous-jobs.html">Episode 3</a> · <a href="https://stackhands.github.io/eessi-arch-guard/">docs</a></td>
         </tr>
         <tr>
           <td><strong>Rebuilding live modules</strong></td>
           <td><code>eb --rebuild</code> / <code>--force</code> deletes and overwrites files in place, causing <code>SIGBUS</code> or ABI mismatches in running jobs.</td>
-          <td><code>eb-staged-rebuild</code> compiles in a sibling prefix and cuts over via one atomic <code>renameat2(RENAME_EXCHANGE)</code> syscall with instant rollback.</td>
+          <td><code>eb-staged-rebuild</code> builds in a sibling prefix, swaps it in with one <code>renameat2(RENAME_EXCHANGE)</code> call, and swaps back with <code>eb-staged-rebuild rollback</code>.</td>
           <td><a href="/stackhands/05-safe-rebuilds-logs-and-provenance.html">Episode 5</a> · <a href="https://stackhands.github.io/eb-staged-rebuild/">docs</a></td>
         </tr>
         <tr>
           <td><strong>User &amp; project overlays</strong></td>
           <td>Ad-hoc <code>EESSI-extend</code> and <code>eb --prefix</code> mix microarchitectures and leak shell variables across sessions.</td>
-          <td><code>eb-local</code> builds deterministic per-target overlays on top of EESSI 2025.06 with clean <code>eval "$(eb-local env)"</code> activation.</td>
+          <td><code>eb-local</code> builds deterministic per-target overlays on top of EESSI 2026.06 with clean <code>eval "$(eb-local env)"</code> activation.</td>
           <td><a href="/stackhands/02-user-builds-with-eb-local.html">Episode 2</a> · <a href="https://stackhands.github.io/eb-local/">docs</a></td>
         </tr>
         <tr>
@@ -496,8 +495,8 @@ COMPARISON_HTML = """
         </tr>
         <tr>
           <td><strong>Site orchestration &amp; CI reporting</strong></td>
-          <td>Fragile Jenkinsfiles and bash loops per cluster with custom log scraping and inconsistent retries.</td>
-          <td><code>eb-pipeline</code> drives <code>eb-stack</code> and <code>srun</code>-launched phases from one site file; its companion <code>eb-junit</code> emits JUnit XML reports; <code>easybuild-workflow-template</code> adds locked Snakemake + Pixi DAGs.</td>
+          <td>Per-cluster Jenkins and shell scripts, each scraping logs and retrying in its own way.</td>
+          <td><code>eb-pipeline</code> drives <code>eb-stack</code> and <code>srun</code> phases from one site file. Its companion <code>eb-junit</code> writes JUnit XML. <code>easybuild-workflow-template</code> adds a locked Snakemake and Pixi workflow for one recipe.</td>
           <td><a href="/stackhands/04-planning-and-pipelining-a-stack.html">Episode 4</a> · <a href="https://stackhands.github.io/eb-pipeline/">docs</a></td>
         </tr>
         <tr>
@@ -508,7 +507,7 @@ COMPARISON_HTML = """
         </tr>
         <tr>
           <td><strong>Tamper-evident provenance</strong></td>
-          <td>Plain logs edit silently; Git multiplies inodes; Trillian/Rekor require a networked transparency server daemon.</td>
+          <td>Plain logs can be edited without a trace. Git uses many inodes. Trillian and Rekor need a running server.</td>
           <td><code>rfc9162</code> writes C2SP <code>tlog-tiles</code> + Ed25519 checkpoints in one <code>PackStore</code> file and exports offline JSON proofs verified by <code>rfc9162-sidecar verify-proof</code>.</td>
           <td><a href="/stackhands/05-safe-rebuilds-logs-and-provenance.html">Episode 5</a> · <a href="https://stackhands.github.io/rfc9162/">docs</a></td>
         </tr>
@@ -517,7 +516,7 @@ COMPARISON_HTML = """
   </div>
   <div class="callout">
     <h3>When stock EasyBuild or EESSI alone is enough</h3>
-    <p>Adopt only the boundaries you actually hit. Stock EESSI and EasyBuild need zero extra layers when:</p>
+    <p>Use a tool only for a problem you have. Stock EESSI and EasyBuild are enough when:</p>
     <ul>
       <li>Every login and compute node runs the same CPU microarchitecture with no mixed GPU partitions.</li>
       <li>You only load unmodified modules from <code>/cvmfs/software.eessi.io</code> and never build local overlays.</li>
@@ -588,41 +587,39 @@ def render(out: Path) -> None:
     home_body = f"""
 <section class="hero">
   <p class="hero-eyebrow">Supercomputing with EESSI &amp; stackhands · supersurf.rgoswami.me</p>
-  <h1>Close the operational gaps between EasyBuild, EESSI, and Slurm.</h1>
-  <p class="hero-lead">Eight Carpentries Workbench lessons and nine composable open-source tools taking you from your first EESSI module and Slurm job all the way to sub-millisecond heterogeneous architecture guards, inode-gated stack planning, atomic live rebuilds, and offline RFC 9162 provenance proofs.</p>
+  <h1>Run software from EESSI on a Slurm cluster, and build what it lacks.</h1>
+  <p class="hero-lead">Eight lessons in four parts. Parts I to III start at a first login and end with the performance analysis lesson. Part IV covers the nine stackhands tools I wrote for the places where stock EasyBuild and EESSI stop on clusters with mixed CPU types.</p>
   <div class="cta-row">
-    <a class="btn btn-primary" href="/stackhands/">Start Part IV: stackhands Lesson</a>
-    <a class="btn btn-secondary" href="#why-stackhands">Compare vs Stock Tooling</a>
-    <a class="btn btn-secondary" href="/eessi/">Part I: Software from EESSI</a>
-    <a class="btn btn-secondary" href="/commands.html">Copyable Cluster Commands</a>
+    <a class="btn btn-primary" href="/stackhands/">Part IV: stackhands</a>
+    <a class="btn btn-secondary" href="#why-stackhands">Compared with stock tools</a>
+    <a class="btn btn-secondary" href="/eessi/">Part I: software from EESSI</a>
+    <a class="btn btn-secondary" href="/commands.html">Commands to copy</a>
   </div>
   <div class="pills">
-    <span>9 composable stackhands tools</span>
-    <span>Org-mode + Diátaxis docs</span>
-    <span>8 Carpentries Workbench lessons</span>
+    <span>9 stackhands tools</span>
+    <span>8 lessons</span>
     <span>Signed relocatable closures</span>
-    <span>0.17 ms warm arch guard</span>
-    <span>Atomic renameat2 live swaps</span>
+    <span>Rebuilds swapped in with <code>renameat2</code></span>
     <span>Offline RFC 9162 proofs</span>
   </div>
 </section>
 
 <div class="metrics-strip">
   <div class="metric">
-    <p class="metric-val">0.17 ms</p>
-    <p class="metric-label">Warm <code>eessi-arch-guard</code> verification vs ~46 ms Python startup (270x faster)</p>
+    <p class="metric-val">2.1 ms</p>
+    <p class="metric-label">One <code>eessi-arch-guard --shell</code> call on a <code>zen4</code> node when the target is already right. A <code>module reload</code> took 1127 ms.</p>
   </div>
   <div class="metric">
     <p class="metric-val">exit 78</p>
-    <p class="metric-label">Deterministic <code>EX_CONFIG</code> fail-fast on impossible CPU/GPU EESSI targets</p>
+    <p class="metric-label">With <code>--strict</code>, <code>eessi-arch-guard</code> exits 78 when EESSI has no build for the node's CPU.</p>
   </div>
   <div class="metric">
     <p class="metric-val">renameat2</p>
-    <p class="metric-label">Zero-window atomic directory exchange for live module rebuilds &amp; instant rollback</p>
+    <p class="metric-label"><code>eb-staged-rebuild</code> swaps the new tree in with one <code>renameat2</code> call and swaps it back the same way.</p>
   </div>
   <div class="metric">
     <p class="metric-val">1 PackStore</p>
-    <p class="metric-label">Constant-inode C2SP <code>tlog-tiles</code> + Ed25519 checkpoints with offline JSON proofs</p>
+    <p class="metric-label"><code>rfc9162</code> keeps its tiles and signed checkpoints in one file, and its proofs check offline.</p>
   </div>
 </div>
 
@@ -632,7 +629,7 @@ def render(out: Path) -> None:
     <article class="card">
       <span class="card-tag">Researcher</span>
       <h3>Extending EESSI for a lab or project</h3>
-      <p>Keep EESSI 2025.06 as your base, install missing packages into clean per-architecture overlays with <code>eb-local</code>, share or relocate verified builds with <code>eb-local closure</code>, and guard heterogeneous Slurm partitions with <code>eessi-arch-guard</code>.</p>
+      <p>Keep EESSI 2026.06 as the base. Build what it lacks into per-architecture overlays with <code>eb-local</code>. Share those builds with <code>eb-local closure</code>. Check the CPU target inside jobs with <code>eessi-arch-guard</code>.</p>
       <div class="card-links">
         <a href="/stackhands/02-user-builds-with-eb-local.html">Overlay guide</a>
         <a href="/stackhands/06-sharing-and-relocating-closures.html">Relocatable closures</a>
@@ -664,23 +661,23 @@ def render(out: Path) -> None:
 {COMPARISON_HTML}
 
 <section id="architecture">
-  <h2>How the nine tools compose over EasyBuild, EESSI, and Slurm</h2>
+  <h2>Where each tool sits</h2>
   <figure class="arch-figure">
     <img class="arch-light" src="/stackhands-arch.svg" alt="Four-layer stackhands architecture over EasyBuild, EESSI, Lmod, and Slurm">
     <img class="arch-dark" src="/stackhands-arch-dark.svg" alt="Four-layer stackhands architecture over EasyBuild, EESSI, Lmod, and Slurm">
-    <figcaption>Each component solves one boundary cleanly and can be adopted independently: plan and shard with <code>eb-stack</code>, orchestrate with <code>eb-pipeline</code> or <code>easybuild-workflow-template</code>, overlay with <code>eb-local</code>, protect runtime and live swaps with <code>eessi-arch-guard</code>, <code>eb-staged-rebuild</code>, and <code>eb-keep-logs</code>, backed by <code>zig-common</code> and <code>rfc9162</code>.</figcaption>
+    <figcaption>Each tool works on its own. <code>eb-stack</code> plans and shards the builds. <code>eb-pipeline</code> or <code>easybuild-workflow-template</code> runs them. <code>eb-local</code> builds overlays. <code>eessi-arch-guard</code> and <code>eb-staged-rebuild</code> run at job time and at rebuild time, next to <code>eb-keep-logs</code>. <code>zig-common</code> is the shared Zig library. <code>rfc9162</code> writes the signed log.</figcaption>
   </figure>
 </section>
 
 <section id="components">
-  <h2>All nine stackhands components</h2>
-  <p>Every repository publishes Diátaxis documentation authored in Org-mode (Tutorials, How-to guides, Explanation including explicit comparisons against stock EasyBuild/EESSI, and Reference). For the underlying mechanics of EasyBuild itself, see the companion book <a href="https://hpceb.rgoswami.me/">What EasyBuild Is Doing</a>.</p>
+  <h2>The nine tools</h2>
+  <p>Each card links to the tool's docs and source, and to the episode that uses it. How EasyBuild itself builds a module is in the companion book <a href="https://hpceb.rgoswami.me/">What EasyBuild Is Doing</a>.</p>
   {stackhands_cards_html()}
 </section>
 
 <section id="curriculum">
-  <h2>Four-part workshop curriculum (8 Carpentries Workbench lessons)</h2>
-  <p>Every lesson lives at <code>https://supersurf.rgoswami.me/&lt;slug&gt;/</code>. Parts I through III cover introductory supercomputing through hybrid MPI/OpenMP performance; Part IV introduces the full <code>stackhands</code> software-stack lifecycle. Rows marked "(cut first)" drop first when a live session runs short on time.</p>
+  <h2>Four parts, eight lessons</h2>
+  <p>Every lesson lives at <code>https://supersurf.rgoswami.me/&lt;slug&gt;/</code>. Parts I to III go from a first job to hybrid MPI and OpenMP performance. Part IV covers stackhands. Rows marked "(cut first)" drop first when a live session runs short.</p>
   <div class="table-wrap">
     <table>
       <thead><tr><th>Session</th><th>Length</th><th>Focus</th><th>Lessons</th></tr></thead>

@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Unit tests for tooling/inject_seo.py."""
+
+from __future__ import annotations
+
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+from inject_seo import BASE, MARKER, canonical, clip, describe, inject_html, process_tree
+
+EPISODE = (
+    "<!doctype html><html><head><title>Lesson: Builds with eb-local</title></head><body>"
+    '<main id="main-content"><h1>Builds</h1><p>Last updated on 2026-12-09</p>'
+    '<h3 class="card-title">Questions</h3> <ul><li>Why do <code>eb --prefix</code> installs drift?</li>'
+    "<li>What does a wrapper check &amp; record?</li></ul>"
+    "<p>This paragraph is long enough to serve as a description of the page.</p></main></body></html>"
+)
+
+
+class InjectSeoTests(unittest.TestCase):
+    def test_description_is_the_questions(self) -> None:
+        self.assertEqual(describe(EPISODE, "t"), "Why do eb --prefix installs drift? What does a wrapper check & record?")
+
+    def test_description_falls_back_to_the_first_real_paragraph(self) -> None:
+        page = "<main><p>Last updated on 2026-12-09</p><p>short</p><p>The first paragraph that says what this page covers.</p></main>"
+        self.assertEqual(describe(page, "t"), "The first paragraph that says what this page covers.")
+        self.assertEqual(describe("<main></main>", "Only a title"), "Only a title")
+
+    def test_clip_cuts_at_a_word(self) -> None:
+        out = clip("word " * 60)
+        self.assertLessEqual(len(out), 160)
+        self.assertTrue(out.endswith("word..."))
+
+    def test_canonical(self) -> None:
+        self.assertEqual(canonical(Path("stackhands/02-x.html")), f"{BASE}/stackhands/02-x.html")
+        self.assertEqual(canonical(Path("stackhands/instructor/02-x.html")), f"{BASE}/stackhands/02-x.html")
+        self.assertEqual(canonical(Path("stackhands/index.html")), f"{BASE}/stackhands/")
+        self.assertEqual(canonical(Path("index.html")), f"{BASE}/")
+
+    def test_injects_once_and_escapes(self) -> None:
+        rel = Path("stackhands/02-x.html")
+        once = inject_html(EPISODE, rel)
+        self.assertEqual(once.count(MARKER), 1)
+        self.assertEqual(inject_html(once, rel), once)
+        self.assertIn('content="Why do eb --prefix installs drift? What does a wrapper check &amp; record?"', once)
+        self.assertIn(f'<link rel="canonical" href="{BASE}/stackhands/02-x.html">', once)
+        data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', once, re.S).group(1))
+        self.assertEqual(data["@type"], "LearningResource")
+        self.assertEqual(data["name"], "Lesson: Builds with eb-local")
+
+    def test_skips_redirects(self) -> None:
+        redirect = '<html><head><meta http-equiv="refresh" content="0; url=/x.html"></head></html>'
+        self.assertEqual(inject_html(redirect, Path("a.html")), redirect)
+
+    def test_lesson_config_and_site_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "docs"
+            lessons = Path(tmp) / "lessons"
+            (root / "stackhands").mkdir(parents=True)
+            (lessons / "stackhands").mkdir(parents=True)
+            (lessons / "stackhands" / "config.yaml").write_text(
+                'title: "Operating stacks"\nkeywords: "easybuild, eessi"\nlicense: CC-BY 4.0\n', encoding="utf-8"
+            )
+            (root / "stackhands" / "02-x.html").write_text(EPISODE, encoding="utf-8")
+            (root / "stackhands" / "sitemap.xml").write_text("<urlset/>", encoding="utf-8")
+            self.assertEqual(process_tree(root, lessons, check_only=True), 3)
+            self.assertEqual(process_tree(root, lessons), 0)
+            self.assertEqual(process_tree(root, lessons, check_only=True), 0)
+            page = (root / "stackhands" / "02-x.html").read_text(encoding="utf-8")
+            self.assertIn('<meta name="keywords" content="easybuild, eessi">', page)
+            self.assertIn('"isPartOf": {"@type": "Course", "name": "Operating stacks"', page)
+            self.assertIn(f"<loc>{BASE}/stackhands/sitemap.xml</loc>", (root / "sitemap.xml").read_text(encoding="utf-8"))
+            self.assertIn(f"Sitemap: {BASE}/sitemap.xml", (root / "robots.txt").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()
