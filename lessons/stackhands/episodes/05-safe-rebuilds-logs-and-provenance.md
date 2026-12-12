@@ -859,6 +859,36 @@ A Tcl module file writes the line as `set root`, and a script over many files wa
 
 :::
 
+### Is anything below this directory still in use?
+
+`used` is the question before a removal: which paths below a prefix appear in the records at all.
+
+```bash
+eb-keep-logs used --prefix "$HOME/usage-demo/modules/zlib" moduleUsage.log
+```
+
+```output
+path=/home/alice/usage-demo/modules/zlib/1.3.1-GCCcore-15.2.0.lua kind=module-load last=1796306731.000000 count=1
+```
+
+One module file below the prefix was loaded once, and `last=` is the time of that load.
+With `--require-none` the same hit makes the exit status 2, which is how `eb-local uninstall --usage-log` decides to remove nothing.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+
+```bash
+grep -c "path=$HOME/usage-demo/modules/zlib/" moduleUsage.log
+```
+
+That counts Lmod records.
+`used` reads XALT run and link records in the same files, for programs and libraries below the prefix.
+
+:::
+
 ## Reference
 
 - [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
