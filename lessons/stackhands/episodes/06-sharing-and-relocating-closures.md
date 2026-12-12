@@ -20,7 +20,7 @@ exercises: 15
 
 ## What you need
 
-- `eb-local` 3.11.1 on `PATH`, on the sending and on the receiving machine ([Setup](../learners/setup.md)).
+- `eb-local` 3.13.0 on `PATH`, on the sending and on the receiving machine ([Setup](../learners/setup.md)).
 - A module you built into your own prefix or a project prefix.
   The commands use `my-tool/1.2.3-foss-2026.1` in its place; `eb-local list` prints the names you have.
   The recorded outputs use the GROMACS build of [the GROMACS episode](08-user-request-gromacs-plumed.md); the job script in its Step 4 recreates that build in about 75 minutes on a full node.

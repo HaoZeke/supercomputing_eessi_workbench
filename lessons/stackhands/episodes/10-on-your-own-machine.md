@@ -29,7 +29,7 @@ A file is fetched the first time something opens it and cached after that.
 
 - A Linux machine, or Linux under WSL, with CernVM-FS installed and the EESSI repository mounted: `ls /cvmfs/software.eessi.io/versions/2026.06` lists directories.
   [The EESSI documentation](https://www.eessi.io/docs/getting_access/native_installation/) has the install steps.
-- `eb-local` 3.11.1 on `PATH` ([Setup](../learners/setup.md)).
+- `eb-local` 3.13.0 on `PATH` ([Setup](../learners/setup.md)).
 - A project directory.
   The commands use `~/projects/analysis` in its place.
 - One C file, `hello.c`, which you write.

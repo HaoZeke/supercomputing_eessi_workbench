@@ -22,9 +22,9 @@ exercises: 15
 
 - A Slurm cluster whose login nodes and compute nodes have different CPU types, with EESSI 2026.06 mounted.
   On a cluster with one CPU type the commands run and the guard finds nothing to reload.
-- `eessi-arch-guard` 0.5.0 at a path that the compute nodes see, such as `~/.local/bin` on a shared home.
+- `eessi-arch-guard` 0.5.1 at a path that the compute nodes see, such as `~/.local/bin` on a shared home.
   [Setup](../learners/setup.md) has the download steps.
-- `eb-stack` 0.14.0 on `PATH` for the `--check-submit` command.
+- `eb-stack` 0.14.1 on `PATH` for the `--check-submit` command.
   The other modes do not need it.
 - A private directory for strict mode, made once: `mkdir -p -m 700 ~/.local/state/eessi-arch-guard`.
 - The name of a partition whose CPU differs from the login node's, for `YOUR_ZEN4_PARTITION`.

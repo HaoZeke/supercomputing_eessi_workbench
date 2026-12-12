@@ -38,7 +38,7 @@ A collapsed block under it shows the same step done by hand, so you can check wh
 - A directory on project or scratch storage for the checkout, with room for the install prefix.
 - The partition names and the local-disk feature of your site, for `YOUR_PARTITION`, `YOUR_SERVICE_PARTITION` and `YOUR_LOCAL_DISK_FEATURE`.
 - The stackhands tools.
-  Step 0 installs them into the checkout: `eb-local` 3.11.1, `eb-stack` 0.14.0, `eb-staged-rebuild` 3.3.0, `eb-keep-logs` 0.5.0 and `eessi-arch-guard` 0.5.0.
+  Step 0 installs them into the checkout: `eb-local` 3.13.0, `eb-stack` 0.14.1, `eb-staged-rebuild` 3.3.1, `eb-keep-logs` 0.5.0 and `eessi-arch-guard` 0.5.1.
 - For Step 7, an Ed25519 key pair for the [ledger](../learners/reference.md#glossary); the two `openssl` lines in [the rebuild episode](05-safe-rebuilds-logs-and-provenance.md) make one.
   For Step 8, a project directory your group can write.
 - No result of an earlier episode.
@@ -142,7 +142,7 @@ installed eb-pipeline
 tools: /home/you/eon-stack/.tools/bin
 ```
 
-`tools.yaml`, which [Setup](../learners/setup.md) shows in full, pins five tools: `eb-local` 3.11.1, `eessi-arch-guard` 0.5.0, `eb-keep-logs` 0.5.0, `eb-staged-rebuild` 3.3.0 and `eb-stack` 0.14.0.
+`tools.yaml`, which [Setup](../learners/setup.md) shows in full, pins five tools: `eb-local` 3.13.0, `eessi-arch-guard` 0.5.1, `eb-keep-logs` 0.5.0, `eb-staged-rebuild` 3.3.1 and `eb-stack` 0.14.1.
 `eb-pipeline` is not in that file, and no rule of the workflow runs it.
 Step 9 is the one step that names it; to try it there, install its release file by hand as Setup describes.
 The workflow puts `.tools/bin` first on `PATH` inside each job, so a different `eb-local` in your login environment does not change what a run uses.
@@ -154,10 +154,10 @@ The workflow puts `.tools/bin` first on `PATH` inside each job, so a different `
 Download each release binary from its GitHub release page, compare it with the published `SHA256SUMS`, and place it on `PATH`:
 
 ```bash
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.11.1/eb-local-3.11.1-x86_64-linux-musl
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.11.1/SHA256SUMS
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.13.0/eb-local-3.13.0-x86_64-linux-musl
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.13.0/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-install -m 755 eb-local-3.11.1-x86_64-linux-musl ~/.local/bin/eb-local
+install -m 755 eb-local-3.13.0-x86_64-linux-musl ~/.local/bin/eb-local
 ```
 
 Repeat for the other tools; [Setup](../learners/setup.md) lists each file name and release.
@@ -1230,7 +1230,7 @@ Site settings live in `config.local.yaml`, which Git ignores:
 
 ```yaml
 target: x86_64/amd/zen2
-eb_local_version: "3.11.1"
+eb_local_version: "3.13.0"
 install_root: "~/eessi-workflow-installs"
 slurm:
   partition: YOUR_PARTITION

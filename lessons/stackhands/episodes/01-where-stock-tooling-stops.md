@@ -22,7 +22,7 @@ exercises: 15
 - Nothing on disk and no tool installed.
   This episode is reading, and it depends on no other episode.
 - To try a command from a later episode, a shell on a machine with EESSI 2026.06 mounted and the tools from [Setup](../learners/setup.md).
-  The releases there are `eb-local` 3.11.1, `eb-stack` 0.14.0, `eb-staged-rebuild` 3.3.0, `eb-keep-logs` 0.5.0, `eb-pipeline` 0.7.1 and `eessi-arch-guard` 0.5.0.
+  The releases there are `eb-local` 3.13.0, `eb-stack` 0.14.1, `eb-staged-rebuild` 3.3.1, `eb-keep-logs` 0.5.0, `eb-pipeline` 0.8.1 and `eessi-arch-guard` 0.5.1.
 - The words this lesson uses for EasyBuild and for its own tools are in the [glossary](../learners/reference.md#glossary).
   Each episode links a term at its first use.
 

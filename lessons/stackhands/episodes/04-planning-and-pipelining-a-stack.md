@@ -19,7 +19,7 @@ exercises: 15
 
 ## What you need
 
-- `eb-stack` 0.14.0 and `eb-pipeline` 0.7.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
+- `eb-stack` 0.14.1 and `eb-pipeline` 0.8.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
   The two `stack admit` runs need nothing else: no cluster, no EESSI, no build.
 - For `stack shard`: a build list and a directory of [easyconfigs](../learners/reference.md#glossary).
   This episode shows a build list.
@@ -905,7 +905,7 @@ EasyBuild also searches the letter directory of the robot path and the source pa
 
 Step 2 needs a cluster and a real build list.
 The next eight commands of `eb-pipeline`, and `eb-junit`, answer on one machine in under a second, with a six-line stand-in for `eb` that builds nothing.
-They were run with `eb-pipeline` 0.8.1, a later release than the 0.7.1 that [the setup page](../learners/setup.md) pins, and every output block is what the command printed.
+They were run with `eb-pipeline` 0.8.1, and every output block is what the command printed.
 
 Save this script as `setup-pipeline-demo.sh` in your home directory and run it once with `bash setup-pipeline-demo.sh`:
 

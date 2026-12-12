@@ -32,7 +32,7 @@ Paths, user names and job numbers are replaced; outputs are otherwise as printed
 
 ## What you need
 
-- `eb-local` 3.11.1 on `PATH` ([Setup](../learners/setup.md)).
+- `eb-local` 3.13.0 on `PATH` ([Setup](../learners/setup.md)).
 - A Slurm cluster with EESSI 2026.06 mounted and nodes with a node-local disk.
 - A project directory your group can write, for the install prefix.
   The commands use `/project/mygroup/eb-overlay` in its place.

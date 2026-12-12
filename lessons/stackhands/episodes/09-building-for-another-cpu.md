@@ -30,7 +30,7 @@ The build service runs on one machine and the stack serves five CPU types.
 
 ## What you need
 
-- `eb-local` 3.11.1 on `PATH` ([Setup](../learners/setup.md)).
+- `eb-local` 3.13.0 on `PATH` ([Setup](../learners/setup.md)).
 - A Linux machine with EESSI 2026.06 mounted.
   The first two sections need nothing more than a compute node and `module load GCC/15.2.0`.
 - For a masked build: `/dev/kvm`, or a kernel that can fault `CPUID` (Linux 4.12 on Intel, 6.17 on AMD).
