@@ -381,6 +381,7 @@ install -m 755 eessi-arch-guard-VERSION-x86_64-linux-musl /usr/local/sbin/eessi-
 #   TaskProlog=/usr/local/sbin/eessi-arch-guard
 ```
 
+Not run for this lesson: it needs root on every compute node.
 Slurm starts a task prolog with no arguments.
 The guard then runs with its defaults and is fail-open: after a failed reload it exits 0 and the task starts with the environment it was submitted with.
 The hand version is a script of your own at that path.
