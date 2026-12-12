@@ -35,10 +35,10 @@ pixi run tools
 
 ```output
 eb-keep-logs 0.5.0 (x86_64-linux-musl, safe, zig 0.17.1, f11024d)
-eb-local 3.13.0 (x86_64-linux-musl, safe, zig 0.17.1, e0dc345)
-eb-stack 0.14.0
+eb-local 3.14.0 (x86_64-linux-musl, safe, zig 0.17.1, 22b3175)
+eb-stack 0.14.1
 eb-staged-rebuild 3.3.1 (x86_64-linux-musl, safe, zig 0.17.1, be29f71)
-eessi-arch-guard 0.5.0 (x86_64-linux-musl, safe, zig 0.17.1, 24196af)
+eessi-arch-guard 0.5.1 (x86_64-linux-musl, safe, zig 0.17.1, 003e460)
 tools: /home/you/eon-stack/.tools/bin
 ```
 
@@ -51,10 +51,10 @@ tools: /home/you/eon-stack/.tools/bin
 Download each release binary from its GitHub release page, compare it with the published `SHA256SUMS`, and place it on `PATH`:
 
 ```bash
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.13.0/eb-local-3.13.0-x86_64-linux-musl
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.13.0/SHA256SUMS
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.14.0/eb-local-3.14.0-x86_64-linux-musl
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.14.0/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-install -m 755 eb-local-3.13.0-x86_64-linux-musl ~/.local/bin/eb-local
+install -m 755 eb-local-3.14.0-x86_64-linux-musl ~/.local/bin/eb-local
 ```
 
 Repeat for the other four tools. The cost is not the typing. It is that the versions now live in your shell history, and the next person who repeats the build has to guess them.
@@ -666,6 +666,46 @@ prebuildopts = 'RUSTFLAGS="-C linker=gcc" '
 ```
 
 This is the general shape of a mixed-language build in EasyBuild: each language's own build tool has to be pointed at the wrapped compilers, and the sanity check is what tells you one was missed.
+
+The sixth run built and installed eOn, and then `eb-local` refused it:
+
+```output
+violation: avx512f x22931 in .../software/eOn/3.7.1-foss-2026.1/lib/libeonclib.so, first at 0x466e8a: vbroadcastsd zmm2,QWORD PTR [rip+0x6675dc]
+violation: avx512f x2574 in .../software/eOn/3.7.1-foss-2026.1/lib/librgpot_pot.so, first at 0x98942: vbroadcastsd zmm0,QWORD PTR [rdi+0x50]
+eb-local audit-isa: 97198 zmm instructions
+eb-local audit-isa: 122561 instruction(s) beyond x86_64/amd/zen2 in 6 file(s)
+eb-local: the ISA audit of .../software/eOn/3.7.1-foss-2026.1 for x86_64/amd/zen2 failed
+```
+
+After a `--cpu-target` build, `eb-local` disassembles what was installed and looks for instructions the target CPU does not have. A zen2 core has no AVX-512, and a program that reaches one of these instructions there dies with an illegal instruction. That is the failure the audit exists to catch: a build that picked up `-march=native` on a newer node, or a bundled library that ignored the compiler flags.
+
+This is not that failure, and the way to tell is to ask which function each address lies in:
+
+```bash
+nm -C --defined-only -n lib/libeonclib.so | less    # the last symbol at or below 0x466e8a
+```
+
+```output
+0000000000466e80 T eonc::pbc::N_AVX3::wrapMinimumImage(double*, unsigned long)
+```
+
+`N_AVX3` is one of the per-CPU copies that Highway's dynamic dispatch compiles of the same function; the library picks one after a CPU check when it starts. The other reported addresses lie in `rgpot::simd::exp_fixed_n.avx512f` (a GCC `target_clones` copy), `minimage::fixed::avx512::fixed_many`, `linkcell::pairs::avx512_scan` and the `simd512` kernels of a Rust matrix library, all chosen the same way. eOn carries AVX-512 code on purpose and runs it only where it exists.
+
+The audit cannot know that from the instructions alone, so the recipe's owner says it, in a file with the reason:
+
+```text
+# examples/eon/dispatch-allow.txt
+eOn avx512f,avx512dq,avx512bw,avx512vl,vpclmulqdq,fma4
+```
+
+and the variant layer names the file:
+
+```yaml
+# examples/eon/core.yaml
+audit_allow: examples/eon/dispatch-allow.txt
+```
+
+The workflow passes it to `eb-local --audit-allow` (release 3.14.0 and later), which adds the entry to the list of packages `eb-local` already knows to dispatch at run time. The audit then prints these findings as `dispatch` and passes. It still fails on a feature the file does not list, and on the same instructions in any other package the build installs, which `--no-audit` would not. The file is part of the prefix identity, so adding it builds into a new prefix.
 
 ::: callout
 
