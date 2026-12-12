@@ -37,7 +37,7 @@ Three things work without any of this episode:
 
 - **Build it in the shared place.** If the group has a project directory, install there from the start (`eb-local --project DIR`, or `EESSI_PROJECT_INSTALL=DIR` with EESSI-extend).
   Nothing ever moves.
-  Most groups need only this.
+  This is enough for most groups.
 - **Rebuild from the recipe.** Send the [easyconfig](../learners/reference.md#glossary) and its patches.
   The receiver runs the same build on their cluster.
   It costs their compute time and gives them binaries for their CPU, which a copied build cannot.

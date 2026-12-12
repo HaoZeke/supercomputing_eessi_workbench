@@ -20,7 +20,7 @@ title: "Reference"
 
 Each tool does more than one lesson can run.
 This table lists every command of every tool, read from the tools' source, with the episode that runs it.
-Where the lesson only names a command, the episode listed is the one whose problem it extends, and the tool's own reference has the details.
+Where the lesson names a command without running it, the episode listed is the one whose problem it extends, and the tool's own reference has the details.
 "Runs" means the episode gives the full command as a step to type, most often with its output.
 A command an episode names in passing counts as "extends".
 

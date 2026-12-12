@@ -2,6 +2,8 @@
 # The house prose-human rule set with two differences: findings below
 # error level do not set the exit code, and the acronym rule is off,
 # because it flags every EESSI, MPI and RFC in the text.
+# The review register rule is off as well: it reads "proof" as a grading
+# word, and the lesson uses it for the RFC 9162 inclusion proof.
 name = "lesson-gate"
 description = "Lesson gate: rgoswami + write-good + proselint + Readability + harper, errors fail."
 severity_floor = "error"
@@ -23,6 +25,7 @@ lexical_disable = [
   "proselint.GenderBias",
   "proselint.GroupTerms",
   "proselint.Spelling",
+  "rgoswami.ReviewRegister",
 ]
 
 [engines]
