@@ -70,9 +70,9 @@ A command an episode names in passing counts as "extends".
 | `eessi-arch-guard --shell --strict` | The same as `export` and `unset` lines for a batch script; `--strict` exits 78 on a failed decision | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md), [7](../episodes/07-from-scratch-eon.md) |
 | `eessi-arch-guard --dry-run --json` | Show the decision without changing anything | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
 | `eessi-arch-guard --check-submit --target T` | Before `sbatch`: check the loaded modules against the target the job will get | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
-| `--chain PATH`, `--timeout SEC`, `--syslog TARGET` | Run an existing prolog first; bound the decision; send decisions to syslog | extends [3](../episodes/03-guarding-heterogeneous-jobs.md) |
-| `eessi-arch-guard --check-mount` | Check the CernVM-FS mount and the order of `MODULEPATH` | extends [3](../episodes/03-guarding-heterogeneous-jobs.md) |
-| `eessi-arch-guard --check-revision --stat FILE` | Read the CernVM-FS client revision and compare it with a minimum | extends [3](../episodes/03-guarding-heterogeneous-jobs.md) |
+| `--chain PATH`, `--timeout SEC`, `--syslog TARGET` | Run an existing prolog first; bound the decision; send decisions to syslog | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
+| `eessi-arch-guard --check-mount` | Check the CernVM-FS mount and the order of `MODULEPATH` | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
+| `eessi-arch-guard --check-revision --stat FILE` | Read the CernVM-FS client revision and compare it with a minimum | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
 
 ### `eb-stack` ([reference](https://eb-stack.rgoswami.me/))
 
