@@ -1273,7 +1273,7 @@ readelf -d /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/z
 
 A string inside a binary file cannot grow in place.
 The fixture path is shorter than the base path, so the rest of the old string is `/`.
-A project prefix is often longer than the base path, and then the absolute path does not fit.
+A project prefix is often longer than the base path, and then the full path does not fit.
 A run path has a second way to name a directory: `$ORIGIN`, the directory of the file that holds the run path.
 The program and the forwarder are in one software directory, so the way from one to the other is a few components whatever the prefix is.
 With the same trees under `/home/alice/fixture/projects/alice-materials-prefix`, `rebind` says which form it wrote:
@@ -1320,7 +1320,7 @@ Coverage of /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/
 
 After a give back the same program runs the base copy again, with no second rebind: it names the link, and the link moved.
 
-Each file is replaced by a rename, with its mode, owner and times kept, and a read-only install directory is opened for the rename and closed again.
+Each file is replaced by a rename, with its mode, owner and times kept, and a write-protected install directory is opened for the rename and closed again.
 The `easybuild` directory of the tree, with the log of its build, is not touched.
 `--only NAME/VERSION` restricts the run to the trees you name.
 `app/1.0` is not a candidate: none of its files names `val/1.0`.
@@ -1943,7 +1943,7 @@ For each program, name the level that gives it the patched library, or say that 
 
 1. The link.
    Its run path names your path.
-2. `eb-local rebind`, which rewrites its files once: the absolute path when it fits, a run path relative to the file when your path is longer.
+2. `eb-local rebind`, which rewrites its files once: the full path when it fits, a run path relative to the file when your path is longer.
    When it refuses the tree, the loader hook, with `LD_AUDIT` set in the process, or a rebuild.
    After a rebind `consumers` lists it under `bound by path`; after `[forwarders] hook = "env"`, it marks it `[covered by the loader hook]`.
 3. The loader hook.

@@ -495,7 +495,7 @@ eb-local closure export my-tool/1.2.3-foss-2026.1 \
   --ledger-proof my-tool.ledger-proof.json   # from `eb-stack ledger prove ... --out`; optional
 ```
 
-On the destination machine, verify the manifest, SHA-256 [digests](../learners/reference.md#glossary), OpenSSH `SSHSIG` signature, and optional `eb-stack` RFC 9162 [ledger](../learners/reference.md#glossary) [inclusion proof](../learners/reference.md#glossary) before importing:
+On the destination machine, verify the file list, SHA-256 [digests](../learners/reference.md#glossary), OpenSSH `SSHSIG` signature, and optional `eb-stack` RFC 9162 [ledger](../learners/reference.md#glossary) [inclusion proof](../learners/reference.md#glossary) before importing:
 
 ``` bash
 eb-local closure verify my-tool-closure.tar.zst \
