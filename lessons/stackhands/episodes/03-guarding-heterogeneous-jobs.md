@@ -290,6 +290,7 @@ fi
 ```
 
 This works, and for one group's scripts it may be all you want.
+The question about a cluster with one CPU type, under "More commands for this problem", runs it on a node whose environment was loaded for another target.
 What it leaves to you:
 
 - It never runs for an interactive `srun`, which has no script.
@@ -343,6 +344,15 @@ echo "detected: $(/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetec
 /cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh accelpath   # the GPU target, where the node has one
 ```
 
+On a zen5 node without a GPU, with EESSI 2026.06 loaded, the three lines printed:
+
+```output
+loaded:   x86_64/amd/zen5
+detected: x86_64/amd/zen5
+```
+
+The `accelpath` line printed nothing and returned status 3, its answer on a node where it finds no accelerator.
+
 `--check-submit --target T` reads `LOADEDMODULES` and looks for each module in the module tree of target `T`.
 With EESSI loaded, the same loop is:
 
@@ -354,6 +364,9 @@ for m in ${LOADEDMODULES//:/ }; do
     [ -e "$tree/$m.lua" ] || echo "loaded module absent from $target: $m"
 done
 ```
+
+With `SciPy-bundle/2026.05-gfbf-2026.1` loaded on a zen5 node the loop printed nothing: each of the 29 loaded modules has a zen4 build.
+"More commands for this problem" runs it again with a module that zen4 lacks.
 
 The guard makes the comparison through `eb-stack stack arch`, so it needs `eb-stack` on `PATH`.
 It also counts modules installed with EESSI-extend, under `versions/$EESSI_VERSION/software/$EESSI_OS_TYPE/$target/modules/all` of `EESSI_USER_INSTALL` and `EESSI_PROJECT_INSTALL`.
@@ -537,6 +550,364 @@ x86_64/amd/zen5
 The first line is what the environment was loaded for and the second is what EESSI's own detection script says about this node.
 The guard runs the same script.
 It also reads the cgroup of the task, so a task is judged by the processors it may run on.
+
+:::
+
+The next six questions were run with `eessi-arch-guard` 0.5.1, and with `eb-stack` 0.14.1 for `--check-submit`.
+They ran in batch jobs on one zen5 node with EESSI 2026.06, and every output block is what the commands printed.
+
+### Which revision of EESSI does this node have?
+
+A module that was published an hour ago is not on a node until its CernVM-FS client has fetched the new catalog.
+`--check-revision` reads the revision from the output of `cvmfs_config stat`, which you save to a file first:
+
+```bash
+cvmfs_config stat software.eessi.io > cvmfs-stat.txt
+eessi-arch-guard --check-revision --stat cvmfs-stat.txt
+```
+
+```output
+revision 34648
+```
+
+With `--min` the command compares, and its exit status says whether the node has caught up:
+
+```bash
+eessi-arch-guard --check-revision --stat cvmfs-stat.txt --min 40000; echo "status $?"
+```
+
+```output
+behind revision 34648 is older than 40000
+status 1
+```
+
+The node had the revision of the first output, so a job that needs revision 40000 has to wait.
+Status 0 means the node is at `--min` or newer, and status 2 that the file has no revision in it.
+The command reads the file and does not refresh the client.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson:
+
+```bash
+attr -g revision /cvmfs/software.eessi.io
+cvmfs_config stat -v software.eessi.io | grep Revision
+```
+
+```output
+Attribute "revision" had a 5 byte value for /cvmfs/software.eessi.io:
+34648
+File Catalog Revision: 34648 (expires in 1 minutes)
+```
+
+CernVM-FS gives the revision as the extended attribute `user.revision` of the mount point, which `attr -g revision` reads.
+`cvmfs_config stat -v` prints it with the time until the client looks for a newer catalog.
+The comparison with a minimum is `[ "$rev" -ge 40000 ]` in a script of your own.
+
+:::
+
+### Is EESSI a CernVM-FS mount here, and which modules come first?
+
+A directory `/cvmfs/software.eessi.io` that somebody copied to a local disk passes `ls` and is not the client mount.
+`--check-mount` reads the mount table for the repository, and `MODULEPATH` for the order of two module directories.
+With no other option the two are the site directory and the EESSI directory that the `EESSI` module set:
+
+```bash
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash >/dev/null 2>&1
+eessi-arch-guard --check-mount; echo "status $?"
+```
+
+```output
+ok   /cvmfs/software.eessi.io is on a cvmfs mount (fuse, source cvmfs2)
+ok   site modules /cvmfs/software.eessi.io/host_injections/2026.06/software/linux/x86_64/amd/zen5/modules/all precede /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen5/modules/all
+status 0
+```
+
+Both lines say `ok`: the repository is a `fuse` mount whose source is `cvmfs2`, and the site directory comes before EESSI's on `MODULEPATH`.
+`--site` names another directory to look for.
+Here it is the project tree of [the eb-local episode](02-user-builds-with-eb-local.md), which this shell has not loaded:
+
+```bash
+eessi-arch-guard --check-mount --site /project/mygroup/eb-overlay/versions/2026.06/software/linux/$EESSI_SOFTWARE_SUBDIR/modules/all --eessi "$EESSI_SOFTWARE_PATH/modules/all"; echo "status $?"
+```
+
+```output
+ok   /cvmfs/software.eessi.io is on a cvmfs mount (fuse, source cvmfs2)
+FAIL site modules /project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen5/modules/all are not on MODULEPATH
+status 1
+```
+
+Status 1 and a `FAIL` line: a `module load` in this shell does not find the project's modules.
+After `eval "$(eb-local --project /project/mygroup/eb-overlay env)"` the same command printed two `ok` lines and status 0.
+Status 2 means the command could not make the check, for example in a shell with no EESSI loaded and no `--site` and `--eessi`.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson, in the same shell:
+
+```bash
+findmnt -T /cvmfs/software.eessi.io -o TARGET,SOURCE,FSTYPE
+echo "$MODULEPATH" | tr ':' '\n' | grep -n 'modules/all$'
+```
+
+```output
+TARGET                   SOURCE    FSTYPE
+/cvmfs/software.eessi.io systemd-1 autofs
+/cvmfs/software.eessi.io cvmfs2    fuse
+1:/cvmfs/software.eessi.io/host_injections/2026.06/software/linux/x86_64/amd/zen5/modules/all
+2:/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen5/modules/all
+```
+
+The mount table has two entries for the path: the `autofs` entry that waits for the first access, and the `fuse` mount from `cvmfs2` that it starts.
+The second command numbers the entries of `MODULEPATH`, and Lmod searches the lower number first.
+The guard reads the same table from `/proc/self/mountinfo`.
+
+:::
+
+### Will the loaded modules exist where the job runs?
+
+`--check-submit --target` runs on the login node, before `sbatch`.
+It looks for each loaded module in the module tree of the target the job will get:
+
+```bash
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash >/dev/null 2>&1
+module load SciPy-bundle/2026.05-gfbf-2026.1
+eessi-arch-guard --check-submit --target x86_64/amd/zen4; echo "status $?"
+```
+
+```output
+eessi-arch-guard: check-submit: 29 loaded module(s) available for x86_64/amd/zen4
+status 0
+```
+
+One `module load` brought in 28 more modules, and zen4 has all 29.
+The usual miss is a module that a project built on one node type.
+The next lines write a one-line module `mytool/1.0` into the project tree for this node's target, load it, and ask again:
+
+```bash
+export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
+mods=$EESSI_PROJECT_INSTALL/versions/2026.06/software/linux/$EESSI_SOFTWARE_SUBDIR/modules/all
+mkdir -p "$mods/mytool"
+echo 'setenv("MYTOOL_VERSION", "1.0")' > "$mods/mytool/1.0.lua"
+module load EESSI-extend 2>/dev/null
+module load mytool/1.0
+eessi-arch-guard --check-submit --target x86_64/amd/zen4; echo "status $?"
+```
+
+```output
+eessi-arch-guard: check-submit: loaded module absent from x86_64/amd/zen4: mytool/1.0
+status 1
+```
+
+Status 1, and the line names the module: the job would start on zen4 without `mytool`.
+[Building for another CPU](09-building-for-another-cpu.md) is the way to give zen4 its own build before you submit.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson, in the same shell: the loop from the "By hand" section above.
+
+```bash
+target=x86_64/amd/zen4
+tree=$EESSI_PREFIX/software/$EESSI_OS_TYPE/$target/modules/all
+for m in ${LOADEDMODULES//:/ }; do
+    case $m in EESSI/*) continue ;; esac
+    [ -e "$tree/$m.lua" ] || echo "loaded module absent from $target: $m"
+done
+```
+
+```output
+loaded module absent from x86_64/amd/zen4: mytool/1.0
+```
+
+The loop prints the same module here.
+It reads the EESSI tree alone, so it would print that line for a project module that zen4 does have.
+The guard reads the project tree and your own tree too.
+
+:::
+
+### What does a reload look like on a cluster with one CPU type?
+
+On such a cluster the guard finds nothing to reload.
+To see a reload anyway, load EESSI for an older target than the node's and then unset the variable that pinned it.
+The shell is then in the state that a step inherits from a login node with an older CPU:
+
+```bash
+export EESSI_SOFTWARE_SUBDIR_OVERRIDE=x86_64/amd/zen4
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash >/dev/null 2>&1
+unset EESSI_SOFTWARE_SUBDIR_OVERRIDE
+echo "$EESSI_SOFTWARE_SUBDIR"
+eessi-arch-guard | cut -c 1-100
+```
+
+```output
+x86_64/amd/zen4
+export EESSI_ARCHDETECT_OPTIONS=x86_64/amd/zen5:x86_64/amd/zen4:x86_64/amd/zen3:x86_64/amd/zen2:x86_
+export EESSI_ARCH_GUARD_RELOADED=x86_64/amd/zen4->x86_64/amd/zen5
+export EESSI_MODULEPATH=/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen5/mod
+export EESSI_SITE_MODULEPATH=/cvmfs/software.eessi.io/host_injections/2026.06/software/linux/x86_64/
+export EESSI_SITE_SOFTWARE_PATH=/cvmfs/software.eessi.io/host_injections/2026.06/software/linux/x86_
+export EESSI_SOFTWARE_PATH=/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen5
+export EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen5
+export LMOD_PACKAGE_PATH=/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen5/.l
+export LMOD_RC=/cvmfs/software.eessi.io/host_injections/2026.06/software/linux/x86_64/amd/zen5/.lmod
+export MODULEPATH=/cvmfs/software.eessi.io/host_injections/2026.06/software/linux/x86_64/amd/zen5/mo
+export _ModuleTable001_=X01vZHVsZVRhYmxlXyA9IHsKTVR2ZXJzaW9uID0gMywKY19yZWJ1aWxkVGltZSA9IDcyMDAsCmNf
+export _ModuleTable002_=IildXSwKfSwKZm4gPSAiL2N2bWZzL3NvZnR3YXJlLmVlc3NpLmlvL2luaXQvbW9kdWxlcy9FRVNT
+export _ModuleTable003_=elkwTDJkbGJtVnlhV01pS1E9PSIsCn0sClsiTDJOMmJXWnpMM052Wm5SM1lYSmxMbVZsYzNOcExt
+export _ModuleTable004_=b2Z0d2FyZS9saW51eC94ODZfNjQvYW1kL3plbjUvbW9kdWxlcy9hbGwiCiwgIi9jdm1mcy9zb2Z0
+export __LMOD_REF_COUNT_LMOD_RC=/cvmfs/software.eessi.io/host_injections/2026.06/software/linux/x86_
+export __LMOD_REF_COUNT_MODULEPATH=/cvmfs/software.eessi.io/host_injections/2026.06/software/linux/x
+print eessi-arch-guard: reloaded modules for x86_64/amd/zen5 (loaded for x86_64/amd/zen4)
+```
+
+The first line is the target the shell was loaded for, on a zen5 node.
+The other lines are what Slurm gets from the guard as a `TaskProlog`, which Slurm runs with no options as this command did.
+There is an `export` line for each variable the reload changed, cut to 100 characters here, and a `print` line that Slurm writes to the task's output.
+
+`step.sh` from the start of this episode, started from a shell in the same state:
+
+```bash
+srun --ntasks=1 --time=00:05:00 bash step.sh
+```
+
+```output
+== cpu: AMD Ryzen 9 9950X 16-Core Processor
+== inherited EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen4
+after module reload: x86_64/amd/zen5
+== after guard: EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen5
+```
+
+This shell loaded EESSI with EESSI's own init, so `module reload` detected zen5 again and the guard had nothing left to reload.
+On the site of the first output in this episode, `module reload` left the old target in place.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson from the same starting state: the reload block from the "By hand" section above, and one `echo`.
+
+```bash
+want=$(/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh cpupath | cut -d: -f1)
+if [ "${EESSI_SOFTWARE_SUBDIR-}" != "$want" ]; then
+    saved=$(module --terse list 2>&1 | grep -v '^EESSI')
+    module purge
+    unset EESSI_SOFTWARE_SUBDIR EESSI_SOFTWARE_SUBDIR_OVERRIDE EESSI_MODULEPATH \
+          EESSI_ACCELERATOR_TARGET EESSI_ACCELERATOR_TARGET_OVERRIDE
+    module load EESSI/2026.06
+    for m in $saved; do module load "$m" || exit 78; done
+fi
+echo "$EESSI_SOFTWARE_SUBDIR"
+```
+
+```output
+Module for EESSI/2026.06 loaded successfully
+x86_64/amd/zen5
+```
+
+The first line is the message of `module load EESSI/2026.06`, and the second is the target after the block: zen5.
+
+:::
+
+### What does the guard add to a site prolog?
+
+A site that already has a `TaskProlog` keeps it: `--chain` runs it first and passes on what it prints.
+`--timeout` bounds the guard's own decision, and `--syslog` names where decisions are logged.
+Slurm passes no options to a prolog, so on a cluster the three are the keys `chain`, `timeout` and `syslog` of `/etc/eessi-arch-guard.conf`.
+Here they are options, with a two-line prolog of your own:
+
+```bash
+printf '%s\n' '#!/bin/bash' 'echo "export SITE_SCRATCH=/scratch/$SLURM_JOB_ID"' > ~/site-prolog.sh
+chmod +x ~/site-prolog.sh
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash >/dev/null 2>&1
+eessi-arch-guard --chain ~/site-prolog.sh --timeout 10; echo "status $?"
+eessi-arch-guard --dry-run --syslog unix://$HOME/guard.sock | grep -E '^(syslog|decision)'
+```
+
+```output
+export SITE_SCRATCH=/scratch/1234567
+status 0
+syslog: unix:///home/alice/guard.sock
+syslog_all: false
+syslog_pen: 32473
+decision: noop
+```
+
+The first line is the site prolog's, passed on unchanged.
+The guard added no line to it, since the shell was loaded for this node, and exited 0.
+The last four lines are from the dry run: it shows the log target the guard would use and sends no event.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson, in the same shell:
+
+```bash
+~/site-prolog.sh
+timeout 10 /cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh cpupath
+```
+
+```output
+export SITE_SCRATCH=/scratch/1234567
+x86_64/amd/zen5
+```
+
+A wrapper script that runs the site prolog and then the check does the chaining, and `timeout` bounds the detection.
+A log line by hand is one `logger --rfc5424 --msgid EESSI_ARCH_RELOAD` command, which was not run for this lesson.
+
+:::
+
+### What does a reload that cannot be made look like?
+
+The guard reloads every loaded module or none of them.
+A module that exists for the old target and not for the node's stops the reload.
+These lines write `mytool/1.0` into your own tree for zen4 alone, load it in a shell loaded for zen4, and run the strict form on a zen5 node.
+They need the private directory from "What you need":
+
+```bash
+mods=~/eessi/versions/2026.06/software/linux/x86_64/amd/zen4/modules/all
+mkdir -p "$mods/mytool"
+echo 'setenv("MYTOOL_VERSION", "1.0")' > "$mods/mytool/1.0.lua"
+export EESSI_SOFTWARE_SUBDIR_OVERRIDE=x86_64/amd/zen4
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash >/dev/null 2>&1
+module load EESSI-extend 2>/dev/null
+module load mytool/1.0
+unset EESSI_SOFTWARE_SUBDIR_OVERRIDE
+eessi-arch-guard --shell --strict; echo "status $?"
+```
+
+```output
+eessi-arch-guard: this node is x86_64/amd/zen5, the modules were loaded for x86_64/amd/zen4; not available for this target: mytool/1.0; environment left as it was
+export EESSI_ARCH_GUARD_FAILED='x86_64/amd/zen4->x86_64/amd/zen5'
+status 78
+```
+
+The first line went to stderr and names the module.
+The `export` line is all that an `eval` would get, and the status is 78.
+Without `--strict` the same message comes as a `print` line and the status is 0, so the task starts with the zen4 environment.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson:
+
+```bash
+ls -d ~/eessi/versions/2026.06/software/linux/x86_64/amd/*/modules/all/mytool
+```
+
+```output
+/home/alice/eessi/versions/2026.06/software/linux/x86_64/amd/zen4/modules/all/mytool
+```
+
+One directory, under `zen4`: the module has no zen5 build.
+The hand-written reload finds that out at `module load "$m" || exit 78`, after `module purge` has removed the old environment.
 
 :::
 
