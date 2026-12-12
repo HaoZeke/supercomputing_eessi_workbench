@@ -84,22 +84,22 @@ A command an episode names in passing counts as "extends".
 | `eb-stack package plan / bump` | Solve a package from an upstream recipe into easyconfigs; retarget an easyconfig to a toolchain or version | runs: [7](../episodes/07-from-scratch-eon.md) |
 | `eb-stack package inspect / latest` | Parse an upstream recipe into a manifest; report the newest upstream release | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-stack recipe check` | Validate metadata, checksums, easyblock and dependencies of an easyconfig | runs: [7](../episodes/07-from-scratch-eon.md) |
-| `eb-stack recipe lint / format` | Style and review findings; wrap long lines | extends [7](../episodes/07-from-scratch-eon.md) |
-| `eb-stack recipe easyblock / templates / hierarchy` | Print the easyblock, template constants or toolchain hierarchy a recipe resolves to | extends [7](../episodes/07-from-scratch-eon.md) |
+| `eb-stack recipe lint / format` | Style and review findings; wrap long lines | runs (`lint`): [7](../episodes/07-from-scratch-eon.md) |
+| `eb-stack recipe easyblock / templates / hierarchy` | Print the easyblock, template constants or toolchain hierarchy a recipe resolves to | runs (`easyblock`): [7](../episodes/07-from-scratch-eon.md) |
 | `eb-stack stack order` | Order the builds for a set of roots, less what is installed | runs: [7](../episodes/07-from-scratch-eon.md); extends [6](../episodes/06-sharing-and-relocating-closures.md) |
 | `eb-stack stack shard` | Split a build list into shards under an inode cap | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack admit` | Admit or refuse one job under the scratch inode quota (exit 78 on refusal) | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
-| `eb-stack stack solve / sbom / easystack` | Solve a stack into a lock; write CycloneDX or an easystack from it | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack stack solve / sbom / easystack` | Solve a stack into a lock; write CycloneDX or an easystack from it | runs (`solve`, `easystack`): [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack gap / buildenv / provided / shadow` | What a site layer lacks, duplicates or shadows relative to its base | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack capacity / footprints / oom` | Read scheduler capacity; record inode footprints; plan around memory limits | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
-| `eb-stack stack batch / sections / from-commit / generation / arch / files / cuda-cc / known-failures / bot-classify` | Checks and plans for pull requests to a software layer | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack stack batch / sections / from-commit / generation / arch / files / cuda-cc / known-failures / bot-classify` | Checks and plans for pull requests to a software layer | runs (`generation`, `arch`, `known-failures`): [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack ledger prove` | Export a standalone inclusion proof for one record | extends [4](../episodes/04-planning-and-pipelining-a-stack.md), [6](../episodes/06-sharing-and-relocating-closures.md) |
 | `eb-stack ledger append / head / find / show / verify / tiles` | Write to and read the signed ledger | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-stack ledger show --provider`, `ledger verify --links` | What provided a module at a time, from the `forward` records; check that every link names an earlier record of the same module and target | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
 | `eb-stack ledger backfill / anchor / verify-anchors / project / ingest-bot / move` | Ledger maintenance and imports | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-stack target list / doctor` | Resolve build targets from layered files and probe one | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack campaign run / status / finding claim / finding resolve` | Run a persisted build campaign and track its findings | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
-| `eb-stack rebuild-set / component-reach / easyblock-reach / pr-overlap` | What must rebuild after a change, and what a component or advisory reaches; `--bindings` joins in what installed files bind to | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md), [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
+| `eb-stack rebuild-set / component-reach / easyblock-reach / pr-overlap` | What must rebuild after a change, and what a component or advisory reaches; `--bindings` joins in what installed files bind to | runs (`rebuild-set`): [5](../episodes/05-safe-rebuilds-logs-and-provenance.md); extends [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
 | `eb-stack repro summary` | Scoreboard over reproduction cases | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-stack mcp` | Serve the same operations to an agent over the Model Context Protocol | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 
@@ -132,7 +132,7 @@ A command an episode names in passing counts as "extends".
 | `eb-staged-rebuild retire` | Move a module file out of the tree, with a reason and a ledger record | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-staged-rebuild forward` | Make an install path a link to the base stack's tree, give it back, or retarget it; `--check`, `--list`, `--users` and `--print-rpath-filter` read the records | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
 | `eb-staged-rebuild abi` | Compare the exported interface of two provider trees, or of two library files, before a switch | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
-| `eb-staged-rebuild resolve` | Name the install root a module file points at | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-staged-rebuild resolve` | Name the install root a module file points at | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 
 ### `eb-keep-logs` ([reference](https://stackhands.github.io/eb-keep-logs/))
 
@@ -141,9 +141,9 @@ A command an episode names in passing counts as "extends".
 | `eb-keep-logs failed` | After a failed `eb`: keep the session log and the failing command's output | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md), [7](../episodes/07-from-scratch-eon.md) |
 | `eb-keep-logs rotate` | Compress old run directories and remove older ones | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-keep-logs why` | Say why the builds of a run failed, with the log line that shows it | runs: [7](../episodes/07-from-scratch-eon.md) |
-| `eb-keep-logs history / failures` | Outcomes of one package run by run; failed builds across runs | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
-| `eb-keep-logs pending` | What an `eb` dry run still has to build | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
-| `eb-keep-logs loads / runs / used / usage` | Who loaded a module or ran a program, from Lmod and XALT records; installed software against use | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-keep-logs history / failures` | Outcomes of one package run by run; failed builds across runs | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-keep-logs pending` | What an `eb` dry run still has to build | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-keep-logs loads / runs / used / usage` | Who loaded a module or ran a program, from Lmod and XALT records; installed software against use | runs (`loads`, `usage`): [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-keep-logs lifecycle` | Plan keep, warn, forbid and remove from a usage report and a policy | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-keep-logs test-bundle / test-compare` | Evidence bundles for a flaky test, and their differences | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 
