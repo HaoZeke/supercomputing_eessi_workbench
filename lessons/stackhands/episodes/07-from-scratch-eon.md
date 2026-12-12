@@ -38,7 +38,7 @@ A collapsed block under it shows the same step done by hand, so you can check wh
 - A directory on project or scratch storage for the checkout, with room for the install prefix.
 - The partition names and the local-disk feature of your site, for `YOUR_PARTITION`, `YOUR_SERVICE_PARTITION` and `YOUR_LOCAL_DISK_FEATURE`.
 - The stackhands tools.
-  Step 0 installs them into the checkout: `eb-local` 3.13.0, `eb-stack` 0.14.1, `eb-staged-rebuild` 3.3.1, `eb-keep-logs` 0.5.0 and `eessi-arch-guard` 0.5.1.
+  Step 0 installs them into the checkout: `eb-local` 3.14.0, `eb-stack` 0.14.1, `eb-staged-rebuild` 3.3.1, `eb-keep-logs` 0.5.0 and `eessi-arch-guard` 0.5.1.
 - For Step 7, an Ed25519 key pair for the [ledger](../learners/reference.md#glossary); the two `openssl` lines in [the rebuild episode](05-safe-rebuilds-logs-and-provenance.md) make one.
   For Step 8, a project directory your group can write.
 - No result of an earlier episode.
@@ -124,25 +124,16 @@ pixi run tools
 The rule `tools` in `tools.smk` downloads each release file that `tools.yaml` pins for this machine's architecture, compares its SHA-256 with the pinned value, and copies the programs into `.tools/bin`.
 It needs the network, so run it on a login node.
 
-::: caution
-
-### Recorded with an earlier script
-
-The output under this note was recorded with the script that `pixi run tools` replaced, and a new recording will take its place: the task prints the `--version` line of each program where this block has `installed` lines, and it installs no `eb-pipeline`.
-
-:::
-
 ```output
-installed eb-local
-installed eessi-arch-guard
-installed eb-keep-logs
-installed eb-staged-rebuild
-installed eb-stack
-installed eb-pipeline
+eb-keep-logs 0.5.0 (x86_64-linux-musl, safe, zig 0.17.1, f11024d)
+eb-local 3.14.0 (x86_64-linux-musl, safe, zig 0.17.1, 22b3175)
+eb-stack 0.14.1
+eb-staged-rebuild 3.3.1 (x86_64-linux-musl, safe, zig 0.17.1, be29f71)
+eessi-arch-guard 0.5.1 (x86_64-linux-musl, safe, zig 0.17.1, 003e460)
 tools: /home/you/eon-stack/.tools/bin
 ```
 
-`tools.yaml`, which [Setup](../learners/setup.md) shows in full, pins five tools: `eb-local` 3.13.0, `eessi-arch-guard` 0.5.1, `eb-keep-logs` 0.5.0, `eb-staged-rebuild` 3.3.1 and `eb-stack` 0.14.1.
+`tools.yaml`, which [Setup](../learners/setup.md) shows in full, pins five tools: `eb-local` 3.14.0, `eessi-arch-guard` 0.5.1, `eb-keep-logs` 0.5.0, `eb-staged-rebuild` 3.3.1 and `eb-stack` 0.14.1.
 `eb-pipeline` is not in that file, and no rule of the workflow runs it.
 Step 9 is the one step that names it; to try it there, install its release file by hand as Setup describes.
 The workflow puts `.tools/bin` first on `PATH` inside each job, so a different `eb-local` in your login environment does not change what a run uses.
@@ -154,10 +145,10 @@ The workflow puts `.tools/bin` first on `PATH` inside each job, so a different `
 Download each release binary from its GitHub release page, compare it with the published `SHA256SUMS`, and place it on `PATH`:
 
 ```bash
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.13.0/eb-local-3.13.0-x86_64-linux-musl
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.13.0/SHA256SUMS
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.14.0/eb-local-3.14.0-x86_64-linux-musl
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.14.0/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-install -m 755 eb-local-3.13.0-x86_64-linux-musl ~/.local/bin/eb-local
+install -m 755 eb-local-3.14.0-x86_64-linux-musl ~/.local/bin/eb-local
 ```
 
 Repeat for the other tools; [Setup](../learners/setup.md) lists each file name and release.
@@ -1230,7 +1221,7 @@ Site settings live in `config.local.yaml`, which Git ignores:
 
 ```yaml
 target: x86_64/amd/zen2
-eb_local_version: "3.13.0"
+eb_local_version: "3.14.0"
 install_root: "~/eessi-workflow-installs"
 slurm:
   partition: YOUR_PARTITION
@@ -1882,7 +1873,8 @@ EasyBuild keeps a session log, but `eb-local` builds on the node-local disk of t
 The workflow writes the build's own output to `.work/<identity>/logs/` and, when the build fails, runs `eb-keep-logs` before the job exits:
 
 ```bash
-eb-keep-logs failed "$status" eOn-3.7.1-foss-2026.1 .work/<identity>/logs
+eb-keep-logs run --name eOn-3.7.1-foss-2026.1 --log-dir .work/<identity>/logs \
+    --tmp-logdir <prefix>/.eb-local/logs -- eb-local --cpu-target x86_64/amd/zen2 eOn-3.7.1-foss-2026.1.eb ...
 ```
 
 [The rebuild episode](05-safe-rebuilds-logs-and-provenance.md) shows `eb-keep-logs failed` with its output.
@@ -2120,6 +2112,46 @@ That is line 29 of `eon-core.toml`, and line 76 of the committed eOn easyconfig 
 
 This is the general shape of a mixed-language build in EasyBuild: each language's own build tool has to be pointed at the wrapped compilers, and the sanity check is what tells you one was missed.
 
+The sixth run built and installed eOn, and then `eb-local` refused it:
+
+```output
+violation: avx512f x22931 in .../software/eOn/3.7.1-foss-2026.1/lib/libeonclib.so, first at 0x466e8a: vbroadcastsd zmm2,QWORD PTR [rip+0x6675dc]
+violation: avx512f x2574 in .../software/eOn/3.7.1-foss-2026.1/lib/librgpot_pot.so, first at 0x98942: vbroadcastsd zmm0,QWORD PTR [rdi+0x50]
+eb-local audit-isa: 97198 zmm instructions
+eb-local audit-isa: 122561 instruction(s) beyond x86_64/amd/zen2 in 6 file(s)
+eb-local: the ISA audit of .../software/eOn/3.7.1-foss-2026.1 for x86_64/amd/zen2 failed
+```
+
+After a `--cpu-target` build, `eb-local` disassembles what was installed and looks for instructions the target CPU does not have. A zen2 core has no AVX-512, and a program that reaches one of these instructions there dies with an illegal instruction. That is the failure the audit exists to catch: a build that picked up `-march=native` on a newer node, or a bundled library that ignored the compiler flags.
+
+This is not that failure, and the way to tell is to ask which function each address lies in:
+
+```bash
+nm -C --defined-only -n lib/libeonclib.so | less    # the last symbol at or below 0x466e8a
+```
+
+```output
+0000000000466e80 T eonc::pbc::N_AVX3::wrapMinimumImage(double*, unsigned long)
+```
+
+`N_AVX3` is one of the per-CPU copies that Highway's dynamic dispatch compiles of the same function; the library picks one after a CPU check when it starts. The other reported addresses lie in `rgpot::simd::exp_fixed_n.avx512f` (a GCC `target_clones` copy), `minimage::fixed::avx512::fixed_many`, `linkcell::pairs::avx512_scan` and the `simd512` kernels of a Rust matrix library, all chosen the same way. eOn carries AVX-512 code on purpose and runs it only where it exists.
+
+The audit cannot know that from the instructions alone, so the recipe's owner says it, in a file with the reason:
+
+```text
+# examples/eon/dispatch-allow.txt
+eOn avx512f,avx512dq,avx512bw,avx512vl,vpclmulqdq,fma4
+```
+
+and the variant layer names the file:
+
+```yaml
+# examples/eon/core.yaml
+audit_allow: examples/eon/dispatch-allow.txt
+```
+
+The workflow passes it to `eb-local --audit-allow` (release 3.14.0 and later), which adds the entry to the list of packages `eb-local` already knows to dispatch at run time. The audit then prints these findings as `dispatch` and passes. It still fails on a feature the file does not list, and on the same instructions in any other package the build installs, which `--no-audit` would not. The file is part of the prefix identity, so adding it builds into a new prefix.
+
 ::: callout
 
 ### Downloads during a build
@@ -2263,7 +2295,19 @@ Change all four values.
 `key` and `public_key` are the key pair from "What you need", and the key has to be outside the directory of the log.
 
 `sbatch` again prints its one `Submitted batch job` line.
-The step appends one entry for the archive to the log at `ledger.log` and writes the proof `eon.tar.zst.ledger-proof.json` beside the archive; its own output goes to `ledger.log` in the run directory.
+The step appends one entry for the archive to the log at `ledger.log` and writes the proof beside the archive; its own output goes to `ledger.log` in the run directory:
+
+```output
+appended record 0 id 7d34ae07829d6a50a626ce2149956fd3614fb9a95a8ae57ee59bc3964a9dda47; head size 1 root 5c7bb7484b7c26cd1bab356320a4af70d87cec0400a2f502ef9ec00b01dd7d71
+tile log size 1 root 5c7bb7484b7c26cd1bab356320a4af70d87cec0400a2f502ef9ec00b01dd7d71 at /project/stack/ledger/2026.06.jsonl.tiles; 1 appended
+checkpoint eb-stack-ledger/2026.06/2026 size 1 root 5c7bb7484b7c26cd1bab356320a4af70d87cec0400a2f502ef9ec00b01dd7d71 to /project/stack/ledger/2026.06.jsonl.tiles/checkpoint
+wrote inclusion proof for record 0 id 7d34ae07829d6a50a626ce2149956fd3614fb9a95a8ae57ee59bc3964a9dda47 (head size 1 root 5c7bb7484b7c26cd1bab356320a4af70d87cec0400a2f502ef9ec00b01dd7d71) to .work/6347e37803ad279b4c82/closure.tar.zst.ledger-proof.json
+OK: .work/6347e37803ad279b4c82/closure.tar.zst closure_id=91f135b27d95a5b5 modules=5 entries=848 expect=none sig=unsigned ledger=verified
+```
+
+The record is the ledger's first, so the tree has one leaf and its root is that record's hash.
+The last line is the rule checking its own work: it verifies the archive against the proof it just wrote before it reports success.
+`sig=unsigned` means the archive itself carries no signature; the ledger record and its proof are what a receiver checks.
 Send the proof and `ledger.pub` with the archive.
 
 The receiver checks the archive against the proof and the public key before importing it:
@@ -2334,6 +2378,8 @@ Change `project` to your project directory.
 The rule runs `eb-local closure publish`.
 The first time, the module is not in the project tree yet, and `publish` copies the verified build there as `eb-local closure promote` does.
 Nothing is rebuilt.
+
+On a GPFS file system, use `eb-local` 3.9.0 or later. EasyBuild leaves each install directory read-only, and older releases stopped `promote` with `AccessDenied` while moving one into the project tree. They also forced every rewritten file to disk one at a time, which GPFS answers in about a second each.
 
 The first attempt at this step stopped before copying anything:
 
@@ -2513,13 +2559,26 @@ readelf -d $PREFIX/software/eOn/3.7.1-foss-2026.1/lib/libeonclib.so | grep -E 'R
 
 This lesson has no recorded output of this command.
 
-::: caution
+The rule keeps what `promote` reported in `.work/<identity>/published.json`:
 
-### Output being recorded
+```json
+{
+  "schema_version": 1,
+  "kind": "closure-promote",
+  "closure_id": "91f135b27d95a5b56a4f94867ad4c4fde97c97cba54d470828fa83b3629d84ef",
+  "source_prefix": "/home/alice/eessi-workflow-installs/6347e37803ad279b4c82",
+  "dest_prefix": "/project/team/eessi",
+  "mode_used": "rewrite",
+  "imported": ["CapnProto/1.4.0-GCCcore-15.2.0", "Highway/1.4.0-GCCcore-15.2.0", "inih/62-GCCcore-15.2.0", "quill/11.1.0-foss-2026.1", "eOn/3.7.1-foss-2026.1"],
+  "skipped": [],
+  "relocated_files": 73,
+  "pycache_removed": 53,
+  "dry_run": false
+}
+```
 
-The output of a first publication is being recorded: `eb-local closure publish` prints what `eb-local closure promote` prints, and since the rule passes `--json` that is one `closure-promote` JSON document, the last line of `.work/<identity>/publish.log`.
-
-:::
+`"mode_used": "rewrite"` means the paths inside the build that named its prefix were rewritten to name the project tree.
+The closure id is the one the ledger step printed, there cut to its first 16 characters: what landed in the tree is what the ledger describes.
 
 Later, the recipe changes: a patch, a newer dependency.
 The workflow builds and checks the new version in a new prefix as before.
@@ -2527,13 +2586,39 @@ When it publishes, the module already exists in the project tree, and jobs may b
 Overwriting the directory in place would change files under those jobs.
 `eb-local closure publish` instead runs `eb-staged-rebuild`, which builds into a staging directory under its state root, on the same file system as the live directory, checks the stage, and exchanges the two directories in one `renameat2` call:
 
-::: caution
+```output
+eb-staged-rebuild: run 20261212-161823-866675 backend installpath generation /project/team/eessi/versions/2026.06/software/linux/x86_64/amd/zen2/.eb-staged-rebuild/generations/20261212-161823-866675
+   * [SUCCESS] eOn/3.7.1-foss-2026.1
+eb-staged-rebuild: verify 20261212-161823-866675: pass (elf 0, references 0, modules 0, access 0); 11 ELF object(s); report /project/team/eessi/versions/2026.06/software/linux/x86_64/amd/zen2/.eb-staged-rebuild/runs/20261212-161823-866675/verify.json
+eb-staged-rebuild: swapped all/eOn/3.7.1-foss-2026.1.lua (rename-fallback)
+eb-staged-rebuild: published module all/eOn/3.7.1-foss-2026.1.lua
+eb-staged-rebuild: run 20261212-161823-866675 published 1 module(s)
+```
 
-### Output being recorded
+The build ran in a hidden generation directory beside the live one.
+`verify` then checked the stage before anything users see changed: that every library in it finds what it needs, that nothing in it names the build directory, that the module file loads, and that publishing would not change who may use the installation.
+Only then were the directories swapped.
+`rename-fallback` says how: this run was on GPFS, which has no atomic exchange, as described below.
 
-The output of a replacement is being recorded: `.work/<identity>/publish.log` contains EasyBuild's output and the lines of `eb-staged-rebuild run`, each starting `eb-staged-rebuild:`, and ends with one JSON line of `kind` `closure-publish` and `route` `staged-rebuild` that names the module and the tree.
+The first attempt at this replacement failed that last check, and nothing was swapped:
 
-:::
+```output
+eb-staged-rebuild: verify: access: eOn/3.7.1-foss-2026.1: the staged tree has mode 2555 and the live tree 2550; publishing would change what group and others may do
+eb-staged-rebuild: verify failed; the live directory was not swapped. Fix the stage and resume 20261212-154208-666772, or resume it with --force to publish it anyway
+```
+
+The first publication had copied a build whose files only the owner and the group could read.
+The rebuild ran under the project install's default umask, 002, and produced a tree anyone on the system could read.
+Whether that matters depends on the site and the licence of what is installed; the point is that a replacement should not decide it by accident.
+From release 3.14.1, `eb-local closure publish` reads the mode of the published installation and gives the rebuild the `--umask` that reproduces it, 027 here, and says so.
+Where a site wants different access for a new build, an `--umask` among `eb_options`, or an `eb-staged-rebuild --prepare` program, states it on purpose.
+
+The ledger gains a second record, and its tree a second leaf:
+
+```output
+appended record 1 id 84f9ca3822551d092132dc0cb99b4d72677a8b9ca89f81cbedc2704492e26ba9; head size 2 root 4495a0229d31c90c75228d15bf22dbc1dff7a1a819aafb8a8ae9f4f627ace814
+OK: .work/0723bb5dc6448c633104/closure.tar.zst closure_id=230d51550d09b2f9 modules=5 entries=848 expect=none sig=unsigned ledger=verified
+```
 
 A job that started before the exchange keeps the files it has open, under the old directory's new hidden name.
 A job that starts after it loads the new build.
