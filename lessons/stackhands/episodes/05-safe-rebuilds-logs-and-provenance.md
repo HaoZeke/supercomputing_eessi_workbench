@@ -116,6 +116,7 @@ The `eb-staged-rebuild` how-to on the ledger makes the signing key and shows the
 ```
 
 Source: [`docs/orgmode/howto/record-in-a-ledger.org`](https://github.com/stackhands/eb-staged-rebuild/blob/main/docs/orgmode/howto/record-in-a-ledger.org) in `eb-staged-rebuild`, lines 32-34.
+The three commands print nothing.
 
 ```json
    {
@@ -180,6 +181,7 @@ eb-staged-rebuild rollback --state-root /software/2026/.eb-staged-rebuild --late
 eb-staged-rebuild gc --state-root /software/2026/.eb-staged-rebuild --dry-run
 ```
 
+This lesson has no recorded output of these two commands on a site tree; [episode 11](11-fix-a-base-module-and-give-it-back.md) shows a `rollback` on a fixture.
 `rollback --latest` takes the newest finished run and puts the module file back as it was.
 `gc` prints one line for each replaced tree, in the form `ACTION: PATH (REASON)`, where the action is `remove`, `keep` or `manual`.
 Without `--dry-run` it removes the trees whose grace period is over: 144 hours, unless the run recorded another value with `--grace-hours`.
@@ -215,6 +217,7 @@ if libc.renameat2(AT_FDCWD, sys.argv[1].encode(), AT_FDCWD, sys.argv[2].encode()
 PY
 ```
 
+Not run for this lesson: step 1 is a GROMACS build.
 Each step has a trap.
 Step 1 without a separate install path is the in-place rebuild you set out to avoid.
 Step 2 is where hand rebuilds go wrong: a `sed` over binaries corrupts them, and a missed file leaves a path into a directory you are about to delete.
@@ -244,6 +247,7 @@ old=/software/2026/software/GROMACS/.2026.4-foss-2026.1.RUN_ID
 rm -rf "$old"
 ```
 
+These lines were not run for this lesson.
 The first two `find` and `grep` lines should print nothing.
 The tool looks for a build directory in four places and for an EasyBuild temporary directory in four more; the `grep` above covers one of each, so add the `--buildpath` and `--tmpdir` you built with.
 `run --verify` leaves a stage that fails unpublished and exits 2.
@@ -396,6 +400,7 @@ eb hello-fail-1.0.eb --tmp-logdir /project/stack-logs/eb-tmp || {
 }
 ```
 
+Not run for this lesson: `hello-fail-1.0.eb` is not in a repository.
 `eb --last-log` prints the path of the most recent session log.
 What this leaves open:
 
@@ -474,6 +479,7 @@ grep ' ./modules/GROMACS-2026.4.lua$' stack-2026a.sha256
 sha256sum modules/GROMACS-2026.4.lua       # compare with the line above by eye
 ```
 
+Not run for this lesson.
 That shows the file is in a list the site signed.
 It cannot show that the list was never rewritten: a new list with one line changed and a fresh signature verifies as well as the old one did.
 Entries are appended to the log and never changed, and a later checkpoint can be checked against an earlier one, so a rewritten history fails.
@@ -588,6 +594,7 @@ setenv("EBVERSIONZLIB", "1.3.1")
 EOF
 ```
 
+The script prints nothing.
 The log files hold four of the lines EasyBuild prints for a build, and a real one has some two hundred.
 `eb-keep-logs` decides the outcome from the `COMPLETED` or `FAILED` line, so the four are enough.
 
@@ -659,10 +666,18 @@ The build of 1 December failed after three minutes and the one a day later succe
 
 ### By hand
 
-Not shown with output; the pattern also matches the `[FAILED]` of the summary line, so each failed build appears twice.
+Run for this lesson; the pattern also matches the `[FAILED]` of the summary line, so the failed build appears twice:
 
 ```bash
 grep -o -H -E 'COMPLETED|FAILED|took [^)]*' build-logs/*/*/hello-*.stdout.log
+```
+
+```output
+build-logs/20261201_091500/zen4/hello-2.12.2-GCCcore-15.2.0.stdout.log:FAILED
+build-logs/20261201_091500/zen4/hello-2.12.2-GCCcore-15.2.0.stdout.log:took 3 mins 6 secs
+build-logs/20261201_091500/zen4/hello-2.12.2-GCCcore-15.2.0.stdout.log:FAILED
+build-logs/20261202_101000/zen4/hello-2.12.2-GCCcore-15.2.0.stdout.log:COMPLETED
+build-logs/20261202_101000/zen4/hello-2.12.2-GCCcore-15.2.0.stdout.log:took 2 mins 40 secs
 ```
 
 Compressed runs need `zgrep`, and a log tree with and without target directories needs two patterns.
@@ -864,6 +879,7 @@ A Tcl module file writes the line as `set root`, and a script over many files wa
 `used` is the question before a removal: which paths below a prefix appear in the records at all.
 
 ```bash
+cd ~/usage-demo
 eb-keep-logs used --prefix "$HOME/usage-demo/modules/zlib" moduleUsage.log
 ```
 
@@ -878,10 +894,14 @@ With `--require-none` the same hit makes the exit status 2, which is how `eb-loc
 
 ### By hand
 
-Not run for this lesson.
+Run for this lesson, in `~/usage-demo`:
 
 ```bash
 grep -c "path=$HOME/usage-demo/modules/zlib/" moduleUsage.log
+```
+
+```output
+1
 ```
 
 That counts Lmod records.
@@ -922,6 +942,7 @@ id=$({ printf '%s\n\001' "$name"; cat site-log.pub.raw; } | sha256sum | cut -c1-
 printf '%s+%s+%s\n' "$name" "$id" "$({ printf '\001'; cat site-log.pub.raw; } | base64 -w0)" > site-log.keyline
 ```
 
+The script prints nothing.
 It leaves the directory to track, the private key `site-log.pem` and the verifier line of that key:
 
 ```bash
@@ -1074,11 +1095,16 @@ Under a kilobyte holds the signed checkpoint, the entry and its inclusion path, 
 
 ### By hand
 
-Not run for this lesson.
+Run for this lesson:
 
 ```bash
 jq -r .blob gromacs-proof.json
 sha256sum provenance-demo/modules/GROMACS-2026.4.lua
+```
+
+```output
+e30db252630ba2f515b4341a3de7d4b065a85c16defa1ed9df4f9f405cdfa90d
+e30db252630ba2f515b4341a3de7d4b065a85c16defa1ed9df4f9f405cdfa90d  provenance-demo/modules/GROMACS-2026.4.lua
 ```
 
 Equal hashes show the file is the one that the JSON object names.
