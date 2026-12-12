@@ -901,6 +901,449 @@ EasyBuild also searches the letter directory of the robot path and the source pa
 
 :::
 
+### Rehearse a site file on one machine
+
+Step 2 needs a cluster and a real build list.
+The next eight commands of `eb-pipeline`, and `eb-junit`, answer on one machine in under a second, with a six-line stand-in for `eb` that builds nothing.
+They were run with `eb-pipeline` 0.8.1, a later release than the 0.7.1 that [the setup page](../learners/setup.md) pins, and every output block is what the command printed.
+
+Save this script as `setup-pipeline-demo.sh` in your home directory and run it once with `bash setup-pipeline-demo.sh`:
+
+```bash
+#!/bin/bash
+# setup-pipeline-demo.sh: a stand-in for eb, a site file of one machine and
+# a build list, under ~/eb-tutorial. The stand-in and the site file are those
+# of the eb-pipeline tutorial "Run your first build list".
+set -euo pipefail
+WORK=$HOME/eb-tutorial
+mkdir -p "$WORK/bin"
+cd "$WORK"
+
+cat > bin/eb <<'EOF'
+#!/bin/sh
+echo "eb $*"
+env | grep '^EASYBUILD_' | sort
+case "$1" in
+  Broken-*) echo "ERROR: cannot build $1"; exit 1 ;;
+esac
+EOF
+chmod +x bin/eb
+
+cat > site.toml <<EOF
+schema_version = 1
+kind = "site"
+
+[site]
+name = "example"
+
+[scheduler]
+kind = "local"
+
+[[targets]]
+name = "cpu"
+
+[filesystems]
+scratch = "$WORK/scratch"
+tmp = "$WORK/scratch/tmp"
+build_path = "$WORK/scratch/build"
+install_root = "$WORK/software"
+log_root = "$WORK/logs"
+
+[modules]
+init = []
+EOF
+
+cat > build.list <<'EOF'
+Example-1.0-GCCcore-15.2.0.eb
+Broken-1.0-GCCcore-15.2.0.eb
+zlib-1.3.1-GCCcore-15.2.0.eb --rebuild
+EOF
+```
+
+The stand-in prints its arguments and the `EASYBUILD_` variables it was given, and fails for a recipe whose name starts with `Broken-`.
+Put it first on your `PATH`, so that `eb-pipeline` starts it and not an EasyBuild you may have:
+
+```bash
+cd ~/eb-tutorial
+export PATH="$HOME/eb-tutorial/bin:$PATH"
+command -v eb
+```
+
+```output
+/home/alice/eb-tutorial/bin/eb
+```
+
+Every command from here runs in `~/eb-tutorial`.
+
+### Which templates can a site file start from?
+
+Step 2 names `init --template small-cluster`; `init --list` prints the names to choose from.
+
+```bash
+eb-pipeline init --list
+```
+
+```output
+workstation      One machine, no scheduler: every phase runs on this host; no EESSI, quota or licences
+small-cluster    Slurm, one CPU target; no EESSI, inode quota or licences
+eessi-site       Slurm, CPU and GPU targets on an EESSI site layer, with quota, caches and licences
+```
+
+Three templates, from one machine to a site on EESSI; `eb-pipeline init --template NAME --out site.toml` writes one.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+The templates are files in the `eb-pipeline` repository, and [its template reference](https://stackhands.github.io/eb-pipeline/reference/templates.html) prints each in full.
+
+:::
+
+### Is the site file valid, and which targets does it name?
+
+`check` reads the site file against every rule of the format, and `targets` prints the names that `--target` accepts.
+
+```bash
+eb-pipeline check --site site.toml
+```
+
+```output
+INFO [check] example: site file is valid
+```
+
+```bash
+eb-pipeline targets --site site.toml
+```
+
+```output
+cpu
+```
+
+`example` is the `name` under `[site]`, and `cpu` is the one `[[targets]]` table.
+With `--format json`, `targets` prints a JSON array, which a CI matrix reads.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+
+```bash
+grep -A1 '^\[\[targets\]\]' site.toml
+```
+
+That finds the names.
+Nothing typed by hand checks the other rules; a wrong key shows up when a run reaches it.
+
+:::
+
+### What does a target resolve to?
+
+A site file leaves most keys out.
+`explain` prints one target with every default filled in: its paths, the launch line of each phase role and the environment its commands get.
+
+```bash
+eb-pipeline explain --site site.toml --target cpu
+```
+
+```output
+[scheduler]
+common_args = []
+job_name_template = "{project}-{build}-{phase}"
+kind = "local"
+launch = "srun"
+
+[site]
+name = "example"
+project = "example"
+
+[[targets]]
+build_lists = []
+default = false
+modules_root = "/home/alice/eb-tutorial/software/modules"
+name = "cpu"
+site_prefix = "/home/alice/eb-tutorial/software"
+software_root = "/home/alice/eb-tutorial/software/software"
+
+[targets.env]
+EASYBUILD_BUILDPATH = "/home/alice/eb-tutorial/scratch/build"
+EASYBUILD_INSTALLPATH = "/home/alice/eb-tutorial/software"
+EASYBUILD_TMPDIR = "/home/alice/eb-tutorial/scratch/tmp"
+EB_PIPELINE_BUILD_TYPE = "default"
+EB_PIPELINE_LOG_DIR = "/home/alice/eb-tutorial/logs/<log-stamp>/cpu"
+EB_PIPELINE_LOG_STAMP = "<log-stamp>"
+EB_PIPELINE_RUN_ID = "<run-id>"
+EB_PIPELINE_SITE = "/home/alice/eb-tutorial/site.toml"
+EB_PIPELINE_SITE_NAME = "example"
+EB_PIPELINE_TARGET = "cpu"
+
+[targets.phases.build]
+launch = []
+
+[targets.phases.cache]
+launch = []
+
+[targets.phases.cpu]
+launch = []
+
+[targets.phases.plan]
+launch = []
+
+[targets.phases.short]
+launch = []
+```
+
+The three `EASYBUILD_` lines come from the paths under `[filesystems]`, and every `launch` is empty because a `local` scheduler starts each phase as a plain process.
+`<log-stamp>` and `<run-id>` stand where a run puts its own.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+The hand version is reading `site.toml` beside [the site file reference](https://stackhands.github.io/eb-pipeline/reference/site-file.html), which gives the default of each absent key.
+
+:::
+
+### What would a run start?
+
+`plan` writes every phase and every command as JSON and starts nothing.
+`run --dry-run` prints the same plan as one line per command.
+
+```bash
+eb-pipeline plan --site site.toml --list build.list --target cpu --build-type production --out plan.json
+jq -r '.phases[] | [.name, (.commands | length)] | @tsv' plan.json
+```
+
+```output
+preflight	0
+licences	0
+shard	0
+sources	0
+admission	0
+build	3
+checks	0
+caches	0
+logs	0
+```
+
+```bash
+eb-pipeline run --site site.toml --list build.list --target cpu --build-type production --dry-run
+```
+
+```output
+# [licences] not configured
+# [shard] not configured
+# [sources] not configured
+# [admission] not configured
+[build] eb Example-1.0-GCCcore-15.2.0.eb
+[build] eb Broken-1.0-GCCcore-15.2.0.eb
+[build] eb zlib-1.3.1-GCCcore-15.2.0.eb --rebuild
+# [checks] not configured
+# [caches] not configured
+# [logs] not configured
+INFO [run] cpu: dry run: nothing executed
+```
+
+Nine phases in a fixed order, and this site file configures one of them: `build`, with one `eb` for each line of the list and the line's own options after it.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson, on the plan file:
+
+```bash
+jq -r '.phases[] | select((.commands | length) > 0) | .name as $p | .commands[] | [$p, (.argv | join(" "))] | @tsv' plan.json
+```
+
+```output
+build	eb Example-1.0-GCCcore-15.2.0.eb
+build	eb Broken-1.0-GCCcore-15.2.0.eb
+build	eb zlib-1.3.1-GCCcore-15.2.0.eb --rebuild
+```
+
+Without `eb-pipeline` there is no plan file, and the hand version is reading the script that a site wrote to drive its builds.
+
+:::
+
+### What happened in the last run?
+
+`run` without `--dry-run` starts the commands.
+Here that is the stand-in three times, so it takes a tenth of a second; `--result` keeps a result file.
+
+```bash
+eb-pipeline run --site site.toml --list build.list --target cpu --build-type production --result result.json
+echo "exit status $?"
+```
+
+```output
+INFO [licences] cpu: not configured
+INFO [shard] cpu: not configured
+INFO [sources] cpu: not configured
+INFO [admission] cpu: not configured
+INFO [checks] cpu: not configured
+INFO [caches] cpu: not configured
+INFO [logs] cpu: not configured
+INFO [build] cpu: Example-1.0-GCCcore-15.2.0: start
+INFO [build] cpu: Example-1.0-GCCcore-15.2.0: ok
+INFO [build] cpu: Broken-1.0-GCCcore-15.2.0: start
+ERROR [build] cpu: Broken-1.0-GCCcore-15.2.0: failed (exit 1)
+INFO [build] cpu: zlib-1.3.1-GCCcore-15.2.0: start
+INFO [build] cpu: zlib-1.3.1-GCCcore-15.2.0: ok
+INFO [summary] cpu: summary.json and summary.html written in /home/alice/eb-tutorial/logs/20261212_025430
+exit status 1
+```
+
+The line that failed did not stop the run: `zlib` was built after it, and the exit status is 1 because a line failed.
+
+`status` answers the question a day later, from the `summary.json` that each run leaves in its directory under the log root:
+
+```bash
+eb-pipeline status --site site.toml
+```
+
+```output
+20261212_025430  failed (exit 1)  /home/alice/eb-tutorial/logs/20261212_025430/summary.html
+  cpu  run  failed  exit 1          0.1 s  1 failed, 2 success; build failed
+```
+
+One run, named by the UTC time it started, with one line for each target: the command, its outcome, the time it took and the count of lines by status.
+`--problems-only` keeps the failed runs, and `--last N` changes how many it prints from the default of 10.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson, on the files that the run wrote:
+
+```bash
+jq -r '.lines[] | [.status, .exit_code, .easyconfig] | @tsv' result.json
+cat logs/*/cpu/Broken-1.0-GCCcore-15.2.0.stdout.log
+```
+
+```output
+success	0	Example-1.0-GCCcore-15.2.0.eb
+failed	1	Broken-1.0-GCCcore-15.2.0.eb
+success	0	zlib-1.3.1-GCCcore-15.2.0.eb
+eb Broken-1.0-GCCcore-15.2.0.eb
+EASYBUILD_BUILDPATH=/home/alice/eb-tutorial/scratch/build
+EASYBUILD_INSTALLPATH=/home/alice/eb-tutorial/software
+EASYBUILD_TMPDIR=/home/alice/eb-tutorial/scratch/tmp
+ERROR: cannot build Broken-1.0-GCCcore-15.2.0.eb
+```
+
+The first three lines are the result file, and the rest is the log of the failed line: what the stand-in printed before it failed.
+Without `eb-pipeline` there is no result file, and the hand version is `sacct` for each job and then each job's log.
+
+:::
+
+### What does the monitoring system get from a run?
+
+`metrics` turns one result file into Prometheus text for the node exporter's textfile collector.
+The pipe drops the `# HELP` and `# TYPE` comment lines, the blank lines and the nine per-phase gauges.
+
+```bash
+eb-pipeline metrics --result result.json | grep -v '^#' | grep -v '^$' | grep -v phase
+```
+
+```output
+eb_pipeline_info{site="example",target="cpu",build_type="production",run_id="20261212_025430",sharded="false"} 1
+eb_pipeline_exit_code{site="example",target="cpu",build_type="production",run_id="20261212_025430",sharded="false"} 1
+eb_pipeline_last_run_timestamp_seconds{site="example",target="cpu",build_type="production",run_id="20261212_025430",sharded="false"} 1797044070.9124696
+eb_pipeline_last_run_result{site="example",target="cpu",build_type="production",run_id="20261212_025430",sharded="false"} 0
+eb_pipeline_last_run_duration_seconds{site="example",target="cpu",build_type="production",run_id="20261212_025430",sharded="false"} 0.061
+eb_pipeline_items_built{site="example",target="cpu",build_type="production",run_id="20261212_025430",sharded="false"} 2
+eb_pipeline_items_failed{site="example",target="cpu",build_type="production",run_id="20261212_025430",sharded="false"} 1
+eb_pipeline_lines{site="example",target="cpu",build_type="production",run_id="20261212_025430",sharded="false",status="failed"} 1
+eb_pipeline_lines{site="example",target="cpu",build_type="production",run_id="20261212_025430",sharded="false",status="pending"} 0
+eb_pipeline_lines{site="example",target="cpu",build_type="production",run_id="20261212_025430",sharded="false",status="refused"} 0
+eb_pipeline_lines{site="example",target="cpu",build_type="production",run_id="20261212_025430",sharded="false",status="skipped"} 0
+eb_pipeline_lines{site="example",target="cpu",build_type="production",run_id="20261212_025430",sharded="false",status="success"} 2
+```
+
+`eb_pipeline_last_run_result` is 0 because the run failed, and `eb_pipeline_items_failed` counts the one line that an alert would fire on.
+`metrics` itself exits 0 here: it reports that the file was read, not how the run went.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson:
+
+```bash
+jq -c '{exit_code, counts, duration_seconds}' result.json
+```
+
+```output
+{"exit_code":1,"counts":{"failed":1,"success":2},"duration_seconds":0.061}
+```
+
+Those are the numbers; the hand version then writes the metric names and labels around them.
+
+:::
+
+### How does a CI system show the run?
+
+`eb-junit` reads result files and writes a JUnit XML report, one suite per file and one case per line of the list.
+
+```bash
+eb-junit --result result.json
+```
+
+```output
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="eb-pipeline" tests="3" failures="1" errors="0" skipped="0" time="0.061">
+  <testsuite name="example/cpu" tests="3" failures="1" errors="0" skipped="0" time="0.061" timestamp="2026-12-12T02:54:30.851643883+00:00" hostname="cpu">
+    <properties>
+      <property name="schema_version" value="1"/>
+      <property name="site" value="example"/>
+      <property name="target" value="cpu"/>
+      <property name="build_type" value="production"/>
+      <property name="run_id" value="20261212_025430"/>
+      <property name="list" value="build.list"/>
+      <property name="log_dir" value="/home/alice/eb-tutorial/logs/20261212_025430/cpu"/>
+      <property name="sharded" value="false"/>
+      <property name="exit_code" value="1"/>
+    </properties>
+    <testcase name="cpu/Example-1.0-GCCcore-15.2.0.eb" classname="example/cpu" file="Example-1.0-GCCcore-15.2.0.eb" time="0.020"/>
+    <testcase name="cpu/Broken-1.0-GCCcore-15.2.0.eb" classname="example/cpu" file="Broken-1.0-GCCcore-15.2.0.eb" time="0.020">
+      <failure type="failed" message="failed">
+        easyconfig: Broken-1.0-GCCcore-15.2.0.eb
+        status: failed
+        phase: build
+        unit: all
+        exit_code: 1
+        log: /home/alice/eb-tutorial/logs/20261212_025430/cpu/Broken-1.0-GCCcore-15.2.0.stdout.log
+      </failure>
+    </testcase>
+    <testcase name="cpu/zlib-1.3.1-GCCcore-15.2.0.eb" classname="example/cpu" file="zlib-1.3.1-GCCcore-15.2.0.eb" time="0.020"/>
+  </testsuite>
+</testsuites>
+```
+
+Three cases and one `<failure>`, which carries the path of the log to open.
+With `--out report.xml --fail-on-failure` the report goes to a file and the exit status is 1 when it holds a failure, which is how a CI job turns red:
+
+```bash
+eb-junit --result result.json --out report.xml --fail-on-failure
+echo "exit status $?"
+```
+
+```output
+exit status 1
+```
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+A hand run has no `result.json`, so there is nothing to convert; the CI job shows the exit status of the script and its console log.
+
+:::
+
 ## Reference
 
 - [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
