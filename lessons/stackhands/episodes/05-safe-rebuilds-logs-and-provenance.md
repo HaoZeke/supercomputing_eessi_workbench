@@ -546,6 +546,341 @@ The fix is the one `export` line before `eb`.
 
 ::::
 
+## More commands for this problem
+
+Six more questions about rebuilds and logs, each answered in about a second by a command that reads files and changes nothing.
+They were run with `eb-stack` 0.14.0, `eb-keep-logs` 0.5.0 and `eb-staged-rebuild` 3.3.0, and every output block is what the command printed.
+The first uses the directory `~/stack-demo` that [episode 4](04-planning-and-pipelining-a-stack.md#more-commands-for-this-problem) makes.
+
+For the others, save this script as `setup-logs-demo.sh` in your home directory and run it once with `bash setup-logs-demo.sh`:
+
+```bash
+#!/bin/bash
+# setup-logs-demo.sh: a log tree of two runs, a module-usage log with an
+# install tree to compare it with, and one module file with its install.
+set -euo pipefail
+cd ~
+
+# ~/build-logs: what EasyBuild printed last for three builds, cut to four lines each.
+log() {    # log RUN NAME/VERSION RESULT-LINE MARK
+    local dir=build-logs/$1/zen4 file=${2/\//-}
+    mkdir -p "$dir"
+    {
+        printf '%s\n' "== building and installing $2..." "== $3" "== Summary:"
+        printf '   * %-9s %s\n' "[$4]" "$2"
+    } > "$dir/$file.stdout.log"
+}
+log 20261201_091500 hello/2.12.2-GCCcore-15.2.0 \
+    "FAILED: Installation ended unsuccessfully: shell command 'make ...' failed with exit code 2 in build step for hello-2.12.2-GCCcore-15.2.0.eb (took 3 mins 6 secs)" FAILED
+log 20261202_101000 hello/2.12.2-GCCcore-15.2.0 \
+    "COMPLETED: Installation ended successfully (took 2 mins 40 secs)" SUCCESS
+log 20261202_101000 pv/1.10.3-GCCcore-15.2.0 \
+    "FAILED: Installation ended unsuccessfully: shell command 'configure ...' failed with exit code 1 in configure step for pv-1.10.3-GCCcore-15.2.0.eb (took 41 secs)" FAILED
+
+# ~/usage-demo: three installed modules, and three load records as Lmod sends them to syslog.
+mkdir -p usage-demo
+cd usage-demo
+for m in GROMACS/2026.4-foss-2026.1 zlib/1.3.1-GCCcore-15.2.0 hello/2.12.2-GCCcore-15.2.0; do
+    mkdir -p "software/$m" "modules/${m%/*}"
+    touch "modules/$m.lua"
+done
+mods=$HOME/usage-demo/modules
+cat > moduleUsage.log <<EOF
+Dec  1 09:12:44 login1 ModuleUsageTracking: user=bob module=GROMACS/2026.4-foss-2026.1 path=$mods/GROMACS/2026.4-foss-2026.1.lua host=login1 time=1796116364.120000
+Dec  3 14:02:10 login2 ModuleUsageTracking: user=cara module=GROMACS/2026.4-foss-2026.1 path=$mods/GROMACS/2026.4-foss-2026.1.lua host=login2 time=1796306530.500000
+Dec  3 14:05:31 login2 ModuleUsageTracking: user=cara module=zlib/1.3.1-GCCcore-15.2.0 path=$mods/zlib/1.3.1-GCCcore-15.2.0.lua host=login2 time=1796306731.000000
+EOF
+
+# ~/modules-demo: a module file, and the install it names with the recipe EasyBuild leaves in it.
+cd ~
+root=$HOME/modules-demo/software/zlib/1.3.1-GCCcore-15.2.0
+mkdir -p modules-demo/modules/all/zlib "$root/easybuild"
+touch "$root/easybuild/zlib-1.3.1-GCCcore-15.2.0.eb"
+cat > modules-demo/modules/all/zlib/1.3.1-GCCcore-15.2.0.lua <<EOF
+help([[zlib 1.3.1, a compression library]])
+whatis("Description: zlib 1.3.1")
+
+local root = "$root"
+
+conflict("zlib")
+prepend_path("LD_LIBRARY_PATH", pathJoin(root, "lib"))
+prepend_path("CPATH", pathJoin(root, "include"))
+setenv("EBROOTZLIB", root)
+setenv("EBVERSIONZLIB", "1.3.1")
+EOF
+```
+
+The log files hold four of the lines EasyBuild prints for a build, and a real one has some two hundred.
+`eb-keep-logs` decides the outcome from the `COMPLETED` or `FAILED` line, so the four are enough.
+
+### What must be rebuilt after a patch to one recipe?
+
+A security fix goes into the zlib recipe, with the same file name and version.
+`rebuild-set` walks the recipes of the installed modules and puts each dependent of zlib in a class.
+
+```bash
+cd ~/stack-demo
+eb-stack rebuild-set --changed zlib-1.3.1-GCCcore-15.2.0.eb --easyconfigs easyconfigs --installed installed.txt --installed-label x86_64/amd/zen4 --generated-at 2026-12-01T00:00:00Z --out-dir rebuild-out
+grep '^|' rebuild-out/rebuild-set.md
+```
+
+```output
+changed=1 rows=4 must-rebuild=1 review=1 no-rebuild=2 missing=0 easystacks=1 skipped_easyconfigs=0 out=rebuild-out
+| Changed easyconfig | Dependent | Edge kind | Class | Reason |
+|---|---|---|---|---|
+| `zlib-1.3.1-GCCcore-15.2.0.eb` | `CMake/4.1.2-GCCcore-15.2.0` | builddependency | review | builddependency only; it may have linked the patched package statically or embedded it |
+| `zlib-1.3.1-GCCcore-15.2.0.eb` | `Graphviz/14.0.2-GCCcore-15.2.0` | runtime | no-rebuild | runtime dependency through libpng/1.6.50-GCCcore-15.2.0; links the patched package as a shared library |
+| `zlib-1.3.1-GCCcore-15.2.0.eb` | `libpng/1.6.50-GCCcore-15.2.0` | runtime | no-rebuild | runtime dependency; links the patched package as a shared library |
+| `zlib-1.3.1-GCCcore-15.2.0.eb` | `zlib/1.3.1-GCCcore-15.2.0` | changed | must-rebuild | patched easyconfig |
+```
+
+zlib itself must be rebuilt. libpng and Graphviz load zlib as a shared library, so they get the fix with no rebuild.
+CMake needed zlib to build and may hold a copy of it, so a person has to look.
+The directory `rebuild-out` also holds `rebuild-set.json` and, under `rebuilds/`, an easystack of the `must-rebuild` class.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson:
+
+```bash
+grep -l "('zlib'" easyconfigs/*.eb
+```
+
+```output
+easyconfigs/CMake-4.1.2-GCCcore-15.2.0.eb
+easyconfigs/libpng-1.6.50-GCCcore-15.2.0.eb
+```
+
+That finds the recipes that name zlib.
+Graphviz reaches zlib through libpng, so each hit needs a `grep` of its own, and whether a hit is a build dependency or a runtime one is for you to read in each file.
+On a real stack the recipes are those of the EasyBuild release, some 20 000 files, and the installed ones are `ls` of the module tree.
+
+:::
+
+### How did the builds of one package go, run by run?
+
+```bash
+cd ~
+eb-keep-logs history hello --root build-logs
+```
+
+```output
+hello: 2 builds under build-logs: 1 succeeded, 1 failed
+
+RUN              TARGET  OUTCOME  DURATION  NAME
+20261201_091500  zen4    failed   3m06s     hello-2.12.2-GCCcore-15.2.0
+20261202_101000  zen4    success  2m40s     hello-2.12.2-GCCcore-15.2.0
+```
+
+The build of 1 December failed after three minutes and the one a day later succeeded.
+`hello` matches every build whose name is `hello` or starts with `hello-`.
+
+::: spoiler
+
+### By hand
+
+Not shown with output; the pattern also matches the `[FAILED]` of the summary line, so each failed build appears twice.
+
+```bash
+grep -o -H -E 'COMPLETED|FAILED|took [^)]*' build-logs/*/*/hello-*.stdout.log
+```
+
+Compressed runs need `zgrep`, and a log tree with and without target directories needs two patterns.
+
+:::
+
+### Which builds failed, and in which step?
+
+```bash
+eb-keep-logs failures --root build-logs
+eb-keep-logs failures --root build-logs --since 2026-12-02
+```
+
+```output
+build-logs: 2 failed builds in 2 runs
+
+RUN              TARGET  STEP       DURATION  NAME
+20261201_091500  zen4    build      3m06s     hello-2.12.2-GCCcore-15.2.0
+20261202_101000  zen4    configure  41s       pv-1.10.3-GCCcore-15.2.0
+build-logs: 1 failed build in 1 run
+
+RUN              TARGET  STEP       DURATION  NAME
+20261202_101000  zen4    configure  41s       pv-1.10.3-GCCcore-15.2.0
+```
+
+Two builds failed in two runs, one while compiling and one in `configure`; with `--since` the list starts at that day.
+`eb-keep-logs why RUN` then shows the log line behind one row.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson:
+
+```bash
+grep -l '== FAILED' build-logs/*/*/*.stdout.log
+```
+
+```output
+build-logs/20261201_091500/zen4/hello-2.12.2-GCCcore-15.2.0.stdout.log
+build-logs/20261202_101000/zen4/pv-1.10.3-GCCcore-15.2.0.stdout.log
+```
+
+That names the logs.
+The step is in the `FAILED` line of each, after `in`, and a date filter is a shell pattern on the directory name.
+
+:::
+
+### Who loaded a module?
+
+Lmod can send a record of each `module load` to syslog; [Tracking Module Usage](https://lmod.readthedocs.io/en/latest/300_tracking_module_usage.html) in the Lmod documentation has the setup.
+The setup script wrote three such records:
+
+```bash
+cd ~/usage-demo
+cat moduleUsage.log
+```
+
+```output
+Dec  1 09:12:44 login1 ModuleUsageTracking: user=bob module=GROMACS/2026.4-foss-2026.1 path=/home/alice/usage-demo/modules/GROMACS/2026.4-foss-2026.1.lua host=login1 time=1796116364.120000
+Dec  3 14:02:10 login2 ModuleUsageTracking: user=cara module=GROMACS/2026.4-foss-2026.1 path=/home/alice/usage-demo/modules/GROMACS/2026.4-foss-2026.1.lua host=login2 time=1796306530.500000
+Dec  3 14:05:31 login2 ModuleUsageTracking: user=cara module=zlib/1.3.1-GCCcore-15.2.0 path=/home/alice/usage-demo/modules/zlib/1.3.1-GCCcore-15.2.0.lua host=login2 time=1796306731.000000
+```
+
+```bash
+eb-keep-logs loads --module GROMACS/2026.4-foss-2026.1 moduleUsage.log
+eb-keep-logs loads --module hello/2.12.2-GCCcore-15.2.0 moduleUsage.log
+```
+
+```output
+user=bob host=login1 time=1796116364.120000 path=/home/alice/usage-demo/modules/GROMACS/2026.4-foss-2026.1.lua
+user=cara host=login2 time=1796306530.500000 path=/home/alice/usage-demo/modules/GROMACS/2026.4-foss-2026.1.lua
+no load of hello/2.12.2-GCCcore-15.2.0
+```
+
+Two people loaded GROMACS, from two login nodes, and `time=` is the epoch Lmod wrote.
+Nobody loaded `hello`.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson:
+
+```bash
+grep -F 'module=GROMACS/2026.4-foss-2026.1 ' moduleUsage.log | awk '{ print $6, $9, $10 }'
+```
+
+```output
+user=bob host=login1 time=1796116364.120000
+user=cara host=login2 time=1796306530.500000
+```
+
+The field numbers hold for this syslog prefix and this order of fields.
+`eb-keep-logs loads` reads the fields by name, in any order.
+
+:::
+
+### Which installed software has no recorded use?
+
+`usage` compares the directories `NAME/VERSION` of a software tree with the same records.
+
+```bash
+eb-keep-logs usage --software software --modules modules moduleUsage.log
+eb-keep-logs usage --software software --modules modules --unused moduleUsage.log
+```
+
+```output
+active GROMACS/2026.4-foss-2026.1 hits=2 last=1796306530.500000
+unused hello/2.12.2-GCCcore-15.2.0
+active zlib/1.3.1-GCCcore-15.2.0 hits=1 last=1796306731.000000
+hello/2.12.2-GCCcore-15.2.0
+```
+
+GROMACS has two loads and zlib one, and `hello` has none, so it is the one candidate for `eb-staged-rebuild retire` or `eb-local uninstall`.
+A record counts when its `path=` is below the `--modules` directory, so loads of a module of the same name from another tree do not.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson:
+
+```bash
+comm -23 <(cd software && ls -d */* | sort) <(grep -o 'module=[^ ]*' moduleUsage.log | cut -d= -f2 | sort -u)
+```
+
+```output
+hello/2.12.2-GCCcore-15.2.0
+```
+
+This compares names alone.
+It does not check which tree a load came from, and it does not read XALT records of programs that ran with no module loaded, which `usage` takes in the same files.
+
+:::
+
+### Which directory does a module file point at?
+
+Before a rebuild or a removal you want the install directory a module file names, and to know that an install is there.
+
+```bash
+cd ~/modules-demo
+cat modules/all/zlib/1.3.1-GCCcore-15.2.0.lua
+```
+
+```output
+help([[zlib 1.3.1, a compression library]])
+whatis("Description: zlib 1.3.1")
+
+local root = "/home/alice/modules-demo/software/zlib/1.3.1-GCCcore-15.2.0"
+
+conflict("zlib")
+prepend_path("LD_LIBRARY_PATH", pathJoin(root, "lib"))
+prepend_path("CPATH", pathJoin(root, "include"))
+setenv("EBROOTZLIB", root)
+setenv("EBVERSIONZLIB", "1.3.1")
+```
+
+```bash
+eb-staged-rebuild resolve modules/all/zlib/1.3.1-GCCcore-15.2.0.lua
+```
+
+```output
+{
+  "complete": true,
+  "kind": "file",
+  "path": "modules/all/zlib/1.3.1-GCCcore-15.2.0.lua",
+  "root": "/home/alice/modules-demo/software/zlib/1.3.1-GCCcore-15.2.0",
+  "root_kind": "dir",
+  "syntax": "lua"
+}
+```
+
+`root` is the directory of the `local root` line, `root_kind` says it exists as a directory, and `complete` says it holds an `easybuild/*.eb` file, the mark of a finished EasyBuild install.
+For a module file whose directory is gone, `root_kind` is `missing` and the exit status is 1.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson:
+
+```bash
+grep -m1 'local root' modules/all/zlib/1.3.1-GCCcore-15.2.0.lua; ls software/zlib/1.3.1-GCCcore-15.2.0/easybuild
+```
+
+```output
+local root = "/home/alice/modules-demo/software/zlib/1.3.1-GCCcore-15.2.0"
+zlib-1.3.1-GCCcore-15.2.0.eb
+```
+
+For one Lua module file this is the same answer.
+A Tcl module file writes the line as `set root`, and a script over many files wants the JSON.
+
+:::
+
 ## Reference
 
 - [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
