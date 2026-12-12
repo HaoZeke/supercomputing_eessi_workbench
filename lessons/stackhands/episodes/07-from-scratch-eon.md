@@ -2799,6 +2799,146 @@ It does not say which name a new package would get; that rule is `encode_class_n
 
 :::
 
+### What do the templates of a recipe expand to?
+
+A recipe writes `%(namelower)s` or `%(version_major_minor)s` and EasyBuild fills them in.
+`recipe templates` prints the values for one name and version:
+
+```bash
+eb-stack recipe templates --name greet --version 1.0
+```
+
+```output
+{
+  "arch": "x86_64",
+  "bitbucket_account": "greet",
+  "github_account": "greet",
+  "name": "greet",
+  "nameletter": "g",
+  "nameletterlower": "g",
+  "namelower": "greet",
+  "toolchain_name": "system",
+  "toolchain_version": "",
+  "version": "1.0",
+  "version_major": "1",
+  "version_major_minor": "1.0",
+  "version_minor": "0",
+  "versionsuffix": ""
+}
+```
+
+These are the values that depend on name and version alone; the toolchain is taken as `system`.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+With EasyBuild loaded, `eb --avail-easyconfig-templates` lists every template with its meaning, and you work out the values yourself.
+
+:::
+
+### Which findings can be fixed mechanically?
+
+`recipe format` wraps lines longer than 120 characters and leaves every other finding to the author.
+With `--dry-run` it writes nothing:
+
+```bash
+eb-stack recipe format greet-1.0-GCCcore-15.2.0.eb --dry-run
+```
+
+```output
+greet-1.0-GCCcore-15.2.0.eb: rewritten=0 remaining=4
+greet-1.0-GCCcore-15.2.0.eb:19:5: EB_DEP_DUPLICATE duplicate entry ('zlib', '1.3.1') in dependencies (first on line 18)
+greet-1.0-GCCcore-15.2.0.eb:22:1: EB_LOCAL_VAR_NAMING 'greeting' is not a generic easyconfig parameter; if it is a local variable rename it to 'local_greeting' (unless it is an extra option of the easyblock in use)
+greet-1.0-GCCcore-15.2.0.eb:23:14: EB_FMT_PERCENT %-formatting of a string literal; use an f-string instead (e.g. f'lib/libfoo.{SHLIB_EXT}') and keep %(...)s templates as they are. `'--with-greeting=%s' % greeting` becomes `f'--with-greeting={greeting}'`
+greet-1.0-GCCcore-15.2.0.eb:26:28: EB_SHLIB_HARDCODED hardcoded '.so'; use SHLIB_EXT in an f-string (e.g. f'lib/libfoo.{SHLIB_EXT}')
+```
+
+No line of the `greet` recipe is too long, so `rewritten=0`, and the four findings of `recipe lint` remain, each as `FILE:LINE:COLUMN`.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+
+```bash
+awk 'length > 120 { print FILENAME ":" FNR ": " length }' greet-1.0-GCCcore-15.2.0.eb
+```
+
+That finds the long lines; breaking one inside a list or a string so that it stays valid Python is by hand.
+
+:::
+
+### Which compilers belong to a toolchain generation?
+
+A recipe built with `foss/2026.1` may depend on software built with `GCCcore/15.2.0`, because both are members of one generation.
+`recipe hierarchy` prints the generations `eb-stack` knows, as JSON:
+
+```bash
+eb-stack recipe hierarchy | jq -r '.generations[] | [.parent.name + "/" + .parent.version, (.members | map(.name + (if .version == "" then "" else "/" + .version end)) | join(" "))] | @tsv'
+```
+
+```output
+foss/2023b	system GCCcore/13.2.0 GCC/13.2.0 gfbf/2023b gompi/2023b foss/2023b
+foss/2024a	system GCCcore/13.3.0 GCC/13.3.0 gfbf/2024a gompi/2024a foss/2024a
+foss/2025a	system GCCcore/14.2.0 GCC/14.2.0 gfbf/2025a gompi/2025a foss/2025a
+foss/2025b	system GCCcore/14.3.0 GCC/14.3.0 gfbf/2025b gompi/2025b foss/2025b
+foss/2026.1	system GCCcore/15.2.0 GCC/15.2.0 gfbf/2026.1 gompi/2026.1 foss/2026.1
+```
+
+Each line is a generation, named by its largest toolchain, with its members from the smallest up.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+With EasyBuild loaded, ask it for the members of one toolchain:
+
+```bash
+eb --list-toolchains | grep -E 'foss|gfbf|gompi'
+eb --search '^foss-2026.1.eb'
+```
+
+The first names the components of each toolchain, and the versions are in the dependencies of the `foss-2026.1.eb` the second finds.
+
+:::
+
+### Which site file templates does `eb-local` have?
+
+Step 3 installs a site file from a template.
+`site list` prints the templates built into the program and the placeholders each one asks for:
+
+```bash
+eb-local site list
+```
+
+```output
+slurm        placeholders: node_local_root, node_local_mount, node_local_fstype, shared_scratch, partition
+workstation  placeholders: prefix
+```
+
+There are two: `slurm`, which needs the node-local storage and the partition of your cluster, and `workstation`, which needs a prefix alone.
+`eb-local site show slurm` prints the file a template would write.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+The templates are compiled into the program, so by hand you read them in the source:
+
+```bash
+git clone https://github.com/stackhands/eb-local.git
+ls eb-local/src/sites eb-local/examples/sites
+```
+
+`src/sites` holds the two built-in templates, and `examples/sites` a worked site file.
+
+:::
+
 ## Reference
 
 - [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
