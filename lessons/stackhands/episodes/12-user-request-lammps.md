@@ -53,6 +53,7 @@ export EESSI_VERSION=2025.06
 export EB_LOCAL_STACK_MODULE=EESSI/2025.06 EB_LOCAL_STACK_EXTEND=EESSI-extend/2025.06-easybuild
 ```
 
+The two lines print nothing.
 `eb-local config --check` prints each value with the place it came from.
 These are the lines that differ from the defaults:
 
@@ -312,6 +313,7 @@ Make a directory and put three files in it.
 mkdir ~/lammps-uf3 && cd ~/lammps-uf3
 ```
 
+The line prints nothing.
 The first is `uf3plugin.cpp`.
 It is the one piece of new code: a function that LAMMPS calls when it loads the shared object, which registers the name `uf3` with a function that makes a `PairUF3`.
 
@@ -1380,6 +1382,8 @@ src=/project/mygroup/eb-overlay
 tree=versions/2025.06/software/linux/x86_64/amd/zen5
 ```
 
+The three lines print nothing.
+
 ### What goes in
 
 ```bash
@@ -1744,6 +1748,7 @@ mkdir -p "$dest" "$other"
 chmod g+s "$dest" "$other"
 ```
 
+The four lines print nothing.
 An import with nothing to check the archive against stops:
 
 ```bash

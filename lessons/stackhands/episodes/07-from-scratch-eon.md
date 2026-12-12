@@ -1405,6 +1405,7 @@ On a workstation or a single build machine with EESSI mounted, set `workstation:
 pixi run build --configfile config.local.yaml examples/eon/core.yaml
 ```
 
+This lesson has no recorded output of this form.
 `pixi run build` is the task `build = "snakemake --configfile config.local.yaml --profile profiles/slurm"`: every rule runs in this process, on the cores it may use.
 
 The prefix identity, the build and the check are the same.
@@ -1883,6 +1884,7 @@ The workflow writes the build's own output to `.work/<identity>/logs/` and, when
 eb-keep-logs failed "$status" eOn-3.7.1-foss-2026.1 .work/<identity>/logs
 ```
 
+[The rebuild episode](05-safe-rebuilds-logs-and-provenance.md) shows `eb-keep-logs failed` with its output.
 That copies the EasyBuild session log, the output of the failing command and, for Meson, the test log next to `eOn-3.7.1-foss-2026.1.stdout.log`.
 To read them:
 
@@ -1956,6 +1958,7 @@ sed -i 's/^directory = rginstanton-0.1.0$/directory = rginstanton/' rginstanton.
 # then: diff -ruN original copy > eOn-3.7.1_expand-subprojects.patch
 ```
 
+This lesson has no recorded output of these lines; their result is the patch file.
 The package config names it, with its checksum, and the plan copies it beside the generated recipe:
 
 ```toml
@@ -2196,6 +2199,7 @@ else
 fi
 ```
 
+[The guard episode](03-guarding-heterogeneous-jobs.md) shows what the guard prints in a job step.
 Never write `eval "$(eessi-arch-guard --shell --strict)"`: the command substitution discards the exit status, and the job runs on with the wrong stack.
 
 ::: spoiler
@@ -2211,6 +2215,7 @@ command -v eonclient     # check it is under $PREFIX
 eonclient --features
 ```
 
+Not run for this lesson; the feature list above is what the last line prints for this build.
 The step most often left out is the `command -v` check.
 Without it, a broken install still passes when an older `eonclient` is on `PATH`.
 
@@ -2268,6 +2273,8 @@ eb-local closure import eon.tar.zst \
     --ledger-proof eon.tar.zst.ledger-proof.json --ledger-pubkey ledger.pub
 ```
 
+This lesson has no recorded output of these two commands; Step 8 of [episode 12](12-user-request-lammps.md) shows `closure verify` and `closure import` with a signature in place of the proof.
+
 ::: spoiler
 
 ### By hand
@@ -2277,6 +2284,7 @@ tar -C "$PREFIX" -czf eon.tar.gz software/eOn software/quill software/CapnProto 
 sha256sum eon.tar.gz > eon.tar.gz.sha256
 ```
 
+Not run for this lesson; Step 8 of [episode 12](12-user-request-lammps.md) packs a module by hand and shows the output.
 This copies the files and lists nothing that relates them.
 Binaries, module files and Python bytecode embed the path, so the receiver has to extract into exactly the same one.
 The checksum file says the archive arrived intact.
@@ -2501,6 +2509,8 @@ To see a library's run path yourself:
 readelf -d $PREFIX/software/eOn/3.7.1-foss-2026.1/lib/libeonclib.so | grep -E 'RPATH|RUNPATH'
 ```
 
+This lesson has no recorded output of this command.
+
 ::: caution
 
 ### Output being recorded
@@ -2531,6 +2541,8 @@ If the new build turns out to be wrong:
 eb-staged-rebuild rollback --state-root "$TREE/.eb-staged-rebuild" --latest
 ```
 
+[Episode 11](11-fix-a-base-module-and-give-it-back.md) shows a `rollback` with its output.
+
 ::: spoiler
 
 ### By hand
@@ -2541,6 +2553,7 @@ module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
 eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --rebuild
 ```
 
+Not run for this lesson.
 `--rebuild` removes the installed directory and builds into the same path.
 For the length of the build, which for eOn is tens of minutes, the module points at a directory that is empty or half written, and every job that loads it in that window fails.
 If the build fails, the old one is already gone.
@@ -2752,7 +2765,7 @@ EB_STACK_EB=none eb-stack recipe lint greet-1.0-GCCcore-15.2.0.eb 2>/dev/null | 
 
 ### By hand
 
-Not run for this lesson.
+The first line was run for this lesson, with EasyBuild 5.4.2.
 With EasyBuild loaded, its own style check covers the line-length and whitespace codes, and `flake8` covers the Python ones:
 
 ```bash
@@ -2760,6 +2773,17 @@ eb --check-contrib greet-1.0-GCCcore-15.2.0.eb
 flake8 --max-line-length 120 greet-1.0-GCCcore-15.2.0.eb
 ```
 
+```output
+...
+ERROR: Failed to process easyconfig /home/alice/recipe-demo/greet-1.0-GCCcore-15.2.0.eb: Use of 1 unknown easyconfig parameters detected in greet-1.0-GCCcore-15.2.0.eb: greeting
+If these are just local variables please rename them to start with 'local_', or try using --fix-deprecated-easyconfigs to do this automatically.
+For more information, see https://docs.easybuild.io/easyconfig-files-local-variables/ .
+...
+```
+
+EasyBuild stops at the variable `greeting` and exits 1 before its style check starts.
+With the variable renamed to `local_greeting`, the same command passes its style check and its checksum check.
+`flake8` was not installed on that machine, so the second line was not run.
 `flake8` reads the file as Python with no knowledge of EasyBuild, so it reports `SOURCE_TAR_GZ` as an undefined name.
 The duplicate dependency, the `local_` prefix and the hard-coded `.so` are review conventions and tests of the `easybuild-easyconfigs` repository; by hand you find them by reading.
 
@@ -2787,13 +2811,22 @@ If no easyblock of that name exists, the recipe has to name a generic one, as th
 
 ### By hand
 
-Not run for this lesson.
+Run for this lesson with EasyBuild 5.4.2.
 With EasyBuild loaded, list the easyblocks it has and search for the name:
 
 ```bash
 eb --list-easyblocks | grep -i -E 'gromacs|netcdf'
 ```
 
+```output
+|   |   |-- EB_GROMACS
+|   |   |-- EB_netCDF
+|   |-- EB_netCDF_minus_Fortran
+|   |   |-- EB_netcdf4_minus_python
+|   |   |-- EB_netcdf4_minus_python
+```
+
+The lines are cut from a tree, so each starts with the marks of its depth, and `EB_netcdf4_minus_python` is in it twice.
 The list has the classes that exist.
 It does not say which name a new package would get; that rule is `encode_class_name` in the EasyBuild framework.
 
@@ -2861,12 +2894,13 @@ No line of the `greet` recipe is too long, so `rewritten=0`, and the four findin
 
 ### By hand
 
-Not run for this lesson.
+Run for this lesson.
 
 ```bash
 awk 'length > 120 { print FILENAME ":" FNR ": " length }' greet-1.0-GCCcore-15.2.0.eb
 ```
 
+It prints nothing: no line of the recipe is longer than 120 characters.
 That finds the long lines; breaking one inside a list or a string so that it stays valid Python is by hand.
 
 :::
@@ -2894,7 +2928,7 @@ Each line is a generation, named by its largest toolchain, with its members from
 
 ### By hand
 
-Not run for this lesson.
+Run for this lesson with EasyBuild 5.4.2.
 With EasyBuild loaded, ask it for the members of one toolchain:
 
 ```bash
@@ -2902,6 +2936,20 @@ eb --list-toolchains | grep -E 'foss|gfbf|gompi'
 eb --search '^foss-2026.1.eb'
 ```
 
+```output
+	cgompi: Clang, GCC, OpenMPI
+	foss: BLACS, FFTW, GCC, OpenBLAS, OpenMPI, ScaLAPACK
+	fosscuda: BLACS, CUDA, FFTW, GCC, OpenBLAS, OpenMPI, ScaLAPACK
+	gfbf: FFTW, FlexiBLAS, GCC
+	gompi: GCC, OpenMPI
+	gompic: CUDA, GCC, OpenMPI
+	lfoss: BLACS, FFTW, FlexiBLAS, OpenMPI, ScaLAPACK, llvm-compilers
+	rfoss: BLACS, FFTW, FlexiBLAS, OpenMPI, ScaLAPACK, rocm-compilers
+...
+ * /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen5/software/EasyBuild/5.4.2/easybuild/easyconfigs/f/foss/foss-2026.1.eb
+```
+
+The `grep` also matches `fosscuda`, `lfoss` and the other names that hold one of the three words, and the `...` stands for three lines EasyBuild printed about its index.
 The first names the components of each toolchain, and the versions are in the dependencies of the `foss-2026.1.eb` the second finds.
 
 :::

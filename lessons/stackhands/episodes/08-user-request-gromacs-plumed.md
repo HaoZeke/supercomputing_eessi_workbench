@@ -333,6 +333,7 @@ env -u LD_LIBRARY_PATH ldd "$bin" \
     | grep -v -e linux-vdso -e /cvmfs/software.eessi.io -e /project/mygroup/eb-overlay
 ```
 
+Not run for this lesson.
 The loader has to be the one under the EESSI compatibility layer.
 The last command prints each library that resolves outside EESSI and the project tree, so no output is the good answer.
 Two things `check` reports are not in these lines.
@@ -385,6 +386,7 @@ export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
 module load EESSI-extend GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 ```
 
+Step 6 ran these three lines in a job and shows what the module then provides.
 The fact: this build is for the `zen2` nodes.
 A job on another node type loads EESSI for that CPU and will not see this module, which is the safe outcome; [the guard episode](03-guarding-heterogeneous-jobs.md) covers the case where a job inherits the wrong environment and does see it.
 
@@ -424,6 +426,7 @@ eval "$(eb-local --project /project/mygroup/eb-overlay env)"
 module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 ```
 
+This lesson has no recording of a build on a second partition.
 `eb-local env` loads EESSI on the node the job runs on, so `MODULEPATH` gets the tree for that node's CPU.
 Without `eb-local`: `export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay` and `module load EESSI/2026.06 EESSI-extend/2026.06-easybuild`, also inside the job and after `module purge`.
 

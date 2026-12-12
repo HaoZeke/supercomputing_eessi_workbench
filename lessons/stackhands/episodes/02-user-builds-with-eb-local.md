@@ -97,6 +97,7 @@ module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
 eb my-tool-1.2.3-foss-2026.1.eb --robot
 ```
 
+`my-tool-1.2.3-foss-2026.1.eb` stands for a recipe of yours, so this lesson shows no output for these four lines.
 If you install one package, once, for yourself, on a cluster where every node has the same CPU, use that and skip the rest of this episode.
 `eb-local` does not replace EESSI-extend.
 It calls it.
@@ -194,6 +195,7 @@ cat "${XDG_CONFIG_HOME:-$HOME/.config}/eb-local/config.toml" 2>/dev/null # your 
 env | grep '^EB_LOCAL_'                                                  # a variable overrides both files
 ```
 
+Not run for this lesson: what the three commands print is the configuration of your site and your account.
 `--project` on the command line overrides all three.
 Reading leaves two things to you.
 The defaults are in no file.
@@ -436,6 +438,7 @@ eb my-tool-1.2.3-foss-2026.1.eb --robot
 rm -rf "$W"
 ```
 
+This lesson shows no output of this script: it does what the `srun` line above does.
 Forty lines against one.
 Each numbered block has produced a ticket when someone left it out:
 

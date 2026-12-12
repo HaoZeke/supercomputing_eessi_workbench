@@ -275,6 +275,19 @@ command -v qemu-system-x86_64 qemu-x86_64 qemu-aarch64        # and QEMU; the tc
 grep -m1 -o -w avx512f /proc/cpuinfo || echo "no avx512f"     # does this CPU have what the target has
 ```
 
+On a machine with an AMD Zen 5 CPU and a 7.0 kernel the five lines printed this, with `...` in place of the kernel release:
+
+```output
+model name	: AMD Ryzen 9 9950X 16-Core Processor
+...
+x86_64/amd/zen5
+kvm usable
+/usr/bin/qemu-x86_64
+/usr/bin/qemu-aarch64
+avx512f
+```
+
+The device is usable, `command -v` found the two user-mode emulators and no `qemu-system-x86_64`, and the CPU has `avx512f`.
 The `cpuid` route needs a kernel that can fault `CPUID`: Linux 4.12 on Intel, 6.17 on AMD.
 Compare `uname -r` with those.
 The last line is the rule from above for one flag, the one release 3.8.2 names when it refuses Zen 4 on a Zen 2 host.
@@ -435,6 +448,7 @@ qemu-system-x86_64 -accel kvm -machine q35 -display none -nodefaults \
     ...   # a virtiofsd and a vhost-user-fs-pci device for the root, CernVM-FS, the build and install directories
 ```
 
+Not run for this lesson: the last line of the block stands for devices that differ on every machine.
 Then, inside the guest, before any build:
 
 ```bash
@@ -445,6 +459,7 @@ python3 -c 'import archspec.cpu; print(archspec.cpu.host().name)'
 export EESSI_SOFTWARE_SUBDIR_OVERRIDE=x86_64/amd/zen2
 ```
 
+Not run for this lesson.
 All four have to name the target.
 What this leaves to you:
 
@@ -525,6 +540,7 @@ eb-local --project /project/mygroup/eb-overlay --cpu-target aarch64/neoverse_n1 
     --mask-allow-archspec-mismatch RECIPE.eb
 ```
 
+This lesson has no recorded output of a build by this route.
 The eb-local documentation measures full bzip2 builds this way at 191 to 283 seconds, against 66 to 71 seconds in a KVM guest.
 
 The run above used `eb-local` 3.8.2.
@@ -621,6 +637,7 @@ What do you run first?
 eb-local audit-isa "$EBROOTNAME" --target TARGET_OF_THE_FAILING_PARTITION
 ```
 
+The section on the instruction audit above shows this command with its output for an OpenBLAS tree.
 It names the file, the instruction and the CPU feature.
 If the tree has `easybuild/eb-local-build-mode.json`, read it: `route` and `host_cpu` say where it was built.
 If there is no such file and the audit shows instructions beyond the target, the likely history is the trap from the top of this episode: the override was set and the build ran on a newer CPU.

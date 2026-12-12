@@ -194,6 +194,7 @@ soft=1000000
 [ $(( soft - used - 100000 )) -ge 351000 ] || exit 78
 ```
 
+With these two numbers the test fails: the lines print nothing and the prolog ends with status 78.
 What that leaves open is everything concurrent.
 Twelve jobs that start in the same minute all read the same `used`, all pass, and together overrun the quota: the number each one needs to subtract is what the *others* are about to write, which no quota command reports.
 That is what the reservation files and the lock are for.
@@ -521,6 +522,7 @@ CFGS=/home/alice/stack-demo/easyconfigs
 EOF
 ```
 
+The script prints nothing.
 It writes five recipes, and this is one of them:
 
 ```bash
@@ -572,13 +574,33 @@ The lock holds four packages, and the list is in build order: zlib is first, bec
 
 ### By hand
 
-Not run for this lesson.
+Run for this lesson with EasyBuild 5.4.2, loaded with `module load EESSI-extend/2026.06-easybuild`.
 EasyBuild resolves the same graph when you give it the root and the directory:
 
 ```bash
 eb Graphviz-14.0.2-GCCcore-15.2.0.eb --robot=easyconfigs --dry-run
 ```
 
+```output
+...
+Dry run: printing build status of easyconfigs and dependencies
+ * [x] 
+/home/alice/stack-demo/easyconfigs/G
+CCcore-15.2.0.eb (module: GCCcore/15.2.0)
+ * [ ] 
+/home/alice/stack-demo/easyconfigs/C
+Make-4.1.2-GCCcore-15.2.0.eb (module: CMake/4.1.2-GCCcore-15.2.0)
+ * [ ] 
+/home/alice/stack-demo/easyconfigs/l
+ibpng-1.6.50-GCCcore-15.2.0.eb (module: libpng/1.6.50-GCCcore-15.2.0)
+ * [ ] 
+/home/alice/stack-demo/easyconfigs/G
+raphviz-14.0.2-GCCcore-15.2.0.eb (module: Graphviz/14.0.2-GCCcore-15.2.0)
+...
+```
+
+The job had no terminal, and EasyBuild broke each path over three lines.
+The list has no zlib: EESSI-extend sets EasyBuild's `filter-deps`, and zlib is one of the names in it.
 It prints the order with a mark for what is installed.
 It writes no lock, so a second run after a new recipe arrives may choose another version.
 
@@ -608,13 +630,14 @@ The four entries are sorted by name, not by build order; `eb --easystack stack.y
 
 ### By hand
 
-Not run for this lesson.
 The lock is JSON, so `jq` gets you the file names, and you add the YAML around them:
 
 ```bash
 echo 'easyconfigs:' > stack.yml
 jq -r '.packages[].easyconfig_path' stack.lock.json | sed 's|.*/|- |' | sort >> stack.yml
 ```
+
+Run for this lesson, the two lines print nothing.
 
 :::
 
@@ -710,13 +733,21 @@ With `--arch x86_64` the same file gives `unsupported=0`.
 
 ### By hand
 
-Not run for this lesson.
+Run for this lesson with EasyBuild 5.4.2.
 Read the dependencies of each recipe for software that exists for some CPUs alone, and search for the bot's earlier failures as for the question before:
 
 ```bash
 eb --search GDRCopy-2.5.2
 grep -n -i -E 'cuda|x86|aarch64' PATH_FROM_THE_SEARCH
 ```
+
+```output
+...
+ * /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen5/software/EasyBuild/5.4.2/easybuild/easyconfigs/g/GDRCopy/GDRCopy-2.5.2-GCCcore-15.2.0.eb
+```
+
+The search found one recipe.
+With its path in place of `PATH_FROM_THE_SEARCH`, the `grep` printed nothing and exited 1: the recipe has none of the three words, so the reason is not in the file.
 
 :::
 
@@ -785,12 +816,21 @@ In the file each component has the property `eb_stack:lifecycle` with the value 
 
 ### By hand
 
-Not run for this lesson.
+Run for this lesson.
 The names and versions are in the lock, and the rest of a CycloneDX document is yours to write:
 
 ```bash
 jq -r '.packages[] | [.name, .version, .toolchain.name + "-" + .toolchain.version] | @tsv' stack.lock.json
 ```
+
+```output
+CMake	4.1.2	GCCcore-15.2.0
+Graphviz	14.0.2	GCCcore-15.2.0
+libpng	1.6.50	GCCcore-15.2.0
+zlib	1.3.1	GCCcore-15.2.0
+```
+
+Four lines, one for each package of the lock, with the toolchain as the third field.
 
 :::
 
@@ -804,6 +844,7 @@ printf '%s\n' zlib-1.3.1-GCCcore-15.2.0.eb Graphviz-14.0.2-GCCcore-15.2.0.eb > s
 printf '%s\n' GCCcore/15.2.0 zlib/1.3.1-GCCcore-15.2.0 libpng/1.6.40-GCCcore-15.2.0 > base.txt
 ```
 
+The two lines print nothing.
 On a real system `base.txt` is the output of `module -t avail` with the base stack alone on `MODULEPATH`.
 
 ```bash
@@ -823,13 +864,18 @@ The comparison is by name, so another version of zlib would be reported too.
 
 ### By hand
 
-Not run for this lesson.
+Run for this lesson.
 Cut both files down to names and intersect them:
 
 ```bash
 comm -12 <(sed 's/-[0-9].*//' site.list | sort -u) <(cut -d/ -f1 base.txt | sort -u)
 ```
 
+```output
+zlib
+```
+
+zlib is the one name in both files.
 The `sed` pattern takes the name to end at the first dash before a digit, which is wrong for a name such as `libxml2-python`.
 
 :::
@@ -857,7 +903,7 @@ A `same` line is a module that hides the base one for every person who loads the
 
 ### By hand
 
-Not run for this lesson.
+Run for this lesson.
 For each recipe, look for a module of that name in the base:
 
 ```bash
@@ -867,6 +913,13 @@ for f in easyconfigs/*.eb; do
 done
 ```
 
+```output
+easyconfigs/GCCcore-15.2.0.eb: GCCcore/15.2.0
+easyconfigs/libpng-1.6.50-GCCcore-15.2.0.eb: libpng/1.6.40-GCCcore-15.2.0
+easyconfigs/zlib-1.3.1-GCCcore-15.2.0.eb: zlib/1.3.1-GCCcore-15.2.0
+```
+
+Three recipes have a module of their name in the base.
 Whether a hit is the same version is then for you to compare.
 
 :::
@@ -890,13 +943,13 @@ A recipe whose patch is absent gets a line of its own, `missing=` counts it and 
 
 ### By hand
 
-Not run for this lesson.
 List the patches each recipe names and look for each file beside its recipe:
 
 ```bash
 grep -H -A5 '^patches' easyconfigs/*.eb
 ```
 
+Run for this lesson, it prints nothing and `grep` exits 1: none of the five recipes has a `patches` line.
 EasyBuild also searches the letter directory of the robot path and the source path, and patches of extensions and components sit deeper in the file.
 
 :::
@@ -960,6 +1013,7 @@ zlib-1.3.1-GCCcore-15.2.0.eb --rebuild
 EOF
 ```
 
+The script prints nothing.
 The stand-in prints its arguments and the `EASYBUILD_` variables it was given, and fails for a recipe whose name starts with `Broken-`.
 Put it first on your `PATH`, so that `eb-pipeline` starts it and not an EasyBuild you may have:
 
@@ -1027,10 +1081,15 @@ With `--format json`, `targets` prints a JSON array, which a CI matrix reads.
 
 ### By hand
 
-Not run for this lesson.
+Run for this lesson:
 
 ```bash
 grep -A1 '^\[\[targets\]\]' site.toml
+```
+
+```output
+[[targets]]
+name = "cpu"
 ```
 
 That finds the names.
