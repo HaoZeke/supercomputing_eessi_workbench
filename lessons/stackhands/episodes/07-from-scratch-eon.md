@@ -1104,8 +1104,7 @@ Source: [`examples/eon/plans/core/build-order.json`](https://github.com/stackhan
 
 Open `recipe.yaml` beside an empty easyconfig and translate:
 
-1. Copy each of the seven `source:` entries.
-   conda-forge's `target_directory` has no EasyBuild counterpart.
+1. Copy each of the seven `source:` entries. conda-forge's `target_directory` has no EasyBuild counterpart.
    For each, work out the `extract_cmd` that puts it where Meson expects the subproject.
 2. Copy seven SHA-256 values in the same order.
 3. For each of about forty conda-forge requirement lines, decide whether it applies on Linux, find the EasyBuild name (`libinih` is `inih`, `numpy` is in `SciPy-bundle`), and look up which version exists at `GCCcore-15.2.0`:
