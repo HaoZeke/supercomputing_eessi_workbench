@@ -121,7 +121,7 @@ eb-local --project /project/mygroup/eb-overlay config --check
 
 ```output
 profile                      (none)
-prefix                       /project/mygroup/eb-overlay   [option --project]
+project                      /project/mygroup/eb-overlay   [option --project]
 stack.module                 EESSI/2026.06   [default]
 stack.extend                 EESSI-extend/2026.06-easybuild   [default]
 dev.buildenv                 buildenv/default-foss-2026.1   [default]
@@ -305,7 +305,7 @@ export CARGO_HOME="$W/cargo"
 export EASYBUILD_SOURCEPATH=/project/mygroup/eb-overlay/.eb-local/sources
 export EASYBUILD_TMP_LOGDIR=/project/mygroup/eb-overlay/.eb-local/logs
 export LMOD_EXACT_MATCH=no
-umask 077
+umask 002
 # It runs in a clean bash (no profile, no rc file):
 ...
 ```
@@ -408,7 +408,7 @@ export XDG_CACHE_HOME=$W/cache CARGO_HOME=$W/cargo
 export EASYBUILD_SOURCEPATH=$prefix/.eb-local/sources
 export EASYBUILD_TMP_LOGDIR=$prefix/.eb-local/logs
 export LMOD_EXACT_MATCH=no
-umask 077
+umask 002   # a project install is group-writable; a personal install uses 077
 
 # 3. One install variable, set before EESSI-extend loads, EESSI loaded on this node.
 export EESSI_PROJECT_INSTALL=$prefix

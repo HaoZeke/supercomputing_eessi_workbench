@@ -273,7 +273,7 @@ Its four numbered parts:
 2. Make a workspace `W` on the node disk and export ten paths.
    Eight are under `W`: `WORKING_DIR`, `TMPDIR`, `TMP`, `TEMP`, `EASYBUILD_BUILDPATH`, `EASYBUILD_TMPDIR`, `XDG_CACHE_HOME` and `CARGO_HOME`.
    Two are under the prefix: `EASYBUILD_SOURCEPATH` and `EASYBUILD_TMP_LOGDIR`.
-   Then `export LMOD_EXACT_MATCH=no` and `umask 077`.
+   Then `export LMOD_EXACT_MATCH=no` and `umask 002`, so that the group can write what a project install creates; a personal install gets `umask 077`.
 3. `export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay`, then load `EESSI/2026.06` and `EESSI-extend/2026.06-easybuild`, on the build node.
 4. Stop unless `EASYBUILD_INSTALLPATH` is under `/project/mygroup/eb-overlay/versions/`, then run `eb` with the recipe and `--robot="$PWD"`.
 
