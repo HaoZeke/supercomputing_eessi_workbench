@@ -33,7 +33,7 @@ A command an episode names in passing counts as "extends".
 | `eb-local --cpu-target T --mask R RECIPE.eb` | Build for another CPU by a CPUID mask, a KVM guest or emulation, then audit the result | runs: [9](../episodes/09-building-for-another-cpu.md) |
 | `eb-local audit-isa DIR --target T` | Report instructions in an installed tree that the target CPU lacks | runs: [9](../episodes/09-building-for-another-cpu.md) |
 | `eb-local --variant perf|debug RECIPE.eb` | Build the same easyconfig with frame pointers and symbols, or unoptimised, as a `-perf` or `-debug` module | extends [2](../episodes/02-user-builds-with-eb-local.md) |
-| `--project DIR`, `--profile NAME`, `--config FILE`, `--workstation` | Choose the install tree, a named profile, a site file, or local storage | runs (`--project`): [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [8](../episodes/08-user-request-gromacs-plumed.md) |
+| `--project DIR`, `--profile NAME`, `--config FILE`, `--workstation` | Choose the install tree, a named profile, a site file, or local storage | runs (`--project`): [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [8](../episodes/08-user-request-gromacs-plumed.md), [12](../episodes/12-user-request-lammps.md) |
 | `eb-local eb [eb options]` | Load EESSI-extend and run `eb` itself, with the configured prefix and no Slurm job | extends [2](../episodes/02-user-builds-with-eb-local.md) |
 | `eb-local env` | Print the shell lines that load EESSI and your modules, for a job script | runs: [8](../episodes/08-user-request-gromacs-plumed.md), [12](../episodes/12-user-request-lammps.md) |
 | `eb-local dev [MODULE...]` | Print environment lines plus a build environment for compiling by hand against the stack | runs: [10](../episodes/10-on-your-own-machine.md); extends [7](../episodes/07-from-scratch-eon.md) |
@@ -58,8 +58,8 @@ A command an episode names in passing counts as "extends".
 | `eb-local overlay materialize|bump|plan` | Apply a recipe overlay; `bump` and `plan` call `eb-stack` | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-local site list|show|install|check` | Print or install a site file from a template | runs: [7](../episodes/07-from-scratch-eon.md) |
 | `eb-local mirror plan|sync|missing|exec` | Copy the part of EESSI a build needs, and run with that copy where CernVM-FS is absent | extends [6](../episodes/06-sharing-and-relocating-closures.md) |
-| `eb-local closure plan|have|export|verify|import|promote|list|exec` | Pack modules and their software into a signed archive and bring it up elsewhere | runs: [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [7](../episodes/07-from-scratch-eon.md) |
-| `eb-local closure sign / view` | Sign an existing archive; show what one contains | extends [6](../episodes/06-sharing-and-relocating-closures.md) |
+| `eb-local closure plan|have|export|verify|import|promote|list|exec` | Pack modules and their software into a signed archive and bring it up elsewhere | runs: [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [7](../episodes/07-from-scratch-eon.md), [12](../episodes/12-user-request-lammps.md) |
+| `eb-local closure sign / view` | Sign an existing archive; `view` is another name for `exec` and runs a command from an archive | extends [6](../episodes/06-sharing-and-relocating-closures.md) |
 | `eb-local closure publish` | Promote a module into a project tree, or rebuild it there beside the live tree with `eb-staged-rebuild`; the workflow template's `publish` rule runs it | [7](../episodes/07-from-scratch-eon.md) |
 
 ### `eessi-arch-guard` ([reference](https://stackhands.github.io/eessi-arch-guard/))
