@@ -1829,18 +1829,49 @@ robot_paths:
 source_dir: sources
 sources: []
 threads: 16
+# eOn, metatensor and the PyTorch wheel carry code paths they select after a
+# CPU check, which the instruction audit would otherwise report.
+audit_allow: examples/eon/dispatch-allow-metatomic.txt
 module: eOn/3.7.1-foss-2026.1-metatomic
 # --version prints the compile date; --features names the compiled-in
 # backends, which is what tells the variants apart.
 smoke_command: [eonclient, --features]
-expected_output: "PLACEHOLDER"
+expected_output: |-
+  Compile-time features:
+    GPRD: disabled
+    GP Surrogate: disabled
+    CatLearn: disabled
+    VASP: disabled
+    Water: disabled
+    AMS: disabled
+    XTB: disabled
+    LAMMPS: enabled
+    ASE Potentials: disabled
+    MPI: disabled
+    Fortran: enabled
+    CuH2: enabled
+    ASE-ORCA: disabled
+    ASE-NWChem: disabled
+    Metatomic: enabled
+    Serve Mode: enabled
+    RGPOT direct in-process (NWChemPot/CPMDPot dlopen): enabled
+    Embedded Python: disabled
+    rgmin minimizers: disabled
+    rgsaddle band and min-mode: disabled
+    rgsaddle band exp metric and ODE12r: disabled
+    rginstanton fixed-energy LI-NEB: enabled
+    LI-NEB phase-resolved counts: enabled
+    LI-NEB rate orbit output: enabled
+    LI-NEB measured turning point: enabled
+    LI-NEB image Hessians and rate counts: enabled
+    LI-NEB GP-assisted search: disabled
 ```
 
 Source: [`examples/eon/metatomic.yaml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/metatomic.yaml) in `easybuild-workflow-template`.
 
-The metatomic variant is not finished in the template.
-At `main` its `expected_output` is the word `PLACEHOLDER`, and the check of Step 6 compares the output of `eonclient --features` with that value exactly, so the check fails for this variant after the build itself has succeeded.
-To finish it in your checkout, replace the word with the feature list that your build's `eonclient --features` prints.
+`expected_output` differs from the core variant's in one line, `Metatomic: enabled`.
+`audit_allow` names a second list: this variant adds metatensor and the PyTorch wheel, and both carry code they select after a CPU check, as eOn does.
+The entries were found the way Step 5 shows: PyTorch's are XNNPACK and MKL kernels named for their instruction set and ATen's AVX-512 copies, and metatensor's are the CRC kernels of `crc32fast`.
 The site settings do not change:
 
 ```bash
