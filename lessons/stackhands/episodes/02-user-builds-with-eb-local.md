@@ -269,6 +269,17 @@ echo "LMOD_EXACT_MATCH=${LMOD_EXACT_MATCH-unset}"
 echo "SLURM_JOB_ID=${SLURM_JOB_ID-unset}"
 ```
 
+Run in a batch job on a test machine with one node, not on the login node of the report above, the six commands printed:
+
+```output
+drwxr-xr-x 1 alice alice 0 Dec 11 22:47 /project/mygroup/eb-overlay
+
+LMOD_EXACT_MATCH=unset
+SLURM_JOB_ID=1234567
+```
+
+The group column of the directory has no `s`, the empty line is an unset `PKG_CONFIG_PATH`, and the last line is the number of the job.
+The two `grep` commands printed nothing.
 For the first two, a `grep` that prints nothing is the good answer.
 `doctor` reads more search paths than `PKG_CONFIG_PATH`: `PERL5LIB`, `PYTHONPATH`, `R_LIBS*`, `CMAKE_PREFIX_PATH` and the compiler-wrapper variables are on its list too.
 By hand you check what you remember to check.
@@ -622,12 +633,18 @@ Both profiles come from the `user` file.
 
 ### By hand
 
-Not run for this lesson.
+Run for this lesson, with the same file:
 
 ```bash
 grep -n '^\[profile\.' ~/.config/eb-local/config.toml
 ```
 
+```output
+3:[profile.mine]
+6:[profile.group]
+```
+
+The numbers are the lines of the file where each profile starts.
 That reads one file.
 `eb-local profiles` also reads the site file, and says for each profile which of the two defines it.
 
