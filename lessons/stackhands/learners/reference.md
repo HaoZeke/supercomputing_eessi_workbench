@@ -116,8 +116,8 @@ A command an episode names in passing counts as "extends".
 | `eb-pipeline check / plan / run / verify` | Validate the site file, compute the phases, execute them, and check the recorded inputs against the ledger | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-pipeline closure publish / verify` | Export, sign and record a closure; check one | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md); extends [6](../episodes/06-sharing-and-relocating-closures.md) |
 | `eb-junit` | Companion program: JUnit XML from result files | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
-| `eb-pipeline init / schema / explain / targets` | Start a site file from a template and inspect how it resolves | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
-| `eb-pipeline status / metrics` | The last runs from `summary.json`; Prometheus text from a result | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-pipeline init / schema / explain / targets` | Start a site file from a template and inspect how it resolves | runs (`init`, `explain`, `targets`): [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-pipeline status / metrics` | The last runs from `summary.json`; Prometheus text from a result | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-pipeline watch` | Rebuild installs that a new EESSI version affects | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-pipeline audit` | Rebuild lists from findings or from an advisory | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 
@@ -158,7 +158,7 @@ A command an episode names in passing counts as "extends".
 |---|---|---|
 | `rfc9162-sidecar init / sync / snapshot` | Create the log beside a directory, record its changes, sign a checkpoint | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `rfc9162-sidecar prove / verify-proof` | Export an inclusion proof for one path and check it offline | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
-| `rfc9162-sidecar verify` | Check the stored checkpoint, and one path's inclusion | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `rfc9162-sidecar verify` | Check the stored checkpoint, and one path's inclusion | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `rfc9162-sidecar history / tree / diff / blob` | Changes to one path; the tree at a size; changes between two sizes; a stored file's bytes | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `rfc9162-sidecar include` | Record another log's checkpoint in this one | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 
