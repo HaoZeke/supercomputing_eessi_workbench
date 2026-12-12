@@ -13,7 +13,7 @@ exercises: 15
 ::: objectives
 - Explain why `eb-local closure` inspects Lmod Lua modulefiles, archived `.eb` recipes, and ELF `DT_RUNPATH` entries together.
 - Promote a verified personal build into a setgid project directory with `eb-local closure promote`.
-- Export, sign, delta-pack, verify, and import a deterministic closure archive across accounts or clusters with a strict trust check.
+- Export, sign, delta-pack, verify, and import a closure archive across accounts or clusters with a strict trust check.
 - Choose between `closure exec` (user namespace) and `--mode rebuild` when the destination prefix is longer than the source prefix.
 
 :::
@@ -119,6 +119,7 @@ grep -rIl /project/mygroup/eb-overlay "$EBROOTGROMACS" | wc -l    # text files t
 ```
 
 Then sort what they print.
+Step 8 of [episode 12](12-user-request-lammps.md) runs these readers on a small module and shows what each prints.
 A dependency whose path starts with `/cvmfs/software.eessi.io` stays behind.
 One under your prefix goes into the archive, and its own dependencies need the same four commands.
 The `+` and `~` lines above are that sorting, done for every module at once.
@@ -163,7 +164,7 @@ cp -a "$src/software/my-tool/1.2.3-foss-2026.1" "$dst/software/my-tool/"
 grep -rIl "$HOME/eessi" "$dst/software/my-tool/1.2.3-foss-2026.1" \
     | xargs -r sed -i "s#$HOME/eessi#/project/mygroup/eb-overlay#g"
 find "$dst/software/my-tool/1.2.3-foss-2026.1" -name __pycache__ -prune -exec rm -rf {} +
-#   and for every ELF file: patchelf --set-rpath with the new prefix, where the new string fits
+#   and for every ELF file: patchelf --force-rpath --set-rpath with the new prefix
 
 # module file last
 sed "s#$HOME/eessi#/project/mygroup/eb-overlay#g" "$src/modules/all/my-tool/1.2.3-foss-2026.1.lua" \
@@ -171,6 +172,9 @@ sed "s#$HOME/eessi#/project/mygroup/eb-overlay#g" "$src/modules/all/my-tool/1.2.
 ```
 
 That is the copy, the rewrite and the ordering from the list above, without the checks around them.
+Step 8 of [episode 12](12-user-request-lammps.md) runs this rewrite on an unpacked archive, with the output of each command.
+There `sed -i` first fails in a directory without write permission, and `patchelf --set-rpath` without `--force-rpath` turns an `RPATH` into a `RUNPATH`.
+`patchelf` grows the file when the new path is longer; the fixed slot is a limit of `closure import`, not of `patchelf`.
 No lock stops a colleague who promotes at the same moment.
 Nothing checks afterwards that each relocated binary finds its libraries.
 With `--force` on an existing module, the hand copy overwrites files under running jobs where the tool exchanges two directories.
@@ -180,10 +184,10 @@ And Lmod's spider cache still describes the tree as it was, so `module spider` d
 
 ## Step 3: Export, sign, and transfer across clusters
 
-To hand the same build to another account, another cluster with matching [EESSI generation](../learners/reference.md#glossary) and CPU microarchitecture, or an air-gapped node, export a deterministic archive and sign it with an Ed25519 SSH key:
+To hand the same build to another account, another cluster with matching [EESSI generation](../learners/reference.md#glossary) and CPU microarchitecture, or an air-gapped node, export an archive and sign it with an Ed25519 SSH key:
 
 ``` bash
-# Export deterministic PAX tar + zstd and write detached SSHSIG signature
+# Export PAX tar + zstd and write detached SSHSIG signature
 eb-local closure export my-tool/1.2.3-foss-2026.1 \
   -o my-tool-1.2.3.tar.zst \
   --sign ~/.ssh/id_ed25519
@@ -232,9 +236,11 @@ eb-local: closure: verify: FAILED for bad.tar.zst (ManifestDigestMismatch)
 ```
 
 with exit status 1.
+The word in parentheses depends on which byte changed: on the small archive of [episode 12](12-user-request-lammps.md) the same test gives `DecompressionFailed` for one byte and `BadSignature` for another.
 
 `closure-manifest.json` is the first entry of the archive, and `closure verify` checks every other entry against it.
-This lesson has no recorded copy.
+Step 8 of [episode 12](12-user-request-lammps.md) prints the first lines of one.
+`created_at` is in it, so two exports of the same module have the same `closure_id` and different archive checksums.
 Its fields, from the schema in the `eb-local` reference (`docs/orgmode/reference/json/closure-manifest.schema.json`):
 
 | Field | Contents |
@@ -252,7 +258,8 @@ Its fields, from the schema in the `eb-local` reference (`docs/orgmode/reference
 
 ### By hand
 
-Packing and checking by hand is four commands, and they are fine as far as they go:
+Packing and checking by hand is four commands, and they are fine as far as they go.
+Step 8 of [episode 12](12-user-request-lammps.md) runs them, with a damaged copy and an unknown signer as well, and shows the output:
 
 ```bash
 cd /project/mygroup/eb-overlay
@@ -271,7 +278,7 @@ A signature made with another namespace, such as `-n file`, fails `closure verif
 
 The archive is then authentic and intact.
 It is still an archive of paths that exist on your cluster and nowhere else.
-The receiver has to rewrite the prefix in every modulefile, script, `.pc` file and `.pyc` cache, run `patchelf --set-rpath` on every ELF file with a path that fits the slot, and check that every library each binary needs resolves at the new place.
+The receiver has to rewrite the prefix in every modulefile, script, `.pc` file and `.pyc` cache, run `patchelf --force-rpath --set-rpath` on every ELF file, and check that every library each binary needs resolves at the new place.
 They also get all of your prefix, including modules they already have and any build log with a token in it.
 `closure export` and `closure import` are that list, with the refusal when a path does not fit.
 
@@ -295,7 +302,8 @@ eb-local closure export my-tool/1.2.3-foss-2026.1 \
 During import, `eb-local` checks every omitted prerequisite in `delta_required` against the destination prefix and refuses with exit code `2` before modifying anything if a prerequisite is missing or mismatched.
 
 `dest-have.json` is the inventory that `closure have -o` writes: a JSON object with `schema_version`, `kind`, `prefix` and `entries`, one entry per installed module with the digest of its tree.
-This lesson has no recorded copy of it.
+Step 8 of [episode 12](12-user-request-lammps.md) runs `closure have` on two prefixes.
+There the digests of a module and of its imported copy differ, and `--have` sends the module again; one cause is the build log, which the default export leaves out.
 
 ::: spoiler
 
@@ -310,7 +318,9 @@ ls -d /projects/dest/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/
 A name in that list says a module of that name exists on the other side.
 It does not say the build is the same one.
 `closure have` records a SHA-256 digest of each module's tree, and `export --have` leaves a module out when the digest matches.
-To get as far by hand, both sides agree on one recipe, such as `find DIR -type f -exec sha256sum {} + | sort -k2 | sha256sum`, and compare the results for each module.
+To get as far by hand, both sides agree on one recipe, such as `cd DIR && find . -type f -exec sha256sum {} + | sort -k2 | sha256sum`, and compare the results for each module.
+The `cd` matters: with `find DIR`, the list holds the full path of each file, and two trees with the same files under different prefixes get different digests.
+Step 8 of [episode 12](12-user-request-lammps.md) runs the recipe on both sides.
 
 :::
 
@@ -389,7 +399,8 @@ zstd -dc gmx-plumed.tar.zst | tar -x --no-same-owner -C /project/othergroup/eb-o
 
 By hand the trust check is a habit: `tar -x` unpacks an archive nobody checked as readily as a signed one.
 `closure import` exits 2 unless `--expect`, a trusted signer or a ledger proof vouches for the archive.
-A second hand import also unpacks everything again, over modules that may be in use.
+A second hand import also unpacks again, over modules that may be in use.
+Step 8 of [episode 12](12-user-request-lammps.md) runs the hand import with its output, the prefix rewrite included: there the second `tar -x` fails on the directories without write permission and puts back the module file with the old prefix.
 
 :::
 
@@ -431,6 +442,8 @@ This needs a kernel and a site that let an unprivileged user create a user names
 Where it does not exist, the mount point has to be made inside a new root assembled from bind mounts, which is a script of its own.
 No module was loaded, so the command is named by its full path.
 Inside the namespace your user id reads as 0, and files of your other groups read as owned by nobody.
+Under `closure exec` itself, `id -u` prints your own number.
+Step 8 of [episode 12](12-user-request-lammps.md) runs both forms with LAMMPS and shows that the first mounts the archive without write access and the second with it.
 
 :::
 

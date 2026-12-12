@@ -499,7 +499,7 @@ eb-local closure plan my-tool/1.2.3-foss-2026.1 --json
 # 2. Promote straight into a shared setgid project prefix on the same cluster (group-locked)
 eb-local closure promote my-tool/1.2.3-foss-2026.1 --project /project/mygroup/eb-overlay
 
-# 3. Or export a deterministic, SSH-signed archive for another machine
+# 3. Or export an SSH-signed archive for another machine
 eb-local closure export my-tool/1.2.3-foss-2026.1 \
   -o my-tool-closure.tar.zst \
   --sign ~/.ssh/id_ed25519 \
