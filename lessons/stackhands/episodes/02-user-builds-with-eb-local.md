@@ -22,7 +22,7 @@ exercises: 15
 
 - A login on a Slurm cluster with EESSI 2026.06 mounted.
   `ls /cvmfs/software.eessi.io/versions/2026.06` lists it.
-- `eb-local` 3.11.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
+- `eb-local` 3.13.0 on `PATH`, installed as [Setup](../learners/setup.md) shows.
   The outputs here were recorded with 3.8.0, which the first line of the `doctor` output names.
 - A project directory that your group can write.
   Every command uses `/project/mygroup/eb-overlay` in its place.
