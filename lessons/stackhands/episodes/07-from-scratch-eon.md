@@ -815,11 +815,11 @@ sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=01:00:00 \
 ```
 
 ```output
-appended record 0 id 128fba56bb30bfceb2fdaabf5cc709b1fa7112b660c902c2a4771c1ccdb15246; head size 1 root 44d80b530992b0bccc0e028f2700907898029dbab8aa85d1387c29f4cd508e2d
-tile log size 1 root 44d80b530992b0bccc0e028f2700907898029dbab8aa85d1387c29f4cd508e2d at /project/stack/ledger/2026.06.jsonl.tiles; 1 appended
-checkpoint eb-stack-ledger/2026.06/2026 size 1 root 44d80b530992b0bccc0e028f2700907898029dbab8aa85d1387c29f4cd508e2d to /project/stack/ledger/2026.06.jsonl.tiles/checkpoint
-wrote inclusion proof for record 0 id 128fba56bb30bfceb2fdaabf5cc709b1fa7112b660c902c2a4771c1ccdb15246 (head size 1 root 44d80b530992b0bccc0e028f2700907898029dbab8aa85d1387c29f4cd508e2d) to .work/dfe0db96f5cd65cbbd7f/closure.tar.zst.ledger-proof.json
-OK: .work/dfe0db96f5cd65cbbd7f/closure.tar.zst closure_id=ebc89bfb8dee3a84 modules=5 entries=843 expect=none sig=unsigned ledger=verified
+appended record 0 id 7d34ae07829d6a50a626ce2149956fd3614fb9a95a8ae57ee59bc3964a9dda47; head size 1 root 5c7bb7484b7c26cd1bab356320a4af70d87cec0400a2f502ef9ec00b01dd7d71
+tile log size 1 root 5c7bb7484b7c26cd1bab356320a4af70d87cec0400a2f502ef9ec00b01dd7d71 at /project/stack/ledger/2026.06.jsonl.tiles; 1 appended
+checkpoint eb-stack-ledger/2026.06/2026 size 1 root 5c7bb7484b7c26cd1bab356320a4af70d87cec0400a2f502ef9ec00b01dd7d71 to /project/stack/ledger/2026.06.jsonl.tiles/checkpoint
+wrote inclusion proof for record 0 id 7d34ae07829d6a50a626ce2149956fd3614fb9a95a8ae57ee59bc3964a9dda47 (head size 1 root 5c7bb7484b7c26cd1bab356320a4af70d87cec0400a2f502ef9ec00b01dd7d71) to .work/6347e37803ad279b4c82/closure.tar.zst.ledger-proof.json
+OK: .work/6347e37803ad279b4c82/closure.tar.zst closure_id=91f135b27d95a5b5 modules=5 entries=848 expect=none sig=unsigned ledger=verified
 ```
 
 The record is the ledger's first, so the tree has one leaf and its root is that record's hash. The last line is the rule checking its own work: it verifies the archive against the proof it just wrote before it reports success. `sig=unsigned` means the archive itself carries no signature; the ledger record and its proof are what a receiver checks.
@@ -881,11 +881,25 @@ To see a library's run path yourself:
 readelf -d $PREFIX/software/eOn/3.7.1-foss-2026.1/lib/libeonclib.so | grep -E 'RPATH|RUNPATH'
 ```
 
-```output
-promoted 5 module(s) from /home/alice/eessi-workflow-installs/dfe0db96f5cd65cbbd7f -> /project/team/eessi (closure ebc89bfb8dee3a84, mode=rewrite)
+The rule keeps what `promote` reported in `.work/<identity>/published.json`:
+
+```json
+{
+  "schema_version": 1,
+  "kind": "closure-promote",
+  "closure_id": "91f135b27d95a5b56a4f94867ad4c4fde97c97cba54d470828fa83b3629d84ef",
+  "source_prefix": "/home/alice/eessi-workflow-installs/6347e37803ad279b4c82",
+  "dest_prefix": "/project/team/eessi",
+  "mode_used": "rewrite",
+  "imported": ["CapnProto/1.4.0-GCCcore-15.2.0", "Highway/1.4.0-GCCcore-15.2.0", "inih/62-GCCcore-15.2.0", "quill/11.1.0-foss-2026.1", "eOn/3.7.1-foss-2026.1"],
+  "skipped": [],
+  "relocated_files": 73,
+  "pycache_removed": 53,
+  "dry_run": false
+}
 ```
 
-`mode=rewrite` means the paths inside the build that named its prefix were rewritten to name the project tree. The closure id is the same as in the ledger record: what landed in the tree is what the ledger describes.
+`"mode_used": "rewrite"` means the paths inside the build that named its prefix were rewritten to name the project tree. The closure id is the one the ledger step printed, there cut to its first 16 characters: what landed in the tree is what the ledger describes.
 
 Later, the recipe changes: a patch, a newer dependency. The workflow builds and checks the new version in a new prefix as before. When it publishes, the module already exists in the project tree, and jobs may be running from it. Overwriting the directory in place would change files under those jobs. The rule instead runs `eb-staged-rebuild`, which builds into a stage beside the live directory, checks the stage, and exchanges the two directories in one `renameat2` call where the file system offers `RENAME_EXCHANGE`:
 
