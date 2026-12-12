@@ -1167,7 +1167,7 @@ A rebind edits the files of a consumer in your prefix; the loader hook and the m
 | Level | What it changes | Reaches | Misses |
 |---|---|---|---|
 | Link | `software/NAME/VERSION` in your prefix is a link | consumers built in your prefix, whose run path names the local path | anything that names the base path |
-| Rebind | the files of a tree of your prefix name the forwarder in place of the base directory | a tree of your prefix that recorded the base path, in every shell and job, with nothing set | a tree where your path is longer than the base path; base-built libraries and programs |
+| Rebind | the files of a tree of your prefix name the forwarder in place of the base directory | a tree of your prefix that recorded the base path, in every shell and job, with nothing set | a tree that holds the base path in a binary file outside a run path, when your path is longer than the base path; base-built libraries and programs |
 | Loader hook | an audit library in each process sends a load from the base directory to the forwarder | a tree that recorded the base path; a library that comes in through a base-built library; plugins | programs that open the base path themselves; setuid programs |
 | Mount | in a namespace, the forwarder's target sits over the base directory | every open of the base path, by programs of the base stack too | processes outside the namespace |
 
@@ -1213,7 +1213,7 @@ You need more for `tool/1.0`, for `app/1.0`, and for every program of the base s
 
 `tool/1.0` is a tree of your own prefix, so its files can be changed.
 `eb-local rebind` rewrites the base directory of the forwarded module to the forwarder's path in each file of such a tree: what a build after the forwarder existed would have recorded.
-It is in `eb-local` 3.12.0 and later.
+It is in `eb-local` 3.12.0 and later; the run path relative to the file, for a prefix path longer than the base path, is in 3.13.0 and later.
 The outputs of this level are from a run of the same fixture with that release, where `tool/1.0` also has a pkg-config file.
 
 Before, the program runs the base copy:
@@ -1272,7 +1272,23 @@ readelf -d /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/z
 ```
 
 A string inside a binary file cannot grow in place.
-When your path is longer than the base path, `rebind` refuses a tree that has the base path in a binary file and leaves it as it was; the loader hook or a rebuild reaches that tree.
+The fixture path is shorter than the base path, so the rest of the old string is `/`.
+A project prefix is often longer than the base path, and then the absolute path does not fit.
+A run path has a second way to name a directory: `$ORIGIN`, the directory of the file that holds the run path.
+The program and the forwarder are in one software directory, so the way from one to the other is a few components whatever the prefix is.
+With the same trees under `/home/alice/fixture/projects/alice-materials-prefix`, `rebind` says which form it wrote:
+
+```output
+tool/1.0  /home/alice/fixture/projects/alice-materials-prefix/versions/2026.06/software/linux/x86_64/amd/zen4/software/tool/1.0
+  rewrote 1 ELF file(s), 0 other binary file(s), 1 text file(s), 0 link(s), 0 bytecode file(s) dropped; the run paths name the forwarder relative to each file ($ORIGIN), as its path is longer than the base path
+```
+
+```output
+ 0x000000000000000f (RPATH)              Library rpath: [$ORIGIN///////////////////////////////////////////////////////////////////////////////////////////////////////////../../../val/1.0/lib]
+```
+
+The program then prints `val 2` from the generation, and `consumers` counts it as `bound by path`, as above.
+`rebind` still refuses a tree, and leaves it as it was, when a binary file holds the base path outside a run path, or when the file is set-user-ID, where the loader ignores `$ORIGIN`; the loader hook or a rebuild reaches that tree.
 A text file takes a path of any length, and the flags of the pkg-config file follow:
 
 ```bash
@@ -1521,7 +1537,7 @@ That is the `--no-share` case: start MPI ranks this way and they lose the shared
 - A program built in your prefix: the link.
   Nothing to do.
 - A program of your prefix that recorded the base path, because it was built before the forwarder: a rebind.
-  When your path is longer than the base path, the loader hook or a rebuild.
+  When `rebind` refuses the tree, the loader hook or a rebuild.
 - A program of your prefix that reaches the library through a base-built library, a Python extension or another plugin: the loader hook.
 - An MPI program: the loader hook.
 - A program of the base stack, or one that opens files of the module by the base path, such as data files or helper programs: the mount.
@@ -1927,8 +1943,8 @@ For each program, name the level that gives it the patched library, or say that 
 
 1. The link.
    Its run path names your path.
-2. `eb-local rebind`, which rewrites its files once, when your path is no longer than the base path.
-   Else the loader hook, with `LD_AUDIT` set in the process, or a rebuild.
+2. `eb-local rebind`, which rewrites its files once: the absolute path when it fits, a run path relative to the file when your path is longer.
+   When it refuses the tree, the loader hook, with `LD_AUDIT` set in the process, or a rebuild.
    After a rebind `consumers` lists it under `bound by path`; after `[forwarders] hook = "env"`, it marks it `[covered by the loader hook]`.
 3. The loader hook.
    The base-built module asks for the library through its own run path, and the hook sends that load to the forwarder.
