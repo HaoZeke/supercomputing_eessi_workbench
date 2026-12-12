@@ -85,6 +85,7 @@ export EASYBUILD_INSTALLPATH_MODULES=$PWD/local/modules
 state=$PWD/local/.eb-staged-rebuild
 ```
 
+The block prints nothing.
 The ledger is a key, three directories and a configuration file:
 
 ```bash
@@ -207,6 +208,7 @@ cd "$F"
 source "$EESSI_CVMFS_REPO/versions/2026.06/init/lmod/bash"
 ```
 
+The block prints nothing.
 `app.c` in `src` is the consumer above without the wait: it prints `demo` and the number.
 The shell had none of the machine's `EESSI_`, `EASYBUILD_`, `EB_LOCAL_`, `LMOD_`, `MODULE`, `SLURM_`, `LD_` or `XDG_` variables, and no `TMPDIR` but the one set here.
 The ledger is made as in the first fixture, with `/home/alice/fixture` in each path of `ledger/config.json`.
@@ -336,6 +338,7 @@ cc -shared -fPIC -Wl,-soname,libzz.so.1 -o patched/lib/libzz.so.1 zz-patched.c
 cc -o app app.c -L base/lib -lzz -Wl,--disable-new-dtags,-rpath,"$PWD/base/lib"
 ```
 
+The six lines print nothing.
 `-Wl,--disable-new-dtags` makes the linker write `DT_RPATH`, as EESSI's builds have it.
 Leave it out, and the tag is `DT_RUNPATH` and the second run loads the patched copy:
 
@@ -393,6 +396,22 @@ F=$T/software/GSL/2.8-GCC-15.2.0
 mkdir -p "$T/software/GSL" "$T/modules/all/GSL"
 ln -s "$B" "$F"
 sed "s|$B|$F|g" "$basemod" > "$T/modules/all/GSL/2.8-GCC-15.2.0.lua"
+```
+
+Run for this lesson on a zen5 node, with `zen5` in place of `zen2` in the second line: the first line printed the messages of EESSI and EESSI-extend, and the other seven printed nothing.
+
+```output
+Module for EESSI/2026.06 loaded successfully
+-- Using /tmp/$USER as a temporary working directory for installations, you can
+override this by setting the environment variable WORKING_DIR and reloading the
+module (e.g., /dev/shm is a common option) 
+Configuring for use of EESSI_PROJECT_INSTALL under
+/project/mygroup/eb-overlay 
+-- To create installations for EESSI, you _must_ have write permissions to
+/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen5 
+-- You may wish to configure a sources directory for EasyBuild (for example,
+via setting the environment variable EASYBUILD_SOURCEPATH) to allow you to
+reuse existing sources for packages. 
 ```
 
 `$T` must be the real path of the tree.
@@ -486,6 +505,7 @@ EasyBuild skips a module that is already available, so the build needs `--rebuil
 eb-local --project /project/mygroup/gsl-fix GSL-2.8-GCC-15.2.0.eb --rebuild
 ```
 
+[The GROMACS episode](08-user-request-gromacs-plumed.md) shows the start of the log of such a build.
 The build took 251 s on 32 cores.
 
 Check the replacement before anything points at it.
@@ -597,6 +617,7 @@ export EB_LOCAL_FORWARDERS_NAMES='GSL OpenSSL/3 zlib/1.3.1'
 export EB_LOCAL_FORWARDERS_MISSING=fail
 ```
 
+The two lines print nothing.
 With no `eb-local` at all, nothing checks the order.
 Before a build, read the link of each dependency you mean to patch later:
 
@@ -836,6 +857,7 @@ It is the `fwdleak` that `consumers` listed above.
 export EASYBUILD_RPATH_FILTER='/lib.*,/usr.*,/cvmfs/software\.eessi\.io/versions/2026\.06/software/linux/x86_64/amd/zen2/software/GSL/2\.8-GCC-15\.2\.0/.*'
 ```
 
+The line prints nothing.
 `--rpath-filter` is EasyBuild's own option.
 Setting it replaces its defaults, `/lib.*` and `/usr.*`, so repeat them.
 `eb-staged-rebuild` prints the value for every forwarder of a tree; on the `demo/1` fixture of its how-to:
@@ -1150,11 +1172,14 @@ readlink "$F"
 sha256sum "$T/modules/all/GSL/2.8-GCC-15.2.0.lua" "$F"/lib64/libgsl.so.28
 ```
 
+Not run for this lesson.
 The undo by hand is the same link rename with the previous target, which you also have to have kept:
 
 ```bash
 ln -s "$new" "$F.next" && mv -T "$F.next" "$F"
 ```
+
+It is the line of the take over by hand above, and it prints nothing.
 
 :::
 
@@ -1347,6 +1372,7 @@ Find the files first, text files included, and edit the text files with `sed`:
 grep -rl --exclude-dir=easybuild "$old" /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/tool/1.0
 ```
 
+Neither block was run for this lesson.
 `patchelf` writes the file in place, so a process that starts during the write can map a partial file, and nothing records that the tree changed.
 
 :::
@@ -1434,6 +1460,7 @@ export LD_AUDIT=/home/alice/fixture/user/.eb-local/forward/x86_64/libeb-local-fo
 export EB_LOCAL_FORWARD_MAP=/home/alice/fixture/user/.eb-local/forward/x86_64/forward.map
 ```
 
+The two lines print nothing.
 `EB_LOCAL_FORWARD_MAP` is optional: without it the hook reads `forward.map` beside itself.
 
 To link the hook into one program, add this flag to the link of the executable:
@@ -1494,6 +1521,7 @@ In a job, put `forward-exec` in front of each task:
 srun eb-local forward-exec -- app
 ```
 
+This line was not run for this lesson.
 A namespace made around `srun` misses the tasks.
 
 `--share` and `--no-share` decide who is in one namespace, and that matters for MPI.
@@ -1527,6 +1555,7 @@ With bubblewrap, where the mount cannot be written:
 bwrap --dev-bind / / --ro-bind /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/.1.0.g1 /home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0 -- /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/app/1.0/bin/app
 ```
 
+The `bwrap` line was not run for this lesson.
 Each run of either makes a namespace of its own.
 That is the `--no-share` case: start MPI ranks this way and they lose the shared-memory transport.
 
@@ -1774,6 +1803,7 @@ With no tool at all, the record is a line you append yourself at each switch:
 printf '%s %s %s -> %s  # %s\n' "$(date -u +%FT%TZ)" "$USER" "$F" "$(readlink "$F")" 'reason; end condition' >> /project/mygroup/forwarders.log
 ```
 
+The line prints nothing and appends one line to the file.
 Neither is signed.
 Anyone who can write the file can change last Tuesday's line, and the ledger exists for that case.
 
@@ -1866,6 +1896,7 @@ With no tool, the give back is the link rename of the by-hand section, with the 
 ln -s "$B" "$F.next" && mv -T "$F.next" "$F"
 ```
 
+The line prints nothing.
 Nothing warns you when the base has not changed.
 Compare the library with the checksum you noted before the take over:
 
@@ -1912,6 +1943,7 @@ readlink "$T/software/GSL/2.8-GCC-15.2.0"
 readelf -d "$T/software/fwdhello/1.0-GCC-15.2.0/bin/fwdhello" | grep RPATH | tr ':' '\n' | grep GSL
 ```
 
+The By hand blocks under "Say which names stay forwarded" and "See what a switch reaches" show both reads with their output on the fixtures.
 The first command prints the active copy.
 The second prints the directory the consumer recorded.
 If that directory is under `$T`, the consumer follows the link.
