@@ -2634,6 +2634,178 @@ The regenerated recipe carries the check, and the next coordinator job builds in
 
 ::::
 
+## More commands for this problem
+
+Two questions about a recipe that somebody else wrote and sent with a ticket.
+Both commands were run with `eb-stack` 0.14.0, and every output block is what the command printed.
+
+### Is this recipe well formed?
+
+Save this recipe as `~/recipe-demo/greet-1.0-GCCcore-15.2.0.eb`.
+The software does not exist; the file has four faults of the kind a reviewer of `easybuild-easyconfigs` sends back.
+
+```python
+easyblock = 'ConfigureMake'
+
+name = 'greet'
+version = '1.0'
+
+homepage = 'https://example.org/greet'
+description = "A program and a library that print a greeting."
+
+toolchain = {'name': 'GCCcore', 'version': '15.2.0'}
+
+source_urls = ['https://example.org/download']
+sources = [SOURCE_TAR_GZ]
+checksums = ['0000000000000000000000000000000000000000000000000000000000000000']
+
+builddependencies = [('binutils', '2.45')]
+
+dependencies = [
+    ('zlib', '1.3.1'),
+    ('zlib', '1.3.1'),
+]
+
+greeting = 'hello'
+configopts = '--with-greeting=%s' % greeting
+
+sanity_check_paths = {
+    'files': ['bin/greet', 'lib/libgreet.so'],
+    'dirs': ['include'],
+}
+
+sanity_check_commands = ['greet --version']
+
+moduleclass = 'tools'
+```
+
+`recipe lint` reports style and review findings as JSON.
+When `eb` is on `PATH` it also runs `eb --check-contrib` and adds what that finds; `EB_STACK_EB=none` leaves that out, so the output here is the same on a machine with no EasyBuild.
+
+```bash
+cd ~/recipe-demo
+EB_STACK_EB=none eb-stack recipe lint greet-1.0-GCCcore-15.2.0.eb
+```
+
+```output
+{
+  "check_contrib": {
+    "detail": "EB_STACK_EB=none: eb --check-contrib skipped; local easyconfig style checks still ran",
+    "ran": false
+  },
+  "clean": false,
+  "error_free": false,
+  "maintainer_acceptability": [],
+  "style": [
+    {
+      "code": "EB_DEP_DUPLICATE",
+      "column": 5,
+      "line": 19,
+      "mechanical": false,
+      "message": "duplicate entry ('zlib', '1.3.1') in dependencies (first on line 18)",
+      "path": "greet-1.0-GCCcore-15.2.0.eb",
+      "severity": "warning"
+    },
+    {
+      "code": "EB_LOCAL_VAR_NAMING",
+      "column": 1,
+      "line": 22,
+      "mechanical": false,
+      "message": "'greeting' is not a generic easyconfig parameter; if it is a local variable rename it to 'local_greeting' (unless it is an extra option of the easyblock in use)",
+      "path": "greet-1.0-GCCcore-15.2.0.eb",
+      "severity": "error"
+    },
+    {
+      "code": "EB_FMT_PERCENT",
+      "column": 14,
+      "line": 23,
+      "mechanical": false,
+      "message": "%-formatting of a string literal; use an f-string instead (e.g. f'lib/libfoo.{SHLIB_EXT}') and keep %(...)s templates as they are. `'--with-greeting=%s' % greeting` becomes `f'--with-greeting={greeting}'`",
+      "path": "greet-1.0-GCCcore-15.2.0.eb",
+      "severity": "warning"
+    },
+    {
+      "code": "EB_SHLIB_HARDCODED",
+      "column": 28,
+      "line": 26,
+      "mechanical": false,
+      "message": "hardcoded '.so'; use SHLIB_EXT in an f-string (e.g. f'lib/libfoo.{SHLIB_EXT}')",
+      "path": "greet-1.0-GCCcore-15.2.0.eb",
+      "severity": "warning"
+    }
+  ]
+}
+error: 1 style errors (4 findings in total), 0 maintainer-acceptability errors
+```
+
+There are four findings, each with its line and column.
+The one of severity `error` is the variable `greeting`, which EasyBuild would take for an unknown parameter, and it makes the exit status 1.
+The last line goes to standard error, so a pipe gets the JSON alone:
+
+```bash
+EB_STACK_EB=none eb-stack recipe lint greet-1.0-GCCcore-15.2.0.eb 2>/dev/null | jq -r '.style[] | [.line, .severity, .code] | @tsv'
+```
+
+```output
+19	warning	EB_DEP_DUPLICATE
+22	error	EB_LOCAL_VAR_NAMING
+23	warning	EB_FMT_PERCENT
+26	warning	EB_SHLIB_HARDCODED
+```
+
+`recipe check`, in step 2 above, asks another question: whether the dependencies exist and the checksums have the right form.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+With EasyBuild loaded, its own style check covers the line-length and whitespace codes, and `flake8` covers the Python ones:
+
+```bash
+eb --check-contrib greet-1.0-GCCcore-15.2.0.eb
+flake8 --max-line-length 120 greet-1.0-GCCcore-15.2.0.eb
+```
+
+`flake8` reads the file as Python with no knowledge of EasyBuild, so it reports `SOURCE_TAR_GZ` as an undefined name.
+The duplicate dependency, the `local_` prefix and the hard-coded `.so` are review conventions and tests of the `easybuild-easyconfigs` repository; by hand you find them by reading.
+
+:::
+
+### Which easyblock does a name get?
+
+A recipe with no `easyblock` line gets the class that EasyBuild derives from the software name.
+`recipe easyblock` prints that class name:
+
+```bash
+eb-stack recipe easyblock GROMACS
+eb-stack recipe easyblock netCDF-Fortran
+```
+
+```output
+EB_GROMACS
+EB_netCDF_minus_Fortran
+```
+
+A dash in the name becomes `_minus_`.
+If no easyblock of that name exists, the recipe has to name a generic one, as the `greet` recipe does with `ConfigureMake`.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+With EasyBuild loaded, list the easyblocks it has and search for the name:
+
+```bash
+eb --list-easyblocks | grep -i -E 'gromacs|netcdf'
+```
+
+The list has the classes that exist.
+It does not say which name a new package would get; that rule is `encode_class_name` in the EasyBuild framework.
+
+:::
+
 ## Reference
 
 - [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
