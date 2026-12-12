@@ -903,7 +903,32 @@ The rule keeps what `promote` reported in `.work/<identity>/published.json`:
 
 Later, the recipe changes: a patch, a newer dependency. The workflow builds and checks the new version in a new prefix as before. When it publishes, the module already exists in the project tree, and jobs may be running from it. Overwriting the directory in place would change files under those jobs. The rule instead runs `eb-staged-rebuild`, which builds into a stage beside the live directory, checks the stage, and exchanges the two directories in one `renameat2` call where the file system offers `RENAME_EXCHANGE`:
 
-PUBLISH_REPLACE_OUTPUT
+```output
+eb-staged-rebuild: run 20261212-161823-866675 backend installpath generation /project/team/eessi/versions/2026.06/software/linux/x86_64/amd/zen2/.eb-staged-rebuild/generations/20261212-161823-866675
+   * [SUCCESS] eOn/3.7.1-foss-2026.1
+eb-staged-rebuild: verify 20261212-161823-866675: pass (elf 0, references 0, modules 0, access 0); 11 ELF object(s); report /project/team/eessi/versions/2026.06/software/linux/x86_64/amd/zen2/.eb-staged-rebuild/runs/20261212-161823-866675/verify.json
+eb-staged-rebuild: swapped all/eOn/3.7.1-foss-2026.1.lua (rename-fallback)
+eb-staged-rebuild: published module all/eOn/3.7.1-foss-2026.1.lua
+eb-staged-rebuild: run 20261212-161823-866675 published 1 module(s)
+```
+
+The build ran in a hidden generation directory beside the live one. `verify` then checked the stage before anything users see changed: that every library in it finds what it needs, that nothing in it names the build directory, that the module file loads, and that publishing would not change who may use the installation. Only then were the directories swapped. `rename-fallback` says how: this run was on GPFS, which has no atomic exchange, as described below.
+
+The first attempt at this replacement failed that last check, and nothing was swapped:
+
+```output
+eb-staged-rebuild: verify: access: eOn/3.7.1-foss-2026.1: the staged tree has mode 2555 and the live tree 2550; publishing would change what group and others may do
+eb-staged-rebuild: verify failed; the live directory was not swapped. Fix the stage and resume 20261212-154208-666772, or resume it with --force to publish it anyway
+```
+
+The first publication had copied a build whose files only the owner and the group could read. The rebuild ran under the project install's default umask, 002, and produced a tree anyone on the system could read. Whether that matters depends on the site and the licence of what is installed; the point is that a replacement should not decide it by accident. From release 3.14.1, `eb-local closure publish` reads the mode of the published installation and gives the rebuild the `--umask` that reproduces it, 027 here, and says so. Where a site wants different access for a new build, an `--umask` among `eb_options`, or an `eb-staged-rebuild --prepare` program, states it on purpose.
+
+The ledger gains a second record, and its tree a second leaf:
+
+```output
+appended record 1 id 84f9ca3822551d092132dc0cb99b4d72677a8b9ca89f81cbedc2704492e26ba9; head size 2 root 4495a0229d31c90c75228d15bf22dbc1dff7a1a819aafb8a8ae9f4f627ace814
+OK: .work/0723bb5dc6448c633104/closure.tar.zst closure_id=230d51550d09b2f9 modules=5 entries=848 expect=none sig=unsigned ledger=verified
+```
 
 A job that started before the exchange keeps the files it has open, under the old directory's new hidden name. A job that starts after it loads the new build.
 
