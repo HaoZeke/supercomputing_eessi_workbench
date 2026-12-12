@@ -2617,7 +2617,7 @@ eb-local: closure publish: the rebuild uses --umask=027, the access of /project/
 ```
 
 A third publication, with 3.14.1 and no `--umask` in `eb_options`, printed that line, passed `verify` with `access 0`, and left the installation directory `dr-xr-s---` as before.
-Where a site wants different access for a new build, an `--umask` among `eb_options`, or an `eb-staged-rebuild --prepare` program, states it on purpose.
+Where a site wants different access for a new build, an `--umask` among `eb_options`, or an `eb-staged-rebuild run --prepare` program, states it on purpose.
 
 The ledger gains a second record, and its tree a second leaf:
 
