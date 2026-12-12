@@ -359,6 +359,7 @@ python -m venv --system-site-packages .venv
 .venv/bin/pip install the-pypi-package
 ```
 
+`eb-local dev --lock` is shown with its output earlier in this episode, and this lesson has no recorded output of the other lines.
 Commit `eb-local.lock`, `.envrc` and a `requirements.txt` with the one PyPI package pinned.
 Do not commit `.venv`.
 `--system-site-packages` lets the virtual environment see NumPy, SciPy and mpi4py from the modules, so `pip` installs the one package and nothing else.
