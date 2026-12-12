@@ -588,6 +588,51 @@ A site hook or a leftover variable that moved the install path stops the build t
 
 ::::
 
+## More commands for this problem
+
+### Which profiles does my configuration define?
+
+A profile is a named group of settings in the site file or in your own file.
+Someone who builds for themselves and for a project keeps one for each.
+This was run with `eb-local` 3.11.1 and this file as `~/.config/eb-local/config.toml`, and the output block is what the command printed:
+
+```toml
+default_profile = "mine"
+
+[profile.mine]
+dev.modules = ["FFTW/3.3.10-GCC-15.2.0"]
+
+[profile.group]
+project = "/project/mygroup/eb-overlay"
+```
+
+```bash
+eb-local profiles
+```
+
+```output
+mine                 user /home/alice/.config/eb-local/config.toml
+group                user /home/alice/.config/eb-local/config.toml
+```
+
+Both profiles come from the `user` file.
+`mine` is in force unless a command names another, and `eb-local --profile group config` then shows `project` with the file and line that set it.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+
+```bash
+grep -n '^\[profile\.' ~/.config/eb-local/config.toml
+```
+
+That reads one file.
+`eb-local profiles` also reads the site file, and says for each profile which of the two defines it.
+
+:::
+
 ## Reference
 
 - [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
