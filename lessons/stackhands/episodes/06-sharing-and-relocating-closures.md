@@ -316,6 +316,7 @@ ls -d /projects/dest/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/
 ```
 
 A name in that list says a module of that name exists on the other side.
+The `ls` was not run for this lesson.
 It does not say the build is the same one.
 `closure have` records a SHA-256 digest of each module's tree, and `export --have` leaves a module out when the digest matches.
 To get as far by hand, both sides agree on one recipe, such as `cd DIR && find . -type f -exec sha256sum {} + | sort -k2 | sha256sum`, and compare the results for each module.

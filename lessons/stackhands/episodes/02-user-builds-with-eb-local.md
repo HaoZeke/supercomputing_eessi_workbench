@@ -487,6 +487,7 @@ module avail
 ```
 
 `module avail` lists what this node's CPU target has.
+With EESSI 2026.06 loaded that list has about 2700 lines, so it is not shown here.
 Which targets lack a module takes one `ls` of `/project/mygroup/eb-overlay/versions/2026.06/software/linux/*/*/*/modules/all` and a comparison by eye.
 
 :::
