@@ -1438,6 +1438,7 @@ eb examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb \
 ```
 
 This builds eOn.
+The script was not run for this lesson.
 What it leaves to you:
 
 - `EESSI_USER_INSTALL` must exist before the module loads.
@@ -2241,6 +2242,7 @@ sbatch --partition=YOUR_SERVICE_PARTITION --cpus-per-task=1 --time=01:00:00 \
     --wrap "pixi run submit ledger --configfile config.local.yaml examples/eon/core.yaml site-threads.yaml"
 ```
 
+`sbatch` prints the one `Submitted batch job` line and returns.
 The four keys of the `ledger` block are the ones `config.yaml` lists in a comment:
 
 ```yaml

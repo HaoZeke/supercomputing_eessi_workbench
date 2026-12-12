@@ -133,6 +133,7 @@ echo "== after guard: EESSI_SOFTWARE_SUBDIR=${EESSI_SOFTWARE_SUBDIR-}"
 ```
 
 Nothing in it names a site.
+The section "More commands for this problem" runs this script on a machine with one CPU type and shows what it prints.
 Change one thing if `eessi-arch-guard` is not on the `PATH` that the step inherits: write its full path on the `if` line.
 Load your stack module in the login shell before the `srun`, so the step has something to inherit.
 

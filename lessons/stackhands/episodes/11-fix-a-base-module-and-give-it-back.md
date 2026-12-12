@@ -803,6 +803,7 @@ readelf -d "$T/software/fwdleak/1.0-GCC-15.2.0/bin/fwdleak" | grep RPATH | tr ':
 ```
 
 A directory under `$T` follows the link.
+The loop was not run for this lesson.
 A directory under `/cvmfs` is a bypass.
 When both are listed, the first one that has the soname decides, as it does for the loader.
 The loop misses what `consumers` also reads: script interpreters, text files that name the path, module files, and dependencies an easyconfig declares.
