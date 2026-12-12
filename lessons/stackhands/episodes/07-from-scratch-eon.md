@@ -2611,7 +2611,13 @@ The first publication had copied a build whose files only the owner and the grou
 The rebuild ran under the project install's default umask, 002, and produced a tree anyone on the system could read.
 Whether that matters depends on the site and the licence of what is installed; the point is that a replacement should not decide it by accident.
 From release 3.14.1, `eb-local closure publish` reads the mode of the published installation and gives the rebuild the `--umask` that reproduces it, 027 here, and says so.
-Where a site wants different access for a new build, an `--umask` among `eb_options`, or an `eb-staged-rebuild --prepare` program, states it on purpose.
+
+```output
+eb-local: closure publish: the rebuild uses --umask=027, the access of /project/team/eessi/versions/2026.06/software/linux/x86_64/amd/zen2/software/eOn/3.7.1-foss-2026.1
+```
+
+A third publication, with 3.14.1 and no `--umask` in `eb_options`, printed that line, passed `verify` with `access 0`, and left the installation directory `dr-xr-s---` as before.
+Where a site wants different access for a new build, an `--umask` among `eb_options`, or an `eb-staged-rebuild run --prepare` program, states it on purpose.
 
 The ledger gains a second record, and its tree a second leaf:
 
