@@ -471,6 +471,75 @@ Slurm then records `ExitCode=78:0`.
 
 ::::
 
+## More commands for this problem
+
+### Which CPU target does this node report?
+
+A ticket says a program stops with `Illegal instruction` on one partition.
+The first thing to learn is which EESSI CPU target that node detects, and which one the shell was loaded for.
+`eessi-arch-guard --dry-run` prints both and changes nothing.
+This was run with `eessi-arch-guard` 0.5.0 inside a batch job, right after EESSI was loaded on the node itself, and the output block is what the command printed:
+
+```bash
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash >/dev/null 2>&1; eessi-arch-guard --dry-run
+```
+
+```output
+mode: prolog
+strict: false
+announce: true
+config: none
+chain: none
+timeout: 60
+syslog: none
+syslog_all: false
+syslog_pen: 32473
+job: 1234567
+step: -5
+localid: 0
+cache: /tmp/.eessi-arch-guard.1000.node1.1234567.-5.prolog.b04e2596517e110c (miss)
+decision: noop
+was: x86_64/amd/zen5
+now: x86_64/amd/zen5
+was_accel: none
+now_accel: none
+compare_accel: true
+pin: none
+eessi: none
+modules: none
+marker: none
+detail: target already matches this node
+message: none
+exit: 0
+```
+
+`now` is the target of this node and `was` is the one the environment was loaded for.
+They agree here, so the decision is `noop` and a real run would print nothing.
+In a step that inherited its environment from a login node with another CPU, `was` differs from `now`, and a real run reloads the modules for `now`.
+`job`, `step` and `cache` are there because the command ran in a job; the cache file is named and, in a dry run, not written.
+`--json` gives the same keys on one line for a script.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson, in the same job:
+
+```bash
+source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash >/dev/null 2>&1; echo "$EESSI_SOFTWARE_SUBDIR"; "$EESSI_PREFIX/init/eessi_archdetect.sh" cpupath
+```
+
+```output
+x86_64/amd/zen5
+x86_64/amd/zen5
+```
+
+The first line is what the environment was loaded for and the second is what EESSI's own detection script says about this node.
+The guard runs the same script.
+It also reads the cgroup of the task, so a task is judged by the processors it may run on.
+
+:::
+
 ## Reference
 
 - [The command map](../learners/reference.md): every command of every tool, and the episode that runs it

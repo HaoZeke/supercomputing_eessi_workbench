@@ -446,6 +446,321 @@ After the second call the reservation counts against the next job, so the larges
 
 ::::
 
+## More commands for this problem
+
+The steps above need a build list of your site and a cluster.
+The six commands here answer smaller questions that arrive in a ticket.
+Each runs in about a second on a login node, against a directory you make by hand.
+They were run with `eb-stack` 0.14.0 and `eb-keep-logs` 0.5.0, and every output block is what the command printed.
+
+Save this script as `setup-stack-demo.sh` in your home directory and run it once with `bash setup-stack-demo.sh`:
+
+```bash
+#!/bin/bash
+# setup-stack-demo.sh: five cut-down recipes, a list of installed modules,
+# an easystack and a saved dry-run report, under ~/stack-demo.
+set -euo pipefail
+mkdir -p ~/stack-demo/easyconfigs
+cd ~/stack-demo
+
+recipe() {    # recipe NAME VERSION [LINE...]: each LINE names dependencies
+    local name=$1 version=$2
+    shift 2
+    {
+        printf "easyblock = 'ConfigureMake'\n\n"
+        printf "name = '%s'\nversion = '%s'\n\n" "$name" "$version"
+        printf "homepage = 'https://example.org/%s'\n" "$name"
+        printf 'description = "A cut-down recipe: the lines that carry the dependency graph."\n\n'
+        printf "toolchain = {'name': 'GCCcore', 'version': '15.2.0'}\n\n"
+        [ $# -eq 0 ] || printf '%s\n' "$@" ""
+        printf "moduleclass = 'lib'\n"
+    } > "easyconfigs/$name-$version-GCCcore-15.2.0.eb"
+}
+recipe zlib 1.3.1
+recipe CMake 4.1.2 "builddependencies = [('zlib', '1.3.1')]"
+recipe libpng 1.6.50 "builddependencies = [('CMake', '4.1.2')]" "dependencies = [('zlib', '1.3.1')]"
+recipe Graphviz 14.0.2 "dependencies = [('libpng', '1.6.50')]"
+
+cat > easyconfigs/GCCcore-15.2.0.eb <<'EOF'
+easyblock = 'Bundle'
+
+name = 'GCCcore'
+version = '15.2.0'
+
+homepage = 'https://example.org/GCCcore'
+description = "A cut-down recipe: the toolchain the other four name."
+
+toolchain = SYSTEM
+
+moduleclass = 'compiler'
+EOF
+
+cat > installed.txt <<'EOF'
+GCCcore/15.2.0
+zlib/1.3.1-GCCcore-15.2.0
+CMake/4.1.2-GCCcore-15.2.0
+libpng/1.6.50-GCCcore-15.2.0
+Graphviz/14.0.2-GCCcore-15.2.0
+EOF
+
+cat > eessi-2026.06-eb-5.4.1-2026.1.yml <<'EOF'
+easyconfigs:
+  - orjson-3.11.8-GCCcore-15.2.0.eb
+  - GDRCopy-2.5.2-GCCcore-15.2.0.eb
+  - pv-1.7.24-GCCcore-12.3.0.eb
+EOF
+
+cat > dry.txt <<'EOF'
+Dry run: printing build status of easyconfigs and dependencies
+CFGS=/home/alice/stack-demo/easyconfigs
+ * [x] $CFGS/GCCcore-15.2.0.eb (module: GCCcore/15.2.0)
+ * [x] $CFGS/zlib-1.3.1-GCCcore-15.2.0.eb (module: zlib/1.3.1-GCCcore-15.2.0)
+ * [ ] $CFGS/CMake-4.1.2-GCCcore-15.2.0.eb (module: CMake/4.1.2-GCCcore-15.2.0)
+ * [ ] $CFGS/libpng-1.6.50-GCCcore-15.2.0.eb (module: libpng/1.6.50-GCCcore-15.2.0)
+ * [ ] $CFGS/Graphviz-14.0.2-GCCcore-15.2.0.eb (module: Graphviz/14.0.2-GCCcore-15.2.0)
+EOF
+```
+
+It writes five recipes, and this is one of them:
+
+```bash
+cd ~/stack-demo
+cat easyconfigs/libpng-1.6.50-GCCcore-15.2.0.eb
+```
+
+```output
+easyblock = 'ConfigureMake'
+
+name = 'libpng'
+version = '1.6.50'
+
+homepage = 'https://example.org/libpng'
+description = "A cut-down recipe: the lines that carry the dependency graph."
+
+toolchain = {'name': 'GCCcore', 'version': '15.2.0'}
+
+builddependencies = [('CMake', '4.1.2')]
+dependencies = [('zlib', '1.3.1')]
+
+moduleclass = 'lib'
+```
+
+The recipes name no sources and would not build.
+`eb-stack` reads the name, the version, the toolchain and the dependency lines, and those have the form of a real recipe.
+Run the commands of this section from `~/stack-demo`.
+
+### What would this build, and in which order?
+
+`stack solve` chooses one build for each name that a root needs, and writes the choice as a lock file and as a build list.
+
+```bash
+eb-stack stack solve --easyconfigs easyconfigs --toolchain GCCcore/15.2.0 --root Graphviz --lock-out stack.lock.json --build-list-out build.list
+cat build.list
+```
+
+```output
+lock=stack.lock.json packages=4
+easyconfigs/zlib-1.3.1-GCCcore-15.2.0.eb
+easyconfigs/CMake-4.1.2-GCCcore-15.2.0.eb
+easyconfigs/libpng-1.6.50-GCCcore-15.2.0.eb
+easyconfigs/Graphviz-14.0.2-GCCcore-15.2.0.eb
+```
+
+The lock holds four packages, and the list is in build order: zlib is first, because CMake needs it to build and libpng needs it to run.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+EasyBuild resolves the same graph when you give it the root and the directory:
+
+```bash
+eb Graphviz-14.0.2-GCCcore-15.2.0.eb --robot=easyconfigs --dry-run
+```
+
+It prints the order with a mark for what is installed.
+It writes no lock, so a second run after a new recipe arrives may choose another version.
+
+:::
+
+### What is in this stack, as a file `eb` reads?
+
+`stack easystack` writes the lock as the YAML that `eb --easystack` takes.
+
+```bash
+eb-stack stack easystack --lock stack.lock.json --out stack.yml
+cat stack.yml
+```
+
+```output
+easystack=stack.yml entries=4 of=4
+easyconfigs:
+- CMake-4.1.2-GCCcore-15.2.0.eb
+- Graphviz-14.0.2-GCCcore-15.2.0.eb
+- libpng-1.6.50-GCCcore-15.2.0.eb
+- zlib-1.3.1-GCCcore-15.2.0.eb
+```
+
+The four entries are sorted by name, not by build order; `eb --easystack stack.yml --robot` orders them itself.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+The lock is JSON, so `jq` gets you the file names, and you add the YAML around them:
+
+```bash
+echo 'easyconfigs:' > stack.yml
+jq -r '.packages[].easyconfig_path' stack.lock.json | sed 's|.*/|- |' | sort >> stack.yml
+```
+
+:::
+
+### Does every entry belong to this EESSI version?
+
+Someone asks you to add three recipes to the 2026.06 software layer.
+The setup script wrote them as `eessi-2026.06-eb-5.4.1-2026.1.yml`; the file name carries the EESSI version, the EasyBuild version and the toolchain generation, as the software layer names its easystacks.
+`stack generation` compares the toolchain of each entry with the generations that EESSI version carries.
+
+```bash
+eb-stack stack generation --easystack eessi-2026.06-eb-5.4.1-2026.1.yml
+```
+
+```output
+pv-1.7.24-GCCcore-12.3.0.eb in eessi-2026.06-eb-5.4.1-2026.1.yml is outside EESSI 2026.06: GCCcore-12.3.0 is generation 2023a, which EESSI 2023.06 carries; 2026.06 carries 2026.1
+outside=1 mixed=0 versions=0 filename=0
+error: pv-1.7.24-GCCcore-12.3.0.eb in eessi-2026.06-eb-5.4.1-2026.1.yml is outside EESSI 2026.06: GCCcore-12.3.0 is generation 2023a, which EESSI 2023.06 carries; 2026.06 carries 2026.1
+```
+
+The `pv` recipe is built with GCCcore 12.3.0, which is generation 2023a, and EESSI 2026.06 carries 2026.1 alone.
+The exit status is 1, and the last line is the same finding on standard error.
+
+::: spoiler
+
+### By hand
+
+Count the toolchains in the file, which was run for this lesson:
+
+```bash
+grep -o -E '(GCCcore|GCC|foss|gfbf|gompi)-[0-9][0-9a-z.]*' eessi-2026.06-eb-5.4.1-2026.1.yml | sort | uniq -c
+```
+
+```output
+      1 GCCcore-12.3.0.eb
+      2 GCCcore-15.2.0.eb
+```
+
+Then look up each compiler version in the table of [common toolchains](https://docs.easybuild.io/common-toolchains/) to learn its generation, and in the EESSI documentation to learn which generations a version carries.
+The two tables are what the tool has built in.
+
+:::
+
+### Has an entry failed before on some CPU?
+
+`stack known-failures` looks each entry up in a table of failures that the EESSI build bot has already met.
+
+```bash
+eb-stack stack known-failures --arch aarch64/a64fx --easystack eessi-2026.06-eb-5.4.1-2026.1.yml
+```
+
+```output
+orjson-3.11.8-GCCcore-15.2.0.eb on aarch64/a64fx: known test failure: test_datetime_zoneinfo_utc fails: the a64fx build container gives ZoneInfo('UTC') a +01:00 offset
+  remedy: append -k "not test_datetime_zoneinfo_utc" to the orjson pytest runtest on a64fx
+  in EESSI: the pre_single_extension_orjson hook applies it
+  seen in: software-layer #1871, #1829; software-layer-scripts #330
+known=1 remedied=0
+```
+
+One test of orjson fails on A64FX, and the output gives the text to add to the recipe and the EESSI hook that already adds it.
+The exit status is 0: this is a warning for the pull request, not a refusal.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+Search the pull requests of the software layer for the package and the CPU, and read the bot's logs in each hit:
+
+```bash
+gh search prs --repo EESSI/software-layer "orjson a64fx"
+```
+
+:::
+
+### Can this CPU family build every entry?
+
+`stack arch` refuses a plan that names software an architecture cannot build.
+
+```bash
+eb-stack stack arch --arch riscv64 --easystack eessi-2026.06-eb-5.4.1-2026.1.yml
+```
+
+```output
+GDRCopy-2.5.2-GCCcore-15.2.0.eb is unsupported on riscv64: needs CUDA; gdrconfig.h errors with architecture is not supported (software-layer #1775, #1822)
+parse_failed=0 unsupported=1 flagged=0
+error: GDRCopy-2.5.2-GCCcore-15.2.0.eb is unsupported on riscv64: needs CUDA; gdrconfig.h errors with architecture is not supported (software-layer #1775, #1822)
+```
+
+GDRCopy needs CUDA, which has no RISC-V build, so the exit status is 1.
+With `--arch x86_64` the same file gives `unsupported=0`.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+Read the dependencies of each recipe for software that exists for some CPUs alone, and search for the bot's earlier failures as for the question before:
+
+```bash
+eb --search GDRCopy-2.5.2
+grep -n -i -E 'cuda|x86|aarch64' PATH_FROM_THE_SEARCH
+```
+
+:::
+
+### What does a dry run still have to build?
+
+`eb --dry-run` marks each module of a plan as installed (`[x]`) or not (`[ ]`).
+The setup script wrote `dry.txt` in the form of such a report, for the five recipes with two of them installed.
+On a system with EasyBuild you make the file with `eb Graphviz-14.0.2-GCCcore-15.2.0.eb --robot=easyconfigs --dry-run > dry.txt`.
+`eb-keep-logs pending` reads the report and prints what is left:
+
+```bash
+eb-keep-logs pending dry.txt
+```
+
+```output
+build CMake/4.1.2-GCCcore-15.2.0
+build libpng/1.6.50-GCCcore-15.2.0
+build Graphviz/14.0.2-GCCcore-15.2.0
+```
+
+Three modules are left to build, in the order of the report.
+`--json` gives the same list for a script.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson:
+
+```bash
+grep -F '[ ]' dry.txt
+```
+
+```output
+ * [ ] $CFGS/CMake-4.1.2-GCCcore-15.2.0.eb (module: CMake/4.1.2-GCCcore-15.2.0)
+ * [ ] $CFGS/libpng-1.6.50-GCCcore-15.2.0.eb (module: libpng/1.6.50-GCCcore-15.2.0)
+ * [ ] $CFGS/Graphviz-14.0.2-GCCcore-15.2.0.eb (module: Graphviz/14.0.2-GCCcore-15.2.0)
+```
+
+This is enough for a plain dry run.
+`eb-keep-logs pending` also reads the `[F]` and `[R]` marks, the output of `eb --missing-modules` and the `--terse` form of both.
+
+:::
+
 ## Reference
 
 - [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
