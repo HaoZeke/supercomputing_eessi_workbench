@@ -28,22 +28,22 @@ A command an episode names in passing counts as "extends".
 
 | Command | What it does | Episode |
 |---|---|---|
-| `eb-local RECIPE.eb` | Build and install with EasyBuild on top of EESSI, in a Slurm job or in local storage on a machine without Slurm | runs: [2](../episodes/02-user-builds-with-eb-local.md), [7](../episodes/07-from-scratch-eon.md), [8](../episodes/08-user-request-gromacs-plumed.md) |
-| `eb-local --explain RECIPE.eb` | Print the build as shell lines and run nothing | runs: [2](../episodes/02-user-builds-with-eb-local.md), [8](../episodes/08-user-request-gromacs-plumed.md), [9](../episodes/09-building-for-another-cpu.md) |
+| `eb-local RECIPE.eb` | Build and install with EasyBuild on top of EESSI, in a Slurm job or in local storage on a machine without Slurm | runs: [2](../episodes/02-user-builds-with-eb-local.md), [7](../episodes/07-from-scratch-eon.md), [8](../episodes/08-user-request-gromacs-plumed.md), [12](../episodes/12-user-request-lammps.md) |
+| `eb-local --explain RECIPE.eb` | Print the build as shell lines and run nothing | runs: [2](../episodes/02-user-builds-with-eb-local.md), [8](../episodes/08-user-request-gromacs-plumed.md), [12](../episodes/12-user-request-lammps.md), [9](../episodes/09-building-for-another-cpu.md) |
 | `eb-local --cpu-target T --mask R RECIPE.eb` | Build for another CPU by a CPUID mask, a KVM guest or emulation, then audit the result | runs: [9](../episodes/09-building-for-another-cpu.md) |
 | `eb-local audit-isa DIR --target T` | Report instructions in an installed tree that the target CPU lacks | runs: [9](../episodes/09-building-for-another-cpu.md) |
 | `eb-local --variant perf|debug RECIPE.eb` | Build the same easyconfig with frame pointers and symbols, or unoptimised, as a `-perf` or `-debug` module | extends [2](../episodes/02-user-builds-with-eb-local.md) |
 | `--project DIR`, `--profile NAME`, `--config FILE`, `--workstation` | Choose the install tree, a named profile, a site file, or local storage | runs (`--project`): [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [8](../episodes/08-user-request-gromacs-plumed.md) |
 | `eb-local eb [eb options]` | Load EESSI-extend and run `eb` itself, with the configured prefix and no Slurm job | extends [2](../episodes/02-user-builds-with-eb-local.md) |
-| `eb-local env` | Print the shell lines that load EESSI and your modules, for a job script | runs: [8](../episodes/08-user-request-gromacs-plumed.md) |
+| `eb-local env` | Print the shell lines that load EESSI and your modules, for a job script | runs: [8](../episodes/08-user-request-gromacs-plumed.md), [12](../episodes/12-user-request-lammps.md) |
 | `eb-local dev [MODULE...]` | Print environment lines plus a build environment for compiling by hand against the stack | runs: [10](../episodes/10-on-your-own-machine.md); extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-local leave` | Print the lines that undo `dev --replace` | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-local rpath-wrappers` | Write compiler wrappers that add run paths, and print the `PATH` lines | extends [7](../episodes/07-from-scratch-eon.md) |
-| `eb-local check` | Audit a binary or module for its loader, run paths and libraries | runs: [8](../episodes/08-user-request-gromacs-plumed.md), [10](../episodes/10-on-your-own-machine.md) |
+| `eb-local check` | Audit a binary or module for its loader, run paths and libraries | runs: [8](../episodes/08-user-request-gromacs-plumed.md), [12](../episodes/12-user-request-lammps.md), [10](../episodes/10-on-your-own-machine.md) |
 | `eb-local doctor [--cpu-target T]` | Report what would stop a build here | runs: [2](../episodes/02-user-builds-with-eb-local.md), [9](../episodes/09-building-for-another-cpu.md) |
 | `eb-local config --check / --env / --get KEY` | Print each setting and where it came from | runs: [2](../episodes/02-user-builds-with-eb-local.md) |
 | `eb-local profiles` | List the profiles the site file defines | runs: [2](../episodes/02-user-builds-with-eb-local.md) |
-| `eb-local list [--missing]` | Show your modules per CPU target, and which targets lack one | runs (`list`): [2](../episodes/02-user-builds-with-eb-local.md), [8](../episodes/08-user-request-gromacs-plumed.md) |
+| `eb-local list [--missing]` | Show your modules per CPU target, and which targets lack one | runs (`list`): [2](../episodes/02-user-builds-with-eb-local.md), [8](../episodes/08-user-request-gromacs-plumed.md), [12](../episodes/12-user-request-lammps.md) |
 | `eb-local providers` | Print every provider of a module across the layers on `MODULEPATH`, with the active one and each forwarder marked | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
 | `eb-local consumers` | Print the installed trees that bind to a module, grouped by what a change of provider means for them; a forwarded name ends with a coverage line | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
 | `eb-local adopt / takeover / giveback` | Make a base module a forwarder, build a fix into a hidden generation and swap the link, and point the link at the base tree again, each through `eb-staged-rebuild` | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |

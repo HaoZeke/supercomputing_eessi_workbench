@@ -17,15 +17,18 @@ title: "Instructor notes"
 | Building for a CPU you are not on | 30 | 15 |
 | No cluster: the same stack on your own Linux machine | 20 | 10 |
 | Fix a base module locally, then give it back | 40 | 20 |
+| A user request: LAMMPS with an extra package | 35 | 20 |
 
 Episodes 1 to 6 take 130 minutes of teaching and 90 minutes of exercises: 220 minutes, which fits one 4-hour Part IV session with a 20-minute break.
 Episodes 7 to 10 take 125 minutes of teaching and 75 minutes of exercises: 200 minutes, a second session of the same length.
 Episode 11 takes 40 minutes of teaching and 20 minutes of exercises: 60 minutes, a short third session or the last hour of the second.
-All eleven come to 480 minutes, 8 hours.
+Episode 12 takes 35 minutes of teaching and 20 minutes of exercises: 55 minutes.
+It needs episode 2 and nothing else, so it also works as the worked example right after episode 8.
+All twelve come to 535 minutes, just under 9 hours.
 
 The course schedule gives Part IV 4 hours.
 Episodes 1 to 6 fill it.
-Teach Episodes 7 to 11 in a second session, or assign them as reading after the class.
+Teach Episodes 7 to 12 in a second session, or assign them as reading after the class.
 
 ## Who to route where
 
@@ -43,7 +46,7 @@ Teach Episodes 7 to 11 in a second session, or assign them as reading after the 
 - Say in every episode when stock EasyBuild or EESSI alone is enough.
   Each `stackhands` tool is for one problem, and learners can skip the rest.
 
-## Teaching Episodes 7 to 11
+## Teaching Episodes 7 to 12
 
 - **Episode 7 (45 + 30 minutes).** The builds do not fit the session: the coordinator job asks for 5 hours.
   Submit it before the class, or teach from the recorded outputs and leave the build as homework.
