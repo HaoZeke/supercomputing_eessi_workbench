@@ -889,6 +889,205 @@ That counts Lmod records.
 
 :::
 
+### Keep a signed record of a module tree, and check it
+
+The `rfc9162` section above shows five `rfc9162-sidecar` commands without output.
+Here the same commands, and `verify`, run against a directory of two module files.
+They were run with `rfc9162-sidecar` 0.12.0, installed with `cargo install rfc9162-log --version 0.12.0 --locked`, and every output block is what the command printed.
+The sidecar is a command that opens one file, `DIR/.sidecar/pack`, and exits; no server runs and no port is open.
+
+Save this script as `setup-provenance-demo.sh` in your home directory and run it once with `bash setup-provenance-demo.sh`:
+
+```bash
+#!/bin/bash
+# setup-provenance-demo.sh: a directory of two module files to track, an
+# Ed25519 key to sign checkpoints with, and the verifier line of that key.
+set -euo pipefail
+cd ~
+mkdir -p provenance-demo/modules
+printf 'local root = "/software/2026/GROMACS/2026.4"\n' > provenance-demo/modules/GROMACS-2026.4.lua
+printf 'local root = "/software/2026/zlib/1.3.1"\n' > provenance-demo/modules/zlib-1.3.1.lua
+
+# The private key, in the PKCS#8 PEM form that snapshot --key reads.
+name=hpc.example.org/stack-2026a
+openssl genpkey -algorithm ed25519 -out site-log.pem
+chmod 600 site-log.pem
+
+# The verifier line, NAME+KEYID+BASE64 as C2SP signed-note defines it: the
+# key id is the first four bytes of SHA-256 over the name, a newline, the
+# type byte 01 and the 32-byte public key; the last part is the type byte and
+# the public key in base64.
+openssl pkey -in site-log.pem -pubout -outform DER | tail -c 32 > site-log.pub.raw
+id=$({ printf '%s\n\001' "$name"; cat site-log.pub.raw; } | sha256sum | cut -c1-8)
+printf '%s+%s+%s\n' "$name" "$id" "$({ printf '\001'; cat site-log.pub.raw; } | base64 -w0)" > site-log.keyline
+```
+
+It leaves the directory to track, the private key `site-log.pem` and the verifier line of that key:
+
+```bash
+cd ~
+find provenance-demo -type f | sort
+cat site-log.keyline
+```
+
+```output
+provenance-demo/modules/GROMACS-2026.4.lua
+provenance-demo/modules/zlib-1.3.1.lua
+hpc.example.org/stack-2026a+9a7c6842+AXxxrMah8BHu4knDVZ2Pu27p0806S2BccqW5uU2TinVi
+```
+
+The verifier line is public: it is what an auditor needs, and it says nothing about the private key.
+Your key differs, so the key id and the base64 part differ, and so does every root hash from here on.
+
+### What is on record, and who signed it?
+
+`init` creates the log beside the directory, `sync` appends one entry for each file that was added, changed or deleted, and `snapshot` signs a checkpoint over everything so far.
+
+```bash
+rfc9162-sidecar init --dir provenance-demo
+```
+
+```output
+sidecar at provenance-demo/.sidecar size 0
+```
+
+```bash
+rfc9162-sidecar sync --dir provenance-demo --meta release=2026a
+```
+
+```output
+added modules/GROMACS-2026.4.lua
+added modules/zlib-1.3.1.lua
+synced: 2 added, 0 changed, 0 deleted, 0 unchanged; entries 0..2; size 2
+```
+
+```bash
+rfc9162-sidecar snapshot --dir provenance-demo --key site-log.pem --origin hpc.example.org/stack-2026a
+```
+
+```output
+snapshot hpc.example.org/stack-2026a size 3 root 5a0cea3a2fd93f34caa3853acc4a24bc7e3ba46206d685548fc57f4d36c5ea3a
+```
+
+Two entries for two files, and a checkpoint of size 3: the third entry is the index record that `snapshot` appends when it seals the two before it.
+The `root` is the one hash that commits to all three.
+
+Now change the tree as a rebuild would: one module file edited, one removed, one added.
+
+```bash
+printf 'local root = "/software/2026/GROMACS/2026.4-patched"\n' > provenance-demo/modules/GROMACS-2026.4.lua
+rm provenance-demo/modules/zlib-1.3.1.lua
+printf 'local root = "/software/2026/hello/2.12.2"\n' > provenance-demo/modules/hello-2.12.2.lua
+rfc9162-sidecar sync --dir provenance-demo --meta release=2026b
+```
+
+```output
+added modules/hello-2.12.2.lua
+changed modules/GROMACS-2026.4.lua
+deleted modules/zlib-1.3.1.lua
+synced: 1 added, 1 changed, 1 deleted, 0 unchanged; entries 3..6; size 6
+```
+
+```bash
+rfc9162-sidecar snapshot --dir provenance-demo --key site-log.pem --origin hpc.example.org/stack-2026a
+```
+
+```output
+snapshot hpc.example.org/stack-2026a size 7 root fc5a80ee9ae4d5878238c6727bd3805732405dd6c74c5b3476a1e9d872fab8d1
+```
+
+The log grew from 3 to 7 and nothing in it was rewritten: the edit is a new entry at index 3, and the removal is an entry too.
+
+::: spoiler
+
+### By hand
+
+Run for this lesson:
+
+```bash
+sha256sum provenance-demo/modules/*.lua
+```
+
+```output
+e30db252630ba2f515b4341a3de7d4b065a85c16defa1ed9df4f9f405cdfa90d  provenance-demo/modules/GROMACS-2026.4.lua
+873df58390663a659f85a94d0f1f75f1503a3eaf4ca247e40573ebbe338e8bfe  provenance-demo/modules/hello-2.12.2.lua
+```
+
+That is the state of the tree at one moment.
+Keeping the list in a file records what was there, but anyone who can write the file can change a line of it, and nothing in the file shows that.
+
+:::
+
+### Is the checkpoint signed by a key I trust, and is this file in it?
+
+`verify` opens the log, checks the signature of the stored checkpoint against the verifier lines you pass, and with `--path` checks that the latest entry for that path is under the signed root.
+
+```bash
+rfc9162-sidecar verify --dir provenance-demo --trusted "$(cat site-log.keyline)" --path modules/GROMACS-2026.4.lua
+```
+
+```output
+verified checkpoint hpc.example.org/stack-2026a size 7 root fc5a80ee9ae4d5878238c6727bd3805732405dd6c74c5b3476a1e9d872fab8d1 by 1 trusted key(s)
+verified inclusion modules/GROMACS-2026.4.lua index 3 op put steps 3
+```
+
+The checkpoint of size 7 carries a signature of the trusted key, and the entry at index 3, the edited file, is connected to its root by three hashes.
+A checkpoint signed by another key, or a log changed after signing, makes the exit status 1.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+The signature is Ed25519 over the checkpoint text, and the inclusion check is three SHA-256 steps from the entry to the root, in the order RFC 9162 gives.
+Both can be done with `openssl` and `sha256sum`, but the entry bytes and the three sibling hashes are inside the pack file, which nothing but the library reads.
+
+:::
+
+### Can someone check one file without the log?
+
+`prove` writes one JSON object for one path, and `verify-proof` checks that object anywhere: it needs the JSON file, the verifier line, and with `--blob-file` the file itself.
+
+```bash
+rfc9162-sidecar prove --dir provenance-demo --path modules/GROMACS-2026.4.lua > gromacs-proof.json
+wc -c gromacs-proof.json
+jq -c "keys" gromacs-proof.json
+```
+
+```output
+955 gromacs-proof.json
+["blob","checkpoint","entry","inclusion","index","op","origin","path","root","size"]
+```
+
+```bash
+rfc9162-sidecar verify-proof --proof gromacs-proof.json --trusted "$(cat site-log.keyline)" --blob-file provenance-demo/modules/GROMACS-2026.4.lua
+```
+
+```output
+verified proof modules/GROMACS-2026.4.lua index 3 size 7 root fc5a80ee9ae4d5878238c6727bd3805732405dd6c74c5b3476a1e9d872fab8d1 by 1 trusted key(s)
+```
+
+Under a kilobyte holds the signed checkpoint, the entry and its inclusion path, and the last command did not open `provenance-demo/.sidecar`.
+`--blob-file` adds the check that the file on disk has the SHA-256 the entry recorded, so an edit after the snapshot makes the exit status 1.
+
+::: spoiler
+
+### By hand
+
+Not run for this lesson.
+
+```bash
+jq -r .blob gromacs-proof.json
+sha256sum provenance-demo/modules/GROMACS-2026.4.lua
+```
+
+Equal hashes show the file is the one that the JSON object names.
+They do not show that the entry is under a signed root; that is the part `verify-proof` adds.
+
+:::
+
+When you are done, remove the private key of this exercise with `rm ~/site-log.pem`.
+
 ## Reference
 
 - [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
