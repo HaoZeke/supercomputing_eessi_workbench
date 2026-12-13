@@ -228,6 +228,10 @@ exported closure d05de7e208dac4ae -> gmx-plumed.tar.zst (1 modules, 811 entries,
 OK: gmx-plumed.tar.zst closure_id=d05de7e208dac4ae modules=1 entries=811 expect=none sig=lesson ledger=none
 ```
 
+That output is from a release before 3.15.0.
+From release 3.15.0 the `OK` line also says what binds the manifest of the archive: it ends with `manifest=expect`, `manifest=signature`, `manifest=ledger` or `manifest=unbound`.
+`--expect sha256:ID` with a `closure_id` covers the payload entries and not the manifest; `--expect` with the SHA-256 of the archive file, or a signature of an allowed signer as here, covers both.
+
 The export took 5.5 seconds and the verification 10.3.
 One byte changed in a copy of the archive, and the same `verify` command:
 
