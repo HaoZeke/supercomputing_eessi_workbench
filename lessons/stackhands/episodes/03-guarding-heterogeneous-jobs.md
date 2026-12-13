@@ -819,7 +819,8 @@ The first line is the message of `module load EESSI/2026.06`, and the second is 
 ### What does the guard add to a site prolog?
 
 A site that already has a `TaskProlog` keeps it: `--chain` runs it first and passes on what it prints.
-`--timeout` bounds the guard's own decision, and `--syslog` names where decisions are logged.
+`--timeout` bounds the guard from its start, the chained prolog included, and `--syslog` names where decisions are logged.
+From release 0.6.0 a `chain` program still running at the limit is stopped, and a `syslog` key in the configuration file wins over the environment.
 Slurm passes no options to a prolog, so on a cluster the three are the keys `chain`, `timeout` and `syslog` of `/etc/eessi-arch-guard.conf`.
 Here they are options, with a two-line prolog of your own:
 

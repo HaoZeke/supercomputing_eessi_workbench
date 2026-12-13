@@ -1413,7 +1413,8 @@ The inode before the path, `38560940`, is the generation's file, where the first
 The path goes through the link, so a later `takeover` or `giveback` needs no new table.
 A new forwarder does: `adopt` rewrites a table that exists.
 
-To have every shell of the prefix set the variables, put this in your user file, or in the project or site file:
+To have every shell of the prefix set the variables, put this in your user file, or in the project or site file.
+From release 3.15.0 `eb-local env` and `eb-local dev` export them only when you or root own the hook, the table, their directory and every directory above it, and none of those is writable by group or others; a group-writable project prefix therefore gets no `LD_AUDIT`, and the command says why.
 
 ```toml
 [forwarders]

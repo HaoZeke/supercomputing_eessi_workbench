@@ -2638,6 +2638,9 @@ eb-staged-rebuild: verify: access: eOn/3.7.1-foss-2026.1: the staged tree has mo
 eb-staged-rebuild: verify failed; the live directory was not swapped. Fix the stage and resume 20261212-154208-666772, or resume it with --force to publish it anyway
 ```
 
+That output is from release 3.3.1.
+From release 3.4.0 `--force` does not publish past this check: a tree more open than the live one is published only with `--prepare`, so the fix is the stage, as below.
+
 The first publication had copied a build whose files only the owner and the group could read.
 The rebuild ran under the project install's default umask, 002, and produced a tree anyone on the system could read.
 Whether that matters depends on the site and the licence of what is installed; the point is that a replacement should not decide it by accident.
