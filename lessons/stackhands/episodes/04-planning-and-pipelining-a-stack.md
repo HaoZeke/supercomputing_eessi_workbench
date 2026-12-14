@@ -574,7 +574,7 @@ The lock holds four packages, and the list is in build order: zlib is first, bec
 
 ### By hand
 
-Run for this lesson with EasyBuild 5.4.2, loaded with `module load EESSI-extend/2026.06-easybuild`.
+With EasyBuild 5.4.2, loaded with `module load EESSI-extend/2026.06-easybuild`.
 EasyBuild resolves the same graph when you give it the root and the directory:
 
 ```bash
@@ -637,7 +637,7 @@ echo 'easyconfigs:' > stack.yml
 jq -r '.packages[].easyconfig_path' stack.lock.json | sed 's|.*/|- |' | sort >> stack.yml
 ```
 
-Run for this lesson, the two lines print nothing.
+The two lines print nothing.
 
 :::
 
@@ -664,7 +664,7 @@ The exit status is 1, and the last line is the same finding on standard error.
 
 ### By hand
 
-Count the toolchains in the file, which was run for this lesson:
+Count the toolchains in the file:
 
 ```bash
 grep -o -E '(GCCcore|GCC|foss|gfbf|gompi)-[0-9][0-9a-z.]*' eessi-2026.06-eb-5.4.1-2026.1.yml | sort | uniq -c
@@ -703,7 +703,6 @@ The exit status is 0: this is a warning for the pull request, not a refusal.
 
 ### By hand
 
-Not run for this lesson.
 Search the pull requests of the software layer for the package and the CPU, and read the bot's logs in each hit:
 
 ```bash
@@ -733,7 +732,7 @@ With `--arch x86_64` the same file gives `unsupported=0`.
 
 ### By hand
 
-Run for this lesson with EasyBuild 5.4.2.
+With EasyBuild 5.4.2.
 Read the dependencies of each recipe for software that exists for some CPUs alone, and search for the bot's earlier failures as for the question before:
 
 ```bash
@@ -775,8 +774,6 @@ Three modules are left to build, in the order of the report.
 
 ### By hand
 
-Run for this lesson:
-
 ```bash
 grep -F '[ ]' dry.txt
 ```
@@ -816,7 +813,6 @@ In the file each component has the property `eb_stack:lifecycle` with the value 
 
 ### By hand
 
-Run for this lesson.
 The names and versions are in the lock, and the rest of a CycloneDX document is yours to write:
 
 ```bash
@@ -864,7 +860,6 @@ The comparison is by name, so another version of zlib would be reported too.
 
 ### By hand
 
-Run for this lesson.
 Cut both files down to names and intersect them:
 
 ```bash
@@ -903,7 +898,6 @@ A `same` line is a module that hides the base one for every person who loads the
 
 ### By hand
 
-Run for this lesson.
 For each recipe, look for a module of that name in the base:
 
 ```bash
@@ -949,7 +943,7 @@ List the patches each recipe names and look for each file beside its recipe:
 grep -H -A5 '^patches' easyconfigs/*.eb
 ```
 
-Run for this lesson, it prints nothing and `grep` exits 1: none of the five recipes has a `patches` line.
+It prints nothing and `grep` exits 1: none of the five recipes has a `patches` line.
 EasyBuild also searches the letter directory of the robot path and the source path, and patches of extensions and components sit deeper in the file.
 
 :::
@@ -1049,7 +1043,6 @@ Three templates, from one machine to a site on EESSI; `eb-pipeline init --templa
 
 ### By hand
 
-Not run for this lesson.
 The templates are files in the `eb-pipeline` repository, and [its template reference](https://stackhands.github.io/eb-pipeline/reference/templates.html) prints each in full.
 
 :::
@@ -1080,8 +1073,6 @@ With `--format json`, `targets` prints a JSON array, which a CI matrix reads.
 ::: spoiler
 
 ### By hand
-
-Run for this lesson:
 
 ```bash
 grep -A1 '^\[\[targets\]\]' site.toml
@@ -1160,7 +1151,6 @@ The three `EASYBUILD_` lines come from the paths under `[filesystems]`, and ever
 
 ### By hand
 
-Not run for this lesson.
 The hand version is reading `site.toml` beside [the site file reference](https://stackhands.github.io/eb-pipeline/reference/site-file.html), which gives the default of each absent key.
 
 :::
@@ -1211,7 +1201,7 @@ Nine phases in a fixed order, and this site file configures one of them: `build`
 
 ### By hand
 
-Run for this lesson, on the plan file:
+On the plan file:
 
 ```bash
 jq -r '.phases[] | select((.commands | length) > 0) | .name as $p | .commands[] | [$p, (.argv | join(" "))] | @tsv' plan.json
@@ -1275,7 +1265,7 @@ One run, named by the UTC time it started, with one line for each target: the co
 
 ### By hand
 
-Run for this lesson, on the files that the run wrote:
+On the files that the run wrote:
 
 ```bash
 jq -r '.lines[] | [.status, .exit_code, .easyconfig] | @tsv' result.json
@@ -1328,8 +1318,6 @@ eb_pipeline_lines{site="example",target="cpu",build_type="production",run_id="20
 ::: spoiler
 
 ### By hand
-
-Run for this lesson:
 
 ```bash
 jq -c '{exit_code, counts, duration_seconds}' result.json
@@ -1398,7 +1386,6 @@ exit status 1
 
 ### By hand
 
-Not run for this lesson.
 A hand run has no `result.json`, so there is nothing to convert; the CI job shows the exit status of the script and its console log.
 
 :::

@@ -127,7 +127,7 @@ echo "SLURM_ARRAY_TASK_MIN $SLURM_ARRAY_TASK_MIN"
 
 The file in the tree has a non-breaking space in three of those echo strings. The variables are the same five from the table.
 
-Each array element is its own job, so each element has its own node-local directory. The `TMPDIR` lines differ for that reason. Hostnames differ when two elements run on different nodes. They can repeat when two elements share a node. The directory still differs. The path is per job.
+Each array element is its own job, so each element has its own node-local directory. The `TMPDIR` lines differ for that reason. Hostnames differ when two elements run on different nodes. They can repeat when two elements share a node. The directory still differs because the path is per job.
 
 `$TMPDIR` on your machine:
 

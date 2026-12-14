@@ -20,7 +20,7 @@ exercises: 0
 
 An HPC application computes, it sends messages between processes, and it reads and writes files. This lesson is the third of those. The other two can be fast and the job can still sit idle, waiting on the file system.
 
-Input is not one thing. A grid, a genome, or a climate field can be a huge file that many processes read. A job parameter file is small. Output is not one thing either. A checkpoint is large and has to be exact. The next job starts from it. An analysis file can be a subset. A progress log is a short text file from one process.
+Input is not one thing. A grid, a genome, or a climate field can be a huge file that many processes read. A job parameter file is small. Output is not one thing either. A checkpoint is large and has to be exact because the next job starts from it. An analysis file can be a subset. A progress log is a short text file from one process.
 
 Those files do not all belong on the same disk. The next episode names the disks. This episode is why the choice changes the runtime.
 

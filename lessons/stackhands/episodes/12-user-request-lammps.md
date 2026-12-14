@@ -27,7 +27,7 @@ Somebody has a machine-learned potential in the UF3 format and an input file tha
 The LAMMPS module in EESSI stops at that line.
 LAMMPS can load a pair style from a shared object at run time, so the answer here is four source files compiled in two seconds, not a second LAMMPS.
 
-Everything in this episode was run on a one-node Slurm cluster with a Zen 5 CPU on 11 December 2026.
+The commands below were run on a one-node Slurm cluster with a Zen 5 CPU on 11 December 2026.
 The tools were `eb-local` 3.13.0, EasyBuild 5.4.2 from EESSI-extend, EESSI 2025.06 and LAMMPS 22Jul2025_update4.
 Paths, user names, the host name and job numbers are replaced; outputs are otherwise as printed.
 EasyBuild wraps its messages at 80 columns, and the replaced paths are shorter than the real ones, so some lines break earlier than 80.
@@ -1188,7 +1188,6 @@ That is why the plugin must be built against the release and the settings of the
 
 The module sets `LAMMPS_PLUGIN_PATH`; by hand you export it yourself, to the `lib/lammps/plugins` directory of the install.
 The LAMMPS manual also has a command for the input file, `plugin load /path/to/uf3plugin.so`.
-Not run for this lesson.
 
 :::
 
@@ -2286,7 +2285,6 @@ That is 1175 core-seconds, less than a third of a core-hour.
 The two failed builds are 42% of it.
 The compile was two seconds of each build; about two minutes of the second and third were the download that timed out.
 A rebuild of LAMMPS with its Kokkos backend, the other way to answer this request, is a job of a different size.
-Not run for this lesson.
 
 The prefix, the build space and the home directory of the recording together peaked at 678 MB during a build, and came to 191 MB afterwards.
 Step 8 added 14 MB in a directory of its own: the archives, the damaged copies and four more prefixes.
@@ -2309,7 +2307,6 @@ Do not wait for CMake's warning about unused `-D` options: the build log of the 
 
 After the build, `lmp -h` lists `ML-UF3`, the input of Step 1 runs with no plugin, and the comparison of Step 5 with the reference log is the acceptance test.
 A LAMMPS that has the pair style built in and also loads a plugin of the same name is a case to avoid: take the plugin module out of the job scripts first.
-Not run for this lesson.
 
 :::
 

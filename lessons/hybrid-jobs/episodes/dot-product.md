@@ -163,7 +163,7 @@ On the course cluster, use `Hyb-2-1`, `Hyb-1-2`, `Hyb-3-2`, and `Hyb-6-1`, and l
 - The products are independent. The sum is a reduction.
 - OpenMP uses `reduction(+:local_sum)`. MPI uses `MPI_Allreduce` with `MPI_SUM`, the all-ranks form of `MPI_Reduce`.
 - Compile and run with `mpicc -O2 -fopenmp dot-hybrid.c -o dot-hybrid.out -lm`, `export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK`, and `srun ./dot-hybrid.out $N`.
-- The printed result matches the sequential digits. Later digits can differ with the add order.
+- The printed result matches the sequential digits. Later digits can differ because the add order differs.
 - The course command is `sbatch --nodes=3 --ntasks=6 submit-dot-hybrid.sh 30000000`.
 
 :::

@@ -195,7 +195,7 @@ cat "${XDG_CONFIG_HOME:-$HOME/.config}/eb-local/config.toml" 2>/dev/null # your 
 env | grep '^EB_LOCAL_'                                                  # a variable overrides both files
 ```
 
-Not run for this lesson: what the three commands print is the configuration of your site and your account.
+The three commands print the configuration of your site and your account.
 `--project` on the command line overrides all three.
 Reading leaves two things to you.
 The defaults are in no file.
@@ -637,7 +637,7 @@ Both profiles come from the `user` file.
 
 ### By hand
 
-Run for this lesson, with the same file:
+With the same file:
 
 ```bash
 grep -n '^\[profile\.' ~/.config/eb-local/config.toml

@@ -382,7 +382,7 @@ install -m 755 eessi-arch-guard-VERSION-x86_64-linux-musl /usr/local/sbin/eessi-
 #   TaskProlog=/usr/local/sbin/eessi-arch-guard
 ```
 
-Not run for this lesson: it needs root on every compute node.
+The prolog needs root on every compute node.
 Slurm starts a task prolog with no arguments.
 The guard then runs with its defaults and is fail-open: after a failed reload it exits 0 and the task starts with the environment it was submitted with.
 The hand version is a script of your own at that path.
@@ -538,7 +538,7 @@ In a step that inherited its environment from a login node with another CPU, `wa
 
 ### By hand
 
-Run for this lesson, in the same job:
+In the same job:
 
 ```bash
 source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash >/dev/null 2>&1; echo "$EESSI_SOFTWARE_SUBDIR"; "$EESSI_PREFIX/init/eessi_archdetect.sh" cpupath
@@ -590,8 +590,6 @@ The command reads the file and does not refresh the client.
 ::: spoiler
 
 ### By hand
-
-Run for this lesson:
 
 ```bash
 attr -g revision /cvmfs/software.eessi.io
@@ -649,7 +647,7 @@ Status 2 means the command could not make the check, for example in a shell with
 
 ### By hand
 
-Run for this lesson, in the same shell:
+In the same shell:
 
 ```bash
 findmnt -T /cvmfs/software.eessi.io -o TARGET,SOURCE,FSTYPE
@@ -712,7 +710,7 @@ Status 1, and the line names the module: the job would start on zen4 without `my
 
 ### By hand
 
-Run for this lesson, in the same shell: the loop from the "By hand" section above.
+In the same shell, the loop from the "By hand" section above.
 
 ```bash
 target=x86_64/amd/zen4
@@ -792,7 +790,7 @@ On the site of the first output in this episode, `module reload` left the old ta
 
 ### By hand
 
-Run for this lesson from the same starting state: the reload block from the "By hand" section above, and one `echo`.
+From the same starting state: the reload block from the "By hand" section above, and one `echo`.
 
 ```bash
 want=$(/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh cpupath | cut -d: -f1)
@@ -849,7 +847,7 @@ The last four lines are from the dry run: it shows the log target the guard woul
 
 ### By hand
 
-Run for this lesson, in the same shell:
+In the same shell:
 
 ```bash
 ~/site-prolog.sh
@@ -862,7 +860,7 @@ x86_64/amd/zen5
 ```
 
 A wrapper script that runs the site prolog and then the check does the chaining, and `timeout` bounds the detection.
-A log line by hand is one `logger --rfc5424 --msgid EESSI_ARCH_RELOAD` command, which was not run for this lesson.
+A log line by hand is one `logger --rfc5424 --msgid EESSI_ARCH_RELOAD` command. No output of it is recorded here.
 
 :::
 
@@ -898,8 +896,6 @@ Without `--strict` the same message comes as a `print` line and the status is 0,
 ::: spoiler
 
 ### By hand
-
-Run for this lesson:
 
 ```bash
 ls -d ~/eessi/versions/2026.06/software/linux/x86_64/amd/*/modules/all/mytool

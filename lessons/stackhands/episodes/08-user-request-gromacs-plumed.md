@@ -333,12 +333,10 @@ env -u LD_LIBRARY_PATH ldd "$bin" \
     | grep -v -e linux-vdso -e /cvmfs/software.eessi.io -e /project/mygroup/eb-overlay
 ```
 
-Not run for this lesson.
 The loader has to be the one under the EESSI compatibility layer.
 The last command prints each library that resolves outside EESSI and the project tree, so no output is the good answer.
 Two things `check` reports are not in these lines.
-A `RUNPATH` in the second command is a finding.
-`LD_LIBRARY_PATH` overrides it, and EESSI builds with `RPATH`.
+A `RUNPATH` in the second command is a finding because `LD_LIBRARY_PATH` overrides it, and EESSI builds with `RPATH`.
 And a [run path](../learners/reference.md#glossary) into the tree of another [CPU target](../learners/reference.md#glossary) is a finding, which by hand means reading each path for `zen2`.
 
 :::

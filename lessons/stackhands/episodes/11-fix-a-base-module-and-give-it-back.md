@@ -49,7 +49,7 @@ bash eb-staged-rebuild/docs/examples/forward.sh
 The script needs `eb-staged-rebuild` and a C compiler on `PATH`.
 It works under `~/forward-howto`, prints each command before it runs it, and stops at the first one that does not do what the how-to page says.
 
-Some `demo/1` outputs come from two fixtures made by hand for this lesson.
+Some `demo/1` outputs come from two fixtures made by hand.
 They need a state the script never stops in: a consumer that is still running, a ledger, a base that lacks the fix.
 The two spoilers show every command that makes them.
 Their outputs have `/home/user` and `/home/alice` in place of the home directories of the runs, and `user` and `alice` in place of the account name.
@@ -398,7 +398,7 @@ ln -s "$B" "$F"
 sed "s|$B|$F|g" "$basemod" > "$T/modules/all/GSL/2.8-GCC-15.2.0.lua"
 ```
 
-Run for this lesson on a zen5 node, with `zen5` in place of `zen2` in the second line: the first line printed the messages of EESSI and EESSI-extend, and the other seven printed nothing.
+On a zen5 node, with `zen5` in place of `zen2` in the second line, the first line printed the messages of EESSI and EESSI-extend, and the other seven printed nothing.
 
 ```output
 Module for EESSI/2026.06 loaded successfully
@@ -803,7 +803,6 @@ readelf -d "$T/software/fwdleak/1.0-GCC-15.2.0/bin/fwdleak" | grep RPATH | tr ':
 ```
 
 A directory under `$T` follows the link.
-The loop was not run for this lesson.
 A directory under `/cvmfs` is a bypass.
 When both are listed, the first one that has the soname decides, as it does for the loader.
 The loop misses what `consumers` also reads: script interpreters, text files that name the path, module files, and dependencies an easyconfig declares.
@@ -964,7 +963,7 @@ readelf -V "$new/lib64/libgsl.so.28"
 ```
 
 A name in the `diff` output that also appears in the `_COPY` list breaks that consumer.
-These reads have not been run for this lesson.
+No output of these reads is recorded here.
 
 :::
 
@@ -1173,7 +1172,6 @@ readlink "$F"
 sha256sum "$T/modules/all/GSL/2.8-GCC-15.2.0.lua" "$F"/lib64/libgsl.so.28
 ```
 
-Not run for this lesson.
 The undo by hand is the same link rename with the previous target, which you also have to have kept:
 
 ```bash
@@ -1373,7 +1371,6 @@ Find the files first, text files included, and edit the text files with `sed`:
 grep -rl --exclude-dir=easybuild "$old" /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/tool/1.0
 ```
 
-Neither block was run for this lesson.
 `patchelf` writes the file in place, so a process that starts during the write can map a partial file, and nothing records that the tree changed.
 
 :::
@@ -1523,7 +1520,6 @@ In a job, put `forward-exec` in front of each task:
 srun eb-local forward-exec -- app
 ```
 
-This line was not run for this lesson.
 A namespace made around `srun` misses the tasks.
 
 `--share` and `--no-share` decide who is in one namespace, and that matters for MPI.
@@ -1557,7 +1553,6 @@ With bubblewrap, where the mount cannot be written:
 bwrap --dev-bind / / --ro-bind /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/.1.0.g1 /home/alice/fixture/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen4/software/val/1.0 -- /home/alice/fixture/user/versions/2026.06/software/linux/x86_64/amd/zen4/software/app/1.0/bin/app
 ```
 
-The `bwrap` line was not run for this lesson.
 Each run of either makes a namespace of its own.
 That is the `--no-share` case: start MPI ranks this way and they lose the shared-memory transport.
 

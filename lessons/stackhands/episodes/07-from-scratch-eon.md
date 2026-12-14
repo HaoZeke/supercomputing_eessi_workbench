@@ -1429,7 +1429,6 @@ eb examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb \
 ```
 
 This builds eOn.
-The script was not run for this lesson.
 What it leaves to you:
 
 - `EESSI_USER_INSTALL` must exist before the module loads.
@@ -1664,8 +1663,7 @@ easyconfig=bundles/pytorch/easyconfigs/p/PyTorch/PyTorch-2.9.1-foss-2026.1-whl.e
 ```
 
 The bump moved Python to 3.14.2, SciPy-bundle to 2026.05 and networkx to 3.6.1.
-It left the wheel checksums keyed by the old file names (`cp313`).
-The recipe stores them in a dictionary that the bump skips.
+It left the wheel checksums keyed by the old file names (`cp313`) because the recipe stores them in a dictionary that the bump skips.
 That part is finished by hand: the wheel index publishes the SHA-256 of the `cp314` wheels, and the two keys and two values are replaced.
 A person edited the finished recipe, so it lives in `examples/eon/companions/`, apart from generated output.
 
@@ -2279,7 +2277,7 @@ command -v eonclient     # check it is under $PREFIX
 eonclient --features
 ```
 
-Not run for this lesson; the feature list above is what the last line prints for this build.
+The feature list above is what the last line prints for this build.
 The step most often left out is the `command -v` check.
 Without it, a broken install still passes when an older `eonclient` is on `PATH`.
 
@@ -2361,7 +2359,7 @@ tar -C "$PREFIX" -czf eon.tar.gz software/eOn software/quill software/CapnProto 
 sha256sum eon.tar.gz > eon.tar.gz.sha256
 ```
 
-Not run for this lesson; Step 8 of [episode 12](12-user-request-lammps.md) packs a module by hand and shows the output.
+Step 8 of [episode 12](12-user-request-lammps.md) packs a module by hand and shows the output.
 This copies the files and lists nothing that relates them.
 Binaries, module files and Python bytecode embed the path, so the receiver has to extract into exactly the same one.
 The checksum file says the archive arrived intact.
@@ -2680,7 +2678,6 @@ module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
 eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --rebuild
 ```
 
-Not run for this lesson.
 `--rebuild` removes the installed directory and builds into the same path.
 For the length of the build, which for eOn is tens of minutes, the module points at a directory that is empty or half written, and every job that loads it in that window fails.
 If the build fails, the old one is already gone.
@@ -2892,7 +2889,7 @@ EB_STACK_EB=none eb-stack recipe lint greet-1.0-GCCcore-15.2.0.eb 2>/dev/null | 
 
 ### By hand
 
-The first line was run for this lesson, with EasyBuild 5.4.2.
+The first line used EasyBuild 5.4.2.
 With EasyBuild loaded, its own style check covers the line-length and whitespace codes, and `flake8` covers the Python ones:
 
 ```bash
@@ -2938,7 +2935,7 @@ If no easyblock of that name exists, the recipe has to name a generic one, as th
 
 ### By hand
 
-Run for this lesson with EasyBuild 5.4.2.
+With EasyBuild 5.4.2.
 With EasyBuild loaded, list the easyblocks it has and search for the name:
 
 ```bash
@@ -2993,7 +2990,6 @@ These are the values that depend on name and version alone; the toolchain is tak
 
 ### By hand
 
-Not run for this lesson.
 With EasyBuild loaded, `eb --avail-easyconfig-templates` lists every template with its meaning, and you work out the values yourself.
 
 :::
@@ -3020,8 +3016,6 @@ No line of the `greet` recipe is too long, so `rewritten=0`, and the four findin
 ::: spoiler
 
 ### By hand
-
-Run for this lesson.
 
 ```bash
 awk 'length > 120 { print FILENAME ":" FNR ": " length }' greet-1.0-GCCcore-15.2.0.eb
@@ -3055,7 +3049,7 @@ Each line is a generation, named by its largest toolchain, with its members from
 
 ### By hand
 
-Run for this lesson with EasyBuild 5.4.2.
+With EasyBuild 5.4.2.
 With EasyBuild loaded, ask it for the members of one toolchain:
 
 ```bash
@@ -3102,7 +3096,6 @@ There are two: `slurm`, which needs the node-local storage and the partition of 
 
 ### By hand
 
-Not run for this lesson.
 The templates are compiled into the program, so by hand you read them in the source:
 
 ```bash

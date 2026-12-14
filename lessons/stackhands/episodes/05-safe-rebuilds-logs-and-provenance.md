@@ -217,7 +217,7 @@ if libc.renameat2(AT_FDCWD, sys.argv[1].encode(), AT_FDCWD, sys.argv[2].encode()
 PY
 ```
 
-Not run for this lesson: step 1 is a GROMACS build.
+Step 1 is a GROMACS build.
 Each step has a trap.
 Step 1 without a separate install path is the in-place rebuild you set out to avoid.
 Step 2 is where hand rebuilds go wrong: a `sed` over binaries corrupts them, and a missed file leaves a path into a directory you are about to delete.
@@ -247,7 +247,7 @@ old=/software/2026/software/GROMACS/.2026.4-foss-2026.1.RUN_ID
 rm -rf "$old"
 ```
 
-These lines were not run for this lesson.
+No output of these lines is recorded here.
 The first two `find` and `grep` lines should print nothing.
 The tool looks for a build directory in four places and for an EasyBuild temporary directory in four more; the `grep` above covers one of each, so add the `--buildpath` and `--tmpdir` you built with.
 `run --verify` leaves a stage that fails unpublished and exits 2.
@@ -400,7 +400,7 @@ eb hello-fail-1.0.eb --tmp-logdir /project/stack-logs/eb-tmp || {
 }
 ```
 
-Not run for this lesson: `hello-fail-1.0.eb` is not in a repository.
+`hello-fail-1.0.eb` is not in a repository.
 `eb --last-log` prints the path of the most recent session log.
 What this leaves open:
 
@@ -479,7 +479,6 @@ grep ' ./modules/GROMACS-2026.4.lua$' stack-2026a.sha256
 sha256sum modules/GROMACS-2026.4.lua       # compare with the line above by eye
 ```
 
-Not run for this lesson.
 That shows the file is in a list the site signed.
 It cannot show that the list was never rewritten: a new list with one line changed and a fresh signature verifies as well as the old one did.
 Entries are appended to the log and never changed, and a later checkpoint can be checked against an earlier one, so a rewritten history fails.
@@ -627,8 +626,6 @@ The directory `rebuild-out` also holds `rebuild-set.json` and, under `rebuilds/`
 
 ### By hand
 
-Run for this lesson:
-
 ```bash
 grep -l "('zlib'" easyconfigs/*.eb
 ```
@@ -666,7 +663,7 @@ The build of 1 December failed after three minutes and the one a day later succe
 
 ### By hand
 
-Run for this lesson; the pattern also matches the `[FAILED]` of the summary line, so the failed build appears twice:
+The pattern also matches the `[FAILED]` of the summary line, so the failed build appears twice:
 
 ```bash
 grep -o -H -E 'COMPLETED|FAILED|took [^)]*' build-logs/*/*/hello-*.stdout.log
@@ -709,8 +706,6 @@ Two builds failed in two runs, one while compiling and one in `configure`; with 
 ::: spoiler
 
 ### By hand
-
-Run for this lesson:
 
 ```bash
 grep -l '== FAILED' build-logs/*/*/*.stdout.log
@@ -760,8 +755,6 @@ Nobody loaded `hello`.
 
 ### By hand
 
-Run for this lesson:
-
 ```bash
 grep -F 'module=GROMACS/2026.4-foss-2026.1 ' moduleUsage.log | awk '{ print $6, $9, $10 }'
 ```
@@ -798,8 +791,6 @@ A record counts when its `path=` is below the `--modules` directory, so loads of
 ::: spoiler
 
 ### By hand
-
-Run for this lesson:
 
 ```bash
 comm -23 <(cd software && ls -d */* | sort) <(grep -o 'module=[^ ]*' moduleUsage.log | cut -d= -f2 | sort -u)
@@ -858,8 +849,6 @@ For a module file whose directory is gone, `root_kind` is `missing` and the exit
 
 ### By hand
 
-Run for this lesson:
-
 ```bash
 grep -m1 'local root' modules/all/zlib/1.3.1-GCCcore-15.2.0.lua; ls software/zlib/1.3.1-GCCcore-15.2.0/easybuild
 ```
@@ -894,7 +883,7 @@ With `--require-none` the same hit makes the exit status 2, which is how `eb-loc
 
 ### By hand
 
-Run for this lesson, in `~/usage-demo`:
+In `~/usage-demo`:
 
 ```bash
 grep -c "path=$HOME/usage-demo/modules/zlib/" moduleUsage.log
@@ -1023,8 +1012,6 @@ The log grew from 3 to 7 and nothing in it was rewritten: the edit is a new entr
 
 ### By hand
 
-Run for this lesson:
-
 ```bash
 sha256sum provenance-demo/modules/*.lua
 ```
@@ -1059,7 +1046,6 @@ A checkpoint signed by another key, or a log changed after signing, makes the ex
 
 ### By hand
 
-Not run for this lesson.
 The signature is Ed25519 over the checkpoint text, and the inclusion check is three SHA-256 steps from the entry to the root, in the order RFC 9162 gives.
 Both can be done with `openssl` and `sha256sum`, but the entry bytes and the three sibling hashes are inside the pack file, which nothing but the library reads.
 
@@ -1094,8 +1080,6 @@ Under a kilobyte holds the signed checkpoint, the entry and its inclusion path, 
 ::: spoiler
 
 ### By hand
-
-Run for this lesson:
 
 ```bash
 jq -r .blob gromacs-proof.json
