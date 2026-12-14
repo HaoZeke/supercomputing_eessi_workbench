@@ -20,7 +20,7 @@ module avail eb-local eessi-arch-guard eb-keep-logs eb-staged-rebuild eb-stack
 To install into your own `~/.local/bin`, download a release binary and compare it with the release's `SHA256SUMS`:
 
 ```bash
-v=3.15.0
+v=3.15.1
 base=https://github.com/stackhands/eb-local/releases/download/v$v
 curl -sSfLO "$base/eb-local-$v-x86_64-linux-musl"
 curl -sSfLO "$base/SHA256SUMS"
@@ -30,8 +30,8 @@ eb-local --version
 ```
 
 ```output
-eb-local-3.15.0-x86_64-linux-musl: OK
-eb-local 3.15.0 (x86_64-linux-musl, safe, zig 0.17.1, 885e28e)
+eb-local-3.15.1-x86_64-linux-musl: OK
+eb-local 3.15.1 (x86_64-linux-musl, safe, zig 0.17.1, bbdf946)
 ```
 
 The checksum shows that the download is the file in the release.
@@ -42,7 +42,7 @@ gh attestation verify "eb-local-$v-x86_64-linux-musl" --repo stackhands/eb-local
 ```
 
 A pass shows that a workflow of that repository built the file.
-The attestation of this file names the `release` workflow at the tag `v3.15.0`.
+The attestation of this file names the `release` workflow at the tag `v3.15.1`.
 The command exits with status 0 on a pass, as it did for this file, and with another status otherwise.
 For another tool, name its file and its repository, `stackhands/TOOL`.
 
@@ -50,7 +50,7 @@ The four Zig tools (`eb-local`, `eessi-arch-guard`, `eb-keep-logs`, `eb-staged-r
 The two Rust tools publish an archive and `sha256.sum`:
 
 ```bash
-base=https://github.com/stackhands/eb-stack/releases/download/v0.14.1
+base=https://github.com/stackhands/eb-stack/releases/download/v0.15.2
 curl -sSfLO "$base/eb_stack-x86_64-unknown-linux-musl.tar.xz"
 curl -sSfLO "$base/sha256.sum"
 sha256sum --check --ignore-missing sha256.sum
@@ -63,11 +63,11 @@ Change the name and the version in the two download lines:
 
 | Tool | Release | File to download | Checksum file |
 |---|---|---|---|
-| `eb-local` | 3.15.0 | `eb-local-3.15.0-x86_64-linux-musl` | `SHA256SUMS` |
+| `eb-local` | 3.15.1 | `eb-local-3.15.1-x86_64-linux-musl` | `SHA256SUMS` |
 | `eessi-arch-guard` | 0.6.0 | `eessi-arch-guard-0.6.0-x86_64-linux-musl` | `SHA256SUMS` |
 | `eb-keep-logs` | 0.6.0 | `eb-keep-logs-0.6.0-x86_64-linux-musl` | `SHA256SUMS` |
-| `eb-staged-rebuild` | 3.4.0 | `eb-staged-rebuild-3.4.0-x86_64-linux-musl` | `SHA256SUMS` |
-| `eb-stack` | 0.14.1 | `eb_stack-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
+| `eb-staged-rebuild` | 3.4.1 | `eb-staged-rebuild-3.4.1-x86_64-linux-musl` | `SHA256SUMS` |
+| `eb-stack` | 0.15.2 | `eb_stack-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
 | `eb-pipeline` | 0.9.0 | `eb-pipeline-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
 
 Each file is at `https://github.com/stackhands/TOOL/releases/download/vRELEASE/FILE`.
@@ -98,17 +98,18 @@ tools:
 ```
 
 Source: [`tools.yaml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/tools.yaml) in `easybuild-workflow-template`.
+The template pins its own releases of each tool; some are older than the current releases in the next table.
 
 | Component | Current release | Language | Documentation |
 |---|---|---|---|
-| `eb-local` | 3.15.0 | Zig | <https://stackhands.github.io/eb-local/> |
+| `eb-local` | 3.15.1 | Zig | <https://stackhands.github.io/eb-local/> |
 | `eessi-arch-guard` | 0.6.0 | Zig | <https://stackhands.github.io/eessi-arch-guard/> |
-| `eb-staged-rebuild` | 3.4.0 | Zig | <https://stackhands.github.io/eb-staged-rebuild/> |
+| `eb-staged-rebuild` | 3.4.1 | Zig | <https://stackhands.github.io/eb-staged-rebuild/> |
 | `eb-keep-logs` | 0.6.0 | Zig | <https://stackhands.github.io/eb-keep-logs/> |
-| `zig-common` | 0.19.0 (a library, nothing to install) | Zig | <https://stackhands.github.io/zig-common/> |
-| `eb-stack` | 0.14.1 | Rust | <https://eb-stack.rgoswami.me/> |
+| `zig-common` | 0.19.1 (a library, nothing to install) | Zig | <https://stackhands.github.io/zig-common/> |
+| `eb-stack` | 0.15.2 | Rust | <https://eb-stack.rgoswami.me/> |
 | `eb-pipeline` | 0.9.0 | Rust | <https://stackhands.github.io/eb-pipeline/> |
-| `rfc9162` (`rfc9162-sidecar`) | 0.12.0 | Rust | <https://stackhands.github.io/rfc9162/> |
+| `rfc9162` (`rfc9162-sidecar`) | 0.13.0 | Rust | <https://stackhands.github.io/rfc9162/> |
 | `easybuild-workflow-template` | 0.1.0 | Snakemake + Pixi | <https://stackhands.github.io/easybuild-workflow-template/> |
 
 ## A different EESSI version
