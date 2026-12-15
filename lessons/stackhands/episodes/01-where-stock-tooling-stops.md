@@ -84,6 +84,21 @@ These are the questions this lesson answers for each one, and you should hold it
    It needs no interpreter, daemon or root access.
    The numbers in the episodes were measured on a production cluster and are given with how they were measured.
 
+::: callout
+## Why static binaries instead of shell glue
+
+Every orchestration layer that shells out to `bash -c`, `xargs`, `awk`, `tar`, or `unshare` inherits quoting hazards, PATH shadowing, TOCTOU symlink races, and secret leaks through temporary files.
+Across the `stackhands` tools and `eb-stack`, operations that talk to the kernel or filesystem run directly in compiled Zig or Rust rather than embedded shell scripts:
+
+- **Direct Linux syscalls & per-filesystem tuning**: user/mount namespaces (`unshare(2)`/`mount(2)` with `PR_SET_NO_NEW_PRIVS` and ambient capabilities cleared), `statfs(2)` + `/proc/self/mountinfo` filesystem profiling (`fsprofile` / `fs_probe`, distinguishing CernVM-FS, GVFS, GPFS/Spectrum Scale, Lustre, BeeGFS, CephFS, WekaFS, NFS, overlayfs, tmpfs, and Btrfs/XFS without subprocesses), live CernVM-FS virtual xattr telemetry (`fgetxattr(2)` on `user.revision`, `user.proxy`, `user.nioerr`, `user.nclg`) and Lustre LOV stripe reads (`lustre.lov`), `AT_STATX_DONT_SYNC` + `io_uring` `BatchStat` metadata walks, `ioctl(FICLONE)` reflinks before `copy_file_range(2)`, `pidfd_open(2)` + `poll(2)` process supervision, `openat2(2)`/`O_NOFOLLOW` anchored writes, and GNU `ld.so` `SHT_GNU_versym` + symbol-kind ABI checks.
+- **Zero shell wrappers on the hot path**: `eb-local`'s RPATH compiler wrappers dispatch natively by `argv[0]` using a built-in GNU `buildargv` response-file parser instead of a Bash + `xargs` script; its forwarder symlink/plan guard runs natively in `__plan-check --guard`.
+- **No `eval` in PID 1 and no secrets on disk**: KVM guest init runs `eb-local` itself as PID 1 without shell `eval`, and `eb-pipeline` captures probed module environments (`env -0`) in memory over a pipe so webhook URLs and tokens never touch disk.
+- **Immutable pins**: Zig package dependencies stay pinned to immutable git URLs and content hashes rather than fragile relative filesystem paths.
+
+Shell code remains only at genuine shell boundaries: sourcing Lmod/EESSI's own init files, executing user-authored shell hooks, or probing remote SSH/Slurm/container targets.
+
+:::
+
 The summary is narrow.
 These tools do not make EasyBuild or EESSI better at what they do.
 They remove the steps around them that go wrong without a message and are tedious to get right: forty lines of job script for a working project install, a diff of two environments for a task prolog, a staged copy and an atomic rename for a rebuild on a shared file system.

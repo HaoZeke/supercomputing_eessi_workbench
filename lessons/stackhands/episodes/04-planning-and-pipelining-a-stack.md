@@ -401,6 +401,17 @@ Source: [`pixi.toml`](https://github.com/stackhands/easybuild-workflow-template/
 `config.yaml` has no `modules` key: `eb-local` loads EESSI for `target`.
 [Setup](../learners/setup.md) shows `config.yaml`, `tools.yaml` and the Slurm profile in full.
 
+::: callout
+## Hardened local boundaries in `eb-stack`, `eb-pipeline`, and the workflow template
+
+Three operational boundaries in this pipeline avoid shell glue and external archive CLIs altogether:
+
+- **`easybuild-workflow-template` (`Snakefile` and `maintain.smk`)**: every rule runs via direct Python `subprocess.run` with explicit argument vectors (no Snakemake `shell:` blocks), and `maintain.smk` builds deterministic, umask-independent source tarballs in-process with Python's `tarfile`, `gzip`, and `hashlib` so checksums match bit-for-bit across `umask 0022` and `0077`.
+- **`eb-pipeline` (`watch`, `audit`, and `eb-cvmfs`)**: target module environments are probed by running `env -0` directly and reading stdout into memory over a pipe (with `O_NOFOLLOW` on stderr logs), keeping environment secrets and webhook URLs off disk; ABI drift probes split stdout and stderr directly instead of nesting `sh -c`; `eb-cvmfs` waits on child process groups via Linux `pidfd_open(2)` + `poll(2)` instead of polling sleep loops.
+- **`eb-stack` (`patch_apply`, `fs_probe`, and `target`)**: `.tar` and `.tar.gz`/`.tgz` source archives unpack in-process via Rust's `tar` and `flate2` crates, validating every member path, symlink target (including dangling relative symlinks), hardlink target, and ancestor directory component before writing any file (blocking Tar-Slip symlink-write traversal). On local direct host targets, `EASYBUILD_TMPDIR` preflight and CPU fingerprinting call `statfs(2)`, `statvfs(2)`, `access(2)`, `uname(2)`, and `/proc/cpuinfo` directly (rejecting read-only, `noexec`, and GVFS desktop FUSE mounts, and exposing CernVM-FS `getxattr(2)` telemetry and `ioctl(FICLONE)` reflink helpers) and prepend `MODULEPATH`/`EESSI_EXTRA_MODULEPATH` in Rust without spawning `sh`, `df`, or `awk` (keeping remote shell probes only for SSH, Slurm, and container transports).
+
+:::
+
 :::: challenge
 ## Prevent a mid-wave scratch inode crash
 

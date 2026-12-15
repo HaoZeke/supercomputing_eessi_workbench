@@ -430,6 +430,8 @@ Each of the four has to name the target. The command was not timed here. What th
 `eb-local __vm-run` is that command line with the checks in front of the build.
 Whether it is worth having depends on how often you do this: once a year, the commands above and a careful hour will do.
 
+Internally, `eb-local` itself runs every isolation stage natively in Zig rather than embedding shell scripts: the `cpuid` route isolates `/proc/cpuinfo` through its internal `__mask-ns` helper (direct `unshare(2)`/`mount(2)` with ambient capabilities cleared), the `kvm` route boots `eb-local` itself as PID 1 (`__vm-init`, mounting virtual filesystems and virtiofs shares via `mount(2)`, configuring loopback and raw serial TTYs via `ioctl(2)`, and parsing mount entries without shell `eval`), and the `tcg` route registers `binfmt_misc` in a user+mount namespace via its internal `__vm-tcg-ns` helper before dropping back to the caller's uid/gid.
+
 :::
 
 ## Full emulation: another architecture
