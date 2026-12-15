@@ -50,7 +50,7 @@ The four Zig tools (`eb-local`, `eessi-arch-guard`, `eb-keep-logs`, `eb-staged-r
 The two Rust tools publish an archive and `sha256.sum`:
 
 ```bash
-base=https://github.com/stackhands/eb-stack/releases/download/v0.15.2
+base=https://github.com/stackhands/eb-stack/releases/download/v0.16.0
 curl -sSfLO "$base/eb_stack-x86_64-unknown-linux-musl.tar.xz"
 curl -sSfLO "$base/sha256.sum"
 sha256sum --check --ignore-missing sha256.sum
@@ -66,8 +66,8 @@ Change the name and the version in the two download lines:
 | `eb-local` | 3.15.1 | `eb-local-3.15.1-x86_64-linux-musl` | `SHA256SUMS` |
 | `eessi-arch-guard` | 0.6.0 | `eessi-arch-guard-0.6.0-x86_64-linux-musl` | `SHA256SUMS` |
 | `eb-keep-logs` | 0.6.0 | `eb-keep-logs-0.6.0-x86_64-linux-musl` | `SHA256SUMS` |
-| `eb-staged-rebuild` | 3.4.2 | `eb-staged-rebuild-3.4.2-x86_64-linux-musl` | `SHA256SUMS` |
-| `eb-stack` | 0.15.2 | `eb_stack-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
+| `eb-staged-rebuild` | 3.5.0 | `eb-staged-rebuild-3.5.0-x86_64-linux-musl` | `SHA256SUMS` |
+| `eb-stack` | 0.16.0 | `eb_stack-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
 | `eb-pipeline` | 0.10.1 | `eb-pipeline-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
 
 Each file is at `https://github.com/stackhands/TOOL/releases/download/vRELEASE/FILE`.
@@ -104,10 +104,10 @@ The template pins its own releases of each tool; some are older than the current
 |---|---|---|---|
 | `eb-local` | 3.15.1 | Zig | <https://stackhands.github.io/eb-local/> |
 | `eessi-arch-guard` | 0.6.0 | Zig | <https://stackhands.github.io/eessi-arch-guard/> |
-| `eb-staged-rebuild` | 3.4.2 | Zig | <https://stackhands.github.io/eb-staged-rebuild/> |
+| `eb-staged-rebuild` | 3.5.0 | Zig | <https://stackhands.github.io/eb-staged-rebuild/> |
 | `eb-keep-logs` | 0.6.0 | Zig | <https://stackhands.github.io/eb-keep-logs/> |
-| `zig-common` | 0.19.1 (a library, nothing to install) | Zig | <https://stackhands.github.io/zig-common/> |
-| `eb-stack` | 0.15.2 | Rust | <https://eb-stack.rgoswami.me/> |
+| `zig-common` | 0.20.0 (a library, nothing to install) | Zig | <https://stackhands.github.io/zig-common/> |
+| `eb-stack` | 0.16.0 | Rust | <https://eb-stack.rgoswami.me/> |
 | `eb-pipeline` | 0.10.1 | Rust | <https://stackhands.github.io/eb-pipeline/> |
 | `rfc9162` (`rfc9162-sidecar`) | 0.13.0 | Rust | <https://stackhands.github.io/rfc9162/> |
 | `easybuild-workflow-template` | 0.1.0 | Snakemake + Pixi | <https://stackhands.github.io/easybuild-workflow-template/> |
