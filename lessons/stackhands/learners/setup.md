@@ -68,7 +68,7 @@ Change the name and the version in the two download lines:
 | `eb-keep-logs` | 0.6.0 | `eb-keep-logs-0.6.0-x86_64-linux-musl` | `SHA256SUMS` |
 | `eb-staged-rebuild` | 3.5.0 | `eb-staged-rebuild-3.5.0-x86_64-linux-musl` | `SHA256SUMS` |
 | `eb-stack` | 0.17.1 | `eb_stack-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
-| `eb-pipeline` | 0.10.1 | `eb-pipeline-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
+| `eb-pipeline` | 0.11.1 | `eb-pipeline-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
 
 Each file is at `https://github.com/stackhands/TOOL/releases/download/vRELEASE/FILE`.
 On an Arm machine, replace `x86_64` with `aarch64`.
@@ -108,7 +108,7 @@ The template pins its own releases of each tool; some are older than the current
 | `eb-keep-logs` | 0.6.0 | Zig | <https://stackhands.github.io/eb-keep-logs/> |
 | `zig-common` | 0.20.0 (a library, nothing to install) | Zig | <https://stackhands.github.io/zig-common/> |
 | `eb-stack` | 0.17.1 | Rust | <https://eb-stack.rgoswami.me/> |
-| `eb-pipeline` | 0.10.1 | Rust | <https://stackhands.github.io/eb-pipeline/> |
+| `eb-pipeline` | 0.11.1 | Rust | <https://stackhands.github.io/eb-pipeline/> |
 | `rfc9162` (`rfc9162-sidecar`) | 0.13.0 | Rust | <https://stackhands.github.io/rfc9162/> |
 | `easybuild-workflow-template` | 0.1.0 | Snakemake + Pixi | <https://stackhands.github.io/easybuild-workflow-template/> |
 
