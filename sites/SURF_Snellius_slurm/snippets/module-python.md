@@ -1,5 +1,5 @@
 ```bash
-{{remote.prompt}} module load 2025
+{{remote.prompt}} module load 2026
 {{remote.prompt}} module spider Python
 {{remote.prompt}} module load {{remote.modules.python}}
 {{remote.prompt}} python3 --version
