@@ -30,7 +30,7 @@ git clone --branch course/maastricht-20261028 --single-branch \
 Run from the fundamentals hands-on directory. The script selects its own Python module inside the job.
 
 ```bash
-module load 2025
+module load 2026
 module list
 sbatch --partition=rome --cpus-per-task=1 python.sh
 squeue --me
