@@ -21,10 +21,12 @@ ln -s "$ROOT/sites" "$WORK/sites"
 mkdir -p "$WORK/lessons/$SLUG"
 tar -C "$LESSON" --exclude site --exclude .git -cf - . | tar -C "$WORK/lessons/$SLUG" -xf -
 python3 "$ROOT/tooling/expand_sites.py" "$WORK/lessons/$SLUG"
-# Sandpaper asks libgit2 for a repository. The build copy is not the checkout.
+# Sandpaper asks libgit2 for a repository. The build copy is not the checkout:
+# it is removed after the build and never pushed, so a machine's global commit
+# hooks have nothing to guard here and are switched off for this one commit.
 git -C "$WORK/lessons/$SLUG" init -q
 git -C "$WORK/lessons/$SLUG" add -A
-git -C "$WORK/lessons/$SLUG" -c user.name=build -c user.email=build@example.com commit -q -m "build copy" --allow-empty
+git -C "$WORK/lessons/$SLUG" -c core.hooksPath=/dev/null -c user.name=build -c user.email=build@example.com commit -q -m "build copy" --allow-empty
 # Sandpaper logs go to stderr. The only stdout is the docs path.
 (
   cd "$WORK/lessons/$SLUG"
