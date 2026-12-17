@@ -253,6 +253,7 @@ def page(title: str, body: str, *, wide: bool = False, show_heading: bool = True
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)} · supersurf</title>
+<link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/site.css">
 {THEME_SCRIPT}
 {ANTICS_SNIPPET}
