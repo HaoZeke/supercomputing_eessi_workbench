@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
-#include <math.h>
 
 #define REP 100
 
@@ -18,14 +17,20 @@ void matmul(size_t n, double **A, double **B, double **C) {
 }
 
 int main(int argc, char **argv) {
-    double start, end, elapsed_time;
+    clock_t start, end;
+    double elapsed_time;
 
     if (argc != 2) {
         fprintf(stderr, "Usage: %s <N>\n", argv[0]);
         return 1;
     }
 
-    const size_t n = (size_t)strtoull(argv[1], NULL, 10);  // Matrix size from command line input
+    char *endptr = NULL;
+    const size_t n = (size_t)strtoull(argv[1], &endptr, 10);  // Matrix size from command line input
+    if (*argv[1] == '\0' || *endptr != '\0' || n == 0) {
+        fprintf(stderr, "Invalid size N: %s (use a positive integer without commas)\n", argv[1]);
+        return 1;
+    }
 
     printf("Matrix size: %zu x %zu\n", n, n);
 
@@ -53,8 +58,8 @@ int main(int argc, char **argv) {
     // Initialize the matrices
     for (size_t i = 0; i < n; i++) {
         for (size_t j = 0; j < n; j++) {
-            A[i][j] = 1.0;  // Initialize matrix A with trigonometric function
-            B[i][j] = 2.0;  // Initialize matrix B with trigonometric function
+            A[i][j] = 1.0;  // Initialize matrix A with 1.0
+            B[i][j] = 2.0;  // Initialize matrix B with 2.0
         }
     }
 

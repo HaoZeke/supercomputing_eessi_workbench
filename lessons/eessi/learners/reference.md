@@ -10,7 +10,7 @@ Start the 2025.06 stack where the repository is mounted:
 source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
 ```
 
-On the clusters, the first episode's tab gives the site command. It is `module load 2025` there. The container has no module named `2025`.
+On the clusters, the first episode's tab gives the site command: `module load 2026` on Snellius (the 2026 stack, built on EESSI 2026.06; Snellius sets `LMOD_EXACT_MATCH=yes`, so modules need full names) and `module load 2025` on the course cluster (EESSI 2025.06). The container has no year-named site module.
 
 ``` bash
 module avail

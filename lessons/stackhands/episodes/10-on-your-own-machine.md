@@ -29,7 +29,7 @@ A file is fetched the first time something opens it and cached after that.
 
 - A Linux machine, or Linux under WSL, with CernVM-FS installed and the EESSI repository mounted: `ls /cvmfs/software.eessi.io/versions/2026.06` lists directories.
   [The EESSI documentation](https://www.eessi.io/docs/getting_access/native_installation/) has the install steps.
-- `eb-local` 3.14.2 on `PATH` ([Setup](../learners/setup.md)).
+- `eb-local` 3.15.1 on `PATH` ([Setup](../learners/setup.md)).
 - A project directory.
   The commands use `~/projects/analysis` in its place.
 - One C file, `hello.c`, which you write.
@@ -50,7 +50,7 @@ Every environment is a new download and a new copy: a scientific Python environm
 Binaries are built for a baseline CPU, so the linear algebra in your laptop's environment does not use what the laptop's CPU has unless the package dispatches at run time.
 And the environment on your laptop is not the environment on the cluster you move to when the problem grows: the MPI library is a different one, and the day you need the cluster's interconnect or GPUs the conda build of your code is the wrong build.
 
-EESSI plus `eb-local` trades in the other direction: nothing to download for each project, one build for each CPU family, and the same modules on the laptop and on the cluster.
+EESSI plus `eb-local` trades in the other direction: nothing to download for each project, one build for each CPU family, and the same EESSI 2026.06 module tree on the laptop and on the cluster (on Snellius, `module load 2026` also applies site runtime overlays such as for `OpenMPI/5.0.10-GCC-15.2.0`).
 
 ## What this machine can do
 
@@ -60,6 +60,8 @@ On a laptop with an Intel CPU, nothing configured:
 ```bash
 eb-local doctor
 ```
+
+Recorded with `eb-local` 3.8.2:
 
 ```output
 ok   eb-local 3.8.2
@@ -164,7 +166,7 @@ All four lines come from the `source` command, and the second names the build EE
 `module load` printed nothing.
 
 That is all `eb-local env` does for software that EESSI already has.
-It earns its place once you install something of your own: it adds your prefix to `MODULEPATH` for the [CPU target](../learners/reference.md#glossary) of this machine, which by hand is `export EESSI_USER_INSTALL=$HOME/eessi` and `module load EESSI-extend`, in that order.
+It earns its place once you install something of your own: it adds your prefix to `MODULEPATH` for the [CPU target](../learners/reference.md#glossary) of this machine, which by hand is `export EESSI_USER_INSTALL=$HOME/eessi` and `module load EESSI-extend/2026.06-easybuild`, in that order.
 
 :::
 
@@ -233,7 +235,7 @@ Module for EESSI/2026.06 loaded successfully
 ```
 
 The first four lines come from the `source` command and the last from the reload.
-`modules.txt` had 67 lines, and after the reload 67 modules were loaded again.
+`modules.txt` had 67 lines (the lock above also names `EasyBuild` and `EESSI-extend`, which this hand version does not load), and after the reload 67 modules were loaded again.
 The reload loads `EESSI/2026.06` in a command of its own.
 Lmod looks for every module of one `module load` before it loads any, and the other 66 are on `MODULEPATH` once `EESSI/2026.06` is loaded.
 With all 67 names in one `module load`, Lmod answered that the modules `exist but cannot be loaded as requested` and loaded `EESSI/2026.06` alone.
@@ -339,7 +341,7 @@ Where this is the better tool: compiled, numerical work on Linux that has to giv
 | `conda create -n proj numpy scipy` | nothing | the software exists already |
 | `conda activate proj` | `eval "$(eb-local dev --locked)"` | no environment directory |
 | `environment.yml`, `conda-lock.yml` | `eb-local.lock` | names existing modules, with CPU target |
-| `conda install pkg` | `module load PKG`, or `eb-local PKG.eb --robot` | built for this CPU family |
+| `conda install pkg` | `module load Name/Version-Toolchain`, or `eb-local PKG.eb --robot` | built for this CPU family |
 | `conda env export` to a colleague | commit `eb-local.lock` | nothing to download on their side |
 | a container, for another distribution | the same binary | the loader and C library come from EESSI |
 
@@ -363,7 +365,7 @@ python -m venv --system-site-packages .venv
 Commit `eb-local.lock`, `.envrc` and a `requirements.txt` with the one PyPI package pinned.
 Do not commit `.venv`.
 `--system-site-packages` lets the virtual environment see NumPy, SciPy and mpi4py from the modules, so `pip` installs the one package and nothing else.
-`mpi4py` here is built against the Open MPI that the cluster uses, which is the reason to take it from a module and not from PyPI.
+`mpi4py` here (`mpi4py/4.1.2-gompi-2026.1`) is built against the stack's Open MPI (`OpenMPI/5.0.10-GCC-15.2.0`, which on Snellius also gets site runtime settings from `module load 2026`), which is the reason to take it from a module and not from PyPI.
 
 :::
 

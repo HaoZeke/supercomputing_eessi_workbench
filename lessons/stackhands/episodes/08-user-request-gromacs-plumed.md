@@ -32,9 +32,9 @@ Paths, user names and job numbers are replaced; outputs are otherwise as printed
 
 ## What you need
 
-- `eb-local` 3.14.2 on `PATH` ([Setup](../learners/setup.md)).
+- `eb-local` 3.15.1 on `PATH` ([Setup](../learners/setup.md)).
 - A Slurm cluster with EESSI 2026.06 mounted and nodes with a node-local disk.
-- A project directory your group can write, for the install prefix.
+- An existing setgid (`chmod g+s`) project directory your group can write, for the install prefix.
   The commands use `/project/mygroup/eb-overlay` in its place.
 - About 75 minutes on a full node for the build.
 - No file from a repository and no result of an earlier episode.
@@ -43,7 +43,7 @@ Paths, user names and job numbers are replaced; outputs are otherwise as printed
 ## Step 1: is it already there?
 
 ```bash
-module load YOUR_SITE_STACK    # EESSI 2026.06 plus the site's own layer on top of it
+module load YOUR_SITE_STACK    # EESSI 2026.06 plus the site's own layer on top of it (e.g., 2026 on Snellius)
 module -t avail GROMACS PLUMED
 ```
 
@@ -86,13 +86,14 @@ Every installed module keeps the recipe it was built from, under `easybuild/` in
 Start from that recipe:
 
 ```bash
+module load GROMACS/2026.4-foss-2026.1
 src=$EBROOTGROMACS/easybuild
 mkdir gmx-plumed && cd gmx-plumed
 cp "$src"/*.patch .
 cp "$src"/GROMACS-2026.4-foss-2026.1.eb GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb
 ```
 
-The four commands print nothing.
+The five commands print nothing.
 `ls` afterwards lists the copied recipe and the patch files.
 
 The copied recipe is EasyBuild's own [easyconfig](../learners/reference.md#glossary) for GROMACS 2026.4.
@@ -151,7 +152,7 @@ Here the point is the habit: `--explain` took 7 ms here and tells you where the 
 
 ## Step 4: build in a job
 
-GROMACS builds four times (MPI and thread-MPI, single and double precision) and runs its tests each time, so give it a full node.
+GROMACS builds four times (thread-MPI and MPI, each in mixed and double precision) and runs its tests each time, so give it a full node.
 Ask for tasks, not CPUs per task; the next section shows what happens otherwise:
 
 ```bash
@@ -173,7 +174,7 @@ eb-local --project /project/mygroup/eb-overlay \
 
 The job script has one command in it.
 Save it as `build.sh`.
-For your site, change the partition, the constraint, `--ntasks-per-node` to the core count of your nodes, and the project path.
+For your site, change the partition, the constraint (`scratch-node` on Snellius), `--ntasks-per-node` to the core count of your nodes, and the project path (an existing setgid directory under `/projects/...` on Snellius). If your site provides `eb-local` as a module rather than in `~/.local/bin`, load it after `module purge` (on Snellius: `module load 2026` then `module load eb-local/3.15.1`).
 Submit it with `sbatch build.sh`, which prints one `Submitted batch job` line with the job number and returns.
 The build writes to `build-JOBID.out`.
 The start of that log:
@@ -260,7 +261,7 @@ eb-local: done. To use the modules in a new shell or job:
   eval "$(eb-local --project /project/mygroup/eb-overlay env)"
 ```
 
-One hour and fifteen minutes covers four builds of GROMACS (serial and MPI, each in mixed and double precision) and the test suite of each.
+One hour and fifteen minutes covers four builds of GROMACS (thread-MPI and MPI, each in mixed and double precision) and the test suite of each.
 
 ::: spoiler
 
@@ -350,7 +351,7 @@ This job has no stackhands tool available and loads the build with EESSI-extend 
 module purge
 source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
 export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
-module load EESSI-extend
+module load EESSI-extend/2026.06-easybuild
 module avail 2>&1 | grep -oE '(GROMACS|PLUMED)/[^ ]+'
 module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 command -v gmx_mpi
@@ -376,15 +377,16 @@ The install is an ordinary EESSI-extend project tree.
 
 ## Step 7: hand it over
 
-The reply to the group is three lines for their job script and one fact:
+The reply to the group is four lines for their job script and one fact:
 
 ```bash
 source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
 export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
-module load EESSI-extend GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
+module load EESSI-extend/2026.06-easybuild
+module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 ```
 
-Step 6 ran these three lines in a job and shows what the module then provides.
+Step 6 ran these four lines in a job (with the two `module load` calls separated so `EESSI-extend` adds the project tree to `MODULEPATH` before Lmod resolves the GROMACS module, and with the full `EESSI-extend/2026.06-easybuild` name required under `LMOD_EXACT_MATCH=yes`) and shows what the module then provides.
 The fact: this build is for the `zen2` nodes.
 A job on another node type loads EESSI for that CPU and will not see this module, which is the safe outcome; [the guard episode](03-guarding-heterogeneous-jobs.md) covers the case where a job inherits the wrong environment and does see it.
 
@@ -393,7 +395,7 @@ To give the same build to a group on another cluster, pack it.
 
 ## What the request cost
 
-| Job | Shape | Wall time | Core-hours |
+| Job | Shape | Slurm wall time | Core-hours |
 |---|---|---|---|
 | First build, failed in the test step | 1 task, 128 CPUs | 30 min 36 s | 65 |
 | Second build, four variants with tests | 128 tasks, 1 CPU each | 1 h 15 min 33 s | 161 |
@@ -426,7 +428,7 @@ module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 
 This lesson has no recording of a build on a second partition.
 `eb-local env` loads EESSI on the node the job runs on, so `MODULEPATH` gets the tree for that node's CPU.
-Without `eb-local`: `export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay` and `module load EESSI/2026.06 EESSI-extend/2026.06-easybuild`, also inside the job and after `module purge`.
+Without `eb-local`: `export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay`, `module load EESSI/2026.06`, and `module load EESSI-extend/2026.06-easybuild`, also inside the job and after `module purge`.
 
 :::
 

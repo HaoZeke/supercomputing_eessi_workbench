@@ -7,7 +7,7 @@ title: "Reference"
 | Tool | Boundary solved | Primary command | Docs |
 |---|---|---|---|
 | `eb-local` | Deterministic user/project overlays and signed relocatable closures over EESSI | `eb-local --project DIR recipe.eb --robot` / `eb-local closure promote\|export\|import` | <https://stackhands.github.io/eb-local/> |
-| `eessi-arch-guard` | Heterogeneous Slurm CPU/GPU EESSI target reload (3.5 ms / 0.17 ms; exit 78 with `--strict`) | `eessi-arch-guard --shell --strict` (see [status-checked reload](../episodes/03-guarding-heterogeneous-jobs.md)) / `eessi-arch-guard --check-submit --partition NAME` | <https://stackhands.github.io/eessi-arch-guard/> |
+| `eessi-arch-guard` | Heterogeneous Slurm CPU/GPU EESSI target reload (about 2.1 ms per task for `--shell`; 3.5 ms cold / 0.17 ms warm for the binary alone; exit 78 with `--strict`) | `eessi-arch-guard --shell --strict` (see [status-checked reload](../episodes/03-guarding-heterogeneous-jobs.md)) / `eessi-arch-guard --check-submit --target T` | <https://stackhands.github.io/eessi-arch-guard/> |
 | `eb-stack` | Dependency solving, wave sharding, scratch inode admission, RFC 9162 ledger proofs | `eb-stack stack shard --build-list FILE --easyconfigs DIR --inode-quota N --out-dir shards` / `eb-stack stack admit` / `eb-stack ledger prove` | <https://eb-stack.rgoswami.me/> |
 | `eb-pipeline` | Declarative site runner, run results that the bundled `eb-junit` turns into JUnit, closure publication, attestations | `eb-pipeline run --site site.toml --list FILE --target T --build-type B` / `eb-pipeline closure publish` | <https://stackhands.github.io/eb-pipeline/> |
 | `easybuild-workflow-template` | Content-addressed single-recipe build, smoke test and optional closure export | `pixi run build --dry-run` (`snakemake --configfile config.local.yaml --profile profiles/slurm --dry-run`) | <https://stackhands.github.io/easybuild-workflow-template/> |
@@ -33,16 +33,16 @@ A command an episode names in passing counts as "extends".
 | `eb-local --cpu-target T --mask R RECIPE.eb` | Build for another CPU by a CPUID mask, a KVM guest or emulation, then audit the result | runs: [9](../episodes/09-building-for-another-cpu.md) |
 | `eb-local audit-isa DIR --target T` | Report instructions in an installed tree that the target CPU lacks | runs: [9](../episodes/09-building-for-another-cpu.md) |
 | `eb-local --variant perf|debug RECIPE.eb` | Build the same easyconfig with frame pointers and symbols, or unoptimised, as a `-perf` or `-debug` module | extends [2](../episodes/02-user-builds-with-eb-local.md) |
-| `--project DIR`, `--profile NAME`, `--config FILE`, `--workstation` | Choose the install tree, a named profile, a site file, or local storage | runs (`--project`): [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [8](../episodes/08-user-request-gromacs-plumed.md), [12](../episodes/12-user-request-lammps.md) |
+| `--project DIR`, `--profile NAME`, `--config FILE`, `--workstation` | Choose the install tree, a named profile, a site file, or local storage | runs (`--project`, `--workstation`): [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [8](../episodes/08-user-request-gromacs-plumed.md), [11](../episodes/11-fix-a-base-module-and-give-it-back.md), [12](../episodes/12-user-request-lammps.md) |
 | `eb-local eb [eb options]` | Load EESSI-extend and run `eb` itself, with the configured prefix and no Slurm job | extends [2](../episodes/02-user-builds-with-eb-local.md) |
-| `eb-local env` | Print the shell lines that load EESSI and your modules, for a job script | runs: [8](../episodes/08-user-request-gromacs-plumed.md), [12](../episodes/12-user-request-lammps.md) |
+| `eb-local env` | Print the shell lines that load EESSI and your modules, for a job script | runs: [8](../episodes/08-user-request-gromacs-plumed.md), [10](../episodes/10-on-your-own-machine.md), [11](../episodes/11-fix-a-base-module-and-give-it-back.md), [12](../episodes/12-user-request-lammps.md) |
 | `eb-local dev [MODULE...]` | Print environment lines plus a build environment for compiling by hand against the stack | runs: [10](../episodes/10-on-your-own-machine.md); extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-local leave` | Print the lines that undo `dev --replace` | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-local rpath-wrappers` | Write compiler wrappers that add run paths, and print the `PATH` lines | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-local check` | Audit a binary or module for its loader, run paths and libraries | runs: [8](../episodes/08-user-request-gromacs-plumed.md), [12](../episodes/12-user-request-lammps.md), [10](../episodes/10-on-your-own-machine.md) |
 | `eb-local doctor [--cpu-target T]` | Report what would stop a build here | runs: [2](../episodes/02-user-builds-with-eb-local.md), [9](../episodes/09-building-for-another-cpu.md) |
 | `eb-local config --check / --env / --get KEY` | Print each setting and where it came from | runs: [2](../episodes/02-user-builds-with-eb-local.md) |
-| `eb-local profiles` | List the profiles the site file defines | runs: [2](../episodes/02-user-builds-with-eb-local.md) |
+| `eb-local profiles` | List the profiles defined in the site file and your user config | runs: [2](../episodes/02-user-builds-with-eb-local.md) |
 | `eb-local list [--missing]` | Show your modules per CPU target, and which targets lack one | runs (`list`): [2](../episodes/02-user-builds-with-eb-local.md), [8](../episodes/08-user-request-gromacs-plumed.md), [12](../episodes/12-user-request-lammps.md) |
 | `eb-local providers` | Print every provider of a module across the layers on `MODULEPATH`, with the active one and each forwarder marked | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
 | `eb-local consumers` | Print the installed trees that bind to a module, grouped by what a change of provider means for them; a forwarded name ends with a coverage line | runs: [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
@@ -60,7 +60,7 @@ A command an episode names in passing counts as "extends".
 | `eb-local mirror plan|sync|missing|exec` | Copy the part of EESSI a build needs, and run with that copy where CernVM-FS is absent | extends [6](../episodes/06-sharing-and-relocating-closures.md) |
 | `eb-local closure plan|have|export|verify|import|promote|list|exec` | Pack modules and their software into a signed archive and bring it up elsewhere | runs: [2](../episodes/02-user-builds-with-eb-local.md), [6](../episodes/06-sharing-and-relocating-closures.md), [7](../episodes/07-from-scratch-eon.md), [12](../episodes/12-user-request-lammps.md) |
 | `eb-local closure sign / view` | Sign an existing archive; `view` is another name for `exec` and runs a command from an archive | extends [6](../episodes/06-sharing-and-relocating-closures.md) |
-| `eb-local closure publish` | Promote a module into a project tree, or rebuild it there beside the live tree with `eb-staged-rebuild`; the workflow template's `publish` rule runs it | [7](../episodes/07-from-scratch-eon.md) |
+| `eb-local closure publish` | Promote a module into a project tree, or rebuild it there beside the live tree with `eb-staged-rebuild`; the workflow template's `publish` rule runs it | runs: [7](../episodes/07-from-scratch-eon.md) |
 
 ### `eessi-arch-guard` ([reference](https://stackhands.github.io/eessi-arch-guard/))
 
@@ -140,8 +140,8 @@ A command an episode names in passing counts as "extends".
 
 | Command | What it does | Episode |
 |---|---|---|
-| `eb-keep-logs failed` | After a failed `eb`: keep the session log and the failing command's output | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md), [7](../episodes/07-from-scratch-eon.md) |
-| `eb-keep-logs run` | Run a command with its output on the terminal and in the log directory, and keep its logs as `failed` does when it fails | extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
+| `eb-keep-logs failed` | After a failed `eb`: keep the session log and the failing command's output | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md); extends [7](../episodes/07-from-scratch-eon.md) |
+| `eb-keep-logs run` | Run a command with its output on the terminal and in the log directory, and keep its logs as `failed` does when it fails | runs: [7](../episodes/07-from-scratch-eon.md); extends [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-keep-logs rotate` | Compress old run directories and remove older ones | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
 | `eb-keep-logs why` | Say why the builds of a run failed, with the log line that shows it | runs: [7](../episodes/07-from-scratch-eon.md) |
 | `eb-keep-logs history / failures` | Outcomes of one package run by run; failed builds across runs | runs: [5](../episodes/05-safe-rebuilds-logs-and-provenance.md) |
@@ -179,7 +179,7 @@ A generic easyblock such as `ConfigureMake`, `CMakeNinja` or `MesonNinja` serves
 
 toolchain  
 : A named set of compilers, with or without MPI and numerical libraries, that an easyconfig is built with.
-`GCCcore/15.2.0` is a compiler alone, and `foss/2026.1` adds Open MPI, FlexiBLAS, FFTW and ScaLAPACK.
+`GCCcore/15.2.0` is a compiler alone, and `foss/2026.1` adds Open MPI (`OpenMPI/5.0.10-GCC-15.2.0` in EESSI 2026.06, with Snellius runtime settings applied by a module overlay under `module load 2026`), FlexiBLAS, FFTW and ScaLAPACK.
 
 robot path  
 : The directories in which `eb --robot` looks for the easyconfigs of dependencies.

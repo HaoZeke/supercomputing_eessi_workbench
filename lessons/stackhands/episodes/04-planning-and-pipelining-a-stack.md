@@ -19,7 +19,7 @@ exercises: 15
 
 ## What you need
 
-- `eb-stack` 0.14.1 and `eb-pipeline` 0.8.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
+- `eb-stack` 0.17.1, `eb-pipeline` 0.11.1, and `eb-keep-logs` 0.6.0 on `PATH`, installed as [Setup](../learners/setup.md) shows.
   The two `stack admit` runs need nothing else: no cluster, no EESSI, no build.
 - For `stack shard`: a build list and a directory of [easyconfigs](../learners/reference.md#glossary).
   This episode shows a build list.
@@ -309,7 +309,7 @@ delete_after_days = 365
 
 Source: [`docs/orgmode/howto/write-a-site-file/site.toml`](https://github.com/stackhands/eb-pipeline/blob/main/docs/orgmode/howto/write-a-site-file/site.toml) in `eb-pipeline`.
 
-For your site, change every value: the account and group under `[site]`, the `srun` options of each role under `[phase_defaults]`, the target name and its build lists, and the six paths under `[filesystems]`.
+For your site, change every value: the account and group under `[site]`, the `srun` options of each role under `[phase_defaults]`, the target name and its build lists, the six paths under `[filesystems]`, and `[modules].init` (use full versioned module names such as `EESSI/2026.06` and `EESSI-extend/2026.06-easybuild` when `LMOD_EXACT_MATCH=yes` is active).
 The file has one target, `zen4`, which is the name the commands above pass as `--target`; `cpu` in this file is the partition its `srun` options name.
 Replace `stack-2026a.yaml` with your build list or easystack.
 The `[closure]` and `[attest]` tables that the comments above mention are not in this file; [the site file reference](https://stackhands.github.io/eb-pipeline/reference/site-file.html) lists their keys.
@@ -325,7 +325,7 @@ From the `eb-pipeline` reference page on the two files:
 
 Both are JSON with sorted keys and `schema_version` 1.
 
-`eb-pipeline` records structured run results (`plan.json`, `result.json`, and `summary.json`/`summary.html` per run), and the bundled `eb-junit --result result.json --out junit.xml` converts them to JUnit XML, so CI dashboards and site operators see exact pass/fail counts, elapsed timings, and failing easyconfig names immediately. When `[closure] enabled = true` and the section sets `ledger_log`, `ledger_key` and `ledger_head`, `closure publish` wraps `eb-local closure export`, appends an `action = "closure"` record to that `eb-stack` ledger, and writes a detached `<out>.ledger-proof.json` packet via `eb-stack ledger prove` (see [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html)).
+`eb-pipeline` records structured run results (`plan.json`, `result.json`, and `summary.json`/`summary.html` per run), and the bundled `eb-junit --result result.json --out junit.xml` converts them to JUnit XML, so CI dashboards and site operators see exact pass/fail counts, elapsed timings, and failing easyconfig names immediately. When `[closure] enabled = true` and the section sets `ledger_log`, `ledger_key` and `ledger_head`, `closure publish` wraps `eb-local closure export`, appends an `action = "closure"` record to that `eb-stack` ledger, and writes a detached `<out>.ledger-proof.json` packet via `eb-stack ledger prove` (see [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.md)).
 
 ::: spoiler
 
@@ -461,7 +461,7 @@ After the second call the reservation counts against the next job, so the larges
 ## More commands for this problem
 
 The steps above need a build list of your site and a cluster.
-The six commands here answer smaller questions that arrive in a ticket.
+The ten commands here answer smaller questions that arrive in a ticket.
 Each runs in about a second on a login node, against a directory you make by hand.
 They were run with `eb-stack` 0.14.0 and `eb-keep-logs` 0.5.0, and every output block is what the command printed.
 
@@ -585,7 +585,7 @@ The lock holds four packages, and the list is in build order: zlib is first, bec
 
 ### By hand
 
-With EasyBuild 5.4.2, loaded with `module load EESSI-extend/2026.06-easybuild`.
+With EasyBuild 5.4.2, loaded after the stack (`module load EESSI/2026.06`, or `module load 2026` on Snellius, then `module load EESSI-extend/2026.06-easybuild`).
 EasyBuild resolves the same graph when you give it the root and the directory:
 
 ```bash

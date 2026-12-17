@@ -16,7 +16,12 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    const size_t n = (size_t)strtoull(argv[1], NULL, 10);  // Size of the vectors from command line input
+    char *endptr = NULL;
+    const size_t n = (size_t)strtoull(argv[1], &endptr, 10);  // Size of the vectors from command line input
+    if (*argv[1] == '\0' || *endptr != '\0' || n == 0) {
+        fprintf(stderr, "Invalid size N: %s (use a positive integer without commas)\n", argv[1]);
+        return 1;
+    }
     const double a = 2.0f;                    // Scalar multiplier
 
     printf("Length of the arrays: %zu\n", n);

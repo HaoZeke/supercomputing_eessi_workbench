@@ -23,7 +23,7 @@ exercises: 30
 The earlier episodes introduced one tool at a time.
 This one follows a single package through all of them.
 The package is [eOn](https://eondocs.org/) 3.7.1, a code for long-timescale atomistic simulation.
-It is a fair test: a Meson build with a C++ client and a Python server, seven source archives, a Rust-built subproject, and three dependencies that EasyBuild 5.4.2 has no recipe for at the `foss/2026.1` toolchain.
+It is a fair test: a Meson build with a C++ client and a Python server, seven source archives, a Rust-built subproject, and two dependencies, `quill` and `CapnProto`, that EasyBuild 5.4.2 has no recipe for at the `foss/2026.1` toolchain (the metatomic variant of Step 4 adds three more).
 Nothing in the walkthrough is specific to one cluster.
 It needs EESSI 2026.06, a Slurm allocation with a node-local disk, and network access for source downloads.
 
@@ -38,9 +38,9 @@ A collapsed block under it shows the same step done by hand, so you can check wh
 - A directory on project or scratch storage for the checkout, with room for the install prefix.
 - The partition names and the local-disk feature of your site, for `YOUR_PARTITION`, `YOUR_SERVICE_PARTITION` and `YOUR_LOCAL_DISK_FEATURE`.
 - The stackhands tools.
-  Step 0 installs them into the checkout: `eb-local` 3.14.2, `eb-stack` 0.14.1, `eb-staged-rebuild` 3.3.1, `eb-keep-logs` 0.5.0 and `eessi-arch-guard` 0.5.1.
+  Step 0 installs the releases pinned in `tools.yaml` into the checkout (`eb-local` 3.15.0, `eb-stack` 0.14.1, `eb-staged-rebuild` 3.4.0, `eb-keep-logs` 0.6.0, and `eessi-arch-guard` 0.6.0; the recorded output below is from an earlier run).
 - For Step 7, an Ed25519 key pair for the [ledger](../learners/reference.md#glossary); the two `openssl` lines in [the rebuild episode](05-safe-rebuilds-logs-and-provenance.md) make one.
-  For Step 8, a project directory your group can write.
+  For Step 8, an existing setgid (`chmod g+s`) project directory your group can write.
 - No result of an earlier episode.
   Every input file is in the repository that Step 0 clones, and this episode shows each one it names.
 
@@ -133,7 +133,7 @@ eessi-arch-guard 0.5.1 (x86_64-linux-musl, safe, zig 0.17.1, 003e460)
 tools: /home/you/eon-stack/.tools/bin
 ```
 
-`tools.yaml`, which [Setup](../learners/setup.md) shows in full, pins five tools: `eb-local` 3.14.2, `eessi-arch-guard` 0.5.1, `eb-keep-logs` 0.5.0, `eb-staged-rebuild` 3.3.1 and `eb-stack` 0.14.1.
+`tools.yaml`, which [Setup](../learners/setup.md) shows in full, pins five tools: `eb-local` 3.15.0, `eessi-arch-guard` 0.6.0, `eb-keep-logs` 0.6.0, `eb-staged-rebuild` 3.4.0 and `eb-stack` 0.14.1 (the output above was recorded against an earlier `tools.yaml` pin).
 `eb-pipeline` is not in that file, and no rule of the workflow runs it.
 Step 9 is the one step that names it; to try it there, install its release file by hand as Setup describes.
 The workflow puts `.tools/bin` first on `PATH` inside each job, so a different `eb-local` in your login environment does not change what a run uses.
@@ -145,10 +145,11 @@ The workflow puts `.tools/bin` first on `PATH` inside each job, so a different `
 Download each release binary from its GitHub release page, compare it with the published `SHA256SUMS`, and place it on `PATH`:
 
 ```bash
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.14.2/eb-local-3.14.2-x86_64-linux-musl
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.14.2/SHA256SUMS
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.15.0/eb-local-3.15.0-x86_64-linux-musl
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.15.0/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-install -m 755 eb-local-3.14.2-x86_64-linux-musl ~/.local/bin/eb-local
+mkdir -p ~/.local/bin
+install -m 755 eb-local-3.15.0-x86_64-linux-musl ~/.local/bin/eb-local
 ```
 
 Repeat for the other tools; [Setup](../learners/setup.md) lists each file name and release.
@@ -573,7 +574,7 @@ Source: [`examples/eon/plan.yaml`](https://github.com/stackhands/easybuild-workf
 
 `feedstocks` gives each conda-forge recipe repository with the commit to use, and `easybuild` the release of EasyBuild's easyconfigs.
 The rule clones both into `~/.cache/eon-plan` (or `EON_PLAN_CACHE`).
-The command it runs for the core variant, with the paths written relative to that directory and without the two options that Step 4 adds:
+The command it runs for the core variant, with the paths written relative to that directory and without the catalog and companion-directory options that Step 4 uses:
 
 ```bash
 eb-stack package plan \
@@ -1141,7 +1142,8 @@ recipe resolves
 Run it with EESSI-extend loaded, so it reads the same `EASYBUILD_FILTER_DEPS` list that EasyBuild will use:
 
 ```bash
-module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
+module load EESSI/2026.06
+module load EESSI-extend/2026.06-easybuild
 eb-stack stack order \
     --easyconfigs easybuild-easyconfigs/easybuild/easyconfigs \
     --easyconfigs examples/eon/easyconfigs \
@@ -1175,7 +1177,7 @@ The command wrote three files.
 This lesson has no recorded copy of `eon.yml`.
 
 Two of the five, inih and Highway, are stock EasyBuild recipes absent from the EESSI tree.
-`eon.hashes` has one [digest](../learners/reference.md#glossary) per build, computed over the recipe and the digests of everything it depends on:
+`eon.hashes` has one [digest](../learners/reference.md#glossary) per build (five lines total; two shown here), computed over the recipe and the digests of everything it depends on:
 
 ```output
 28bc4d148ffdcf19b3f21bd82babd73e72c9f64fa58ca2c35dd5a615edfe6421  quill-11.1.0-foss-2026.1
@@ -1192,7 +1194,8 @@ If the quill digest changes, eOn's changes with it.
 EasyBuild answers the same question from inside a loaded EESSI-extend environment:
 
 ```bash
-module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
+module load EESSI/2026.06
+module load EESSI-extend/2026.06-easybuild
 eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --missing-modules
 ```
 
@@ -1221,7 +1224,7 @@ Site settings live in `config.local.yaml`, which Git ignores:
 
 ```yaml
 target: x86_64/amd/zen2
-eb_local_version: "3.14.2"
+eb_local_version: "3.15.0"
 install_root: "~/eessi-workflow-installs"
 slurm:
   partition: YOUR_PARTITION
@@ -1230,7 +1233,7 @@ slurm:
 ```
 
 You write this file.
-Start from a copy of `config.yaml`, which [Setup](../learners/setup.md) shows in full, and change four things: `target`, `install_root`, and the `partition` and `constraint` under `slurm`.
+Start from a copy of `config.yaml`, which [Setup](../learners/setup.md) shows in full, and change four things: `target`, `install_root`, and the `partition` and `constraint` (e.g., `scratch-node` on Snellius) under `slurm`.
 `target` is the value of `EESSI_SOFTWARE_SUBDIR` on the compute nodes you build for.
 `runtime` is the time limit of the build job in minutes.
 `eb_local_version` stays as `config.yaml` has it: the workflow refuses an `eb-local` whose `--version` differs.
@@ -1423,7 +1426,9 @@ set -euo pipefail
 module purge
 export EESSI_USER_INSTALL=$HOME/eessi
 mkdir -p "$EESSI_USER_INSTALL"
-module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
+module use /cvmfs/software.eessi.io/init/modules
+module load EESSI/2026.06    # or module load 2026 on Snellius
+module load EESSI-extend/2026.06-easybuild
 eb examples/eon/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1.eb \
     --robot=examples/eon/easyconfigs --parallel="$SLURM_CPUS_PER_TASK"
 ```
@@ -1770,7 +1775,7 @@ config_options = ["-DBUILD_SHARED_LIBS=ON"]
 
 Source: [`examples/eon/packages/metatensor.toml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/examples/eon/packages/metatensor.toml) in `easybuild-workflow-template`.
 
-With the catalog and the companion directory passed to the plan (`pixi run maintain eon_plan --config variant=metatomic` does both), it succeeds and writes four more easyconfigs:
+With the catalog and the companion directory passed to the plan (`pixi run maintain eon_plan --config variant=metatomic` does both), it succeeds and writes six easyconfigs (four new ones for the metatomic variant, plus `CapnProto` and `quill`):
 
 ```output
 easyconfig=bundles/eon-metatomic/easyconfigs/e/eOn/eOn-3.7.1-foss-2026.1-metatomic.eb
@@ -2270,7 +2275,8 @@ Never write `eval "$(eessi-arch-guard --shell --strict)"`: the command substitut
 
 ```bash
 module purge
-module load EESSI/2026.06
+module use /cvmfs/software.eessi.io/init/modules
+module load EESSI/2026.06    # or module load 2026 on Snellius
 export MODULEPATH=$PREFIX/modules/all:$MODULEPATH
 module load eOn/3.7.1-foss-2026.1
 command -v eonclient     # check it is under $PREFIX
@@ -2323,7 +2329,6 @@ Change all four values.
 `log` is created by the first record.
 `key` and `public_key` are the key pair from "What you need", and the key has to be outside the directory of the log.
 
-`sbatch` again prints its one `Submitted batch job` line.
 The step appends one entry for the archive to the log at `ledger.log` and writes the proof beside the archive; its own output goes to `ledger.log` in the run directory:
 
 ```output
@@ -2607,7 +2612,7 @@ The rule keeps what `promote` reported in `.work/<identity>/published.json`:
 ```
 
 `"mode_used": "rewrite"` means the paths inside the build that named its prefix were rewritten to name the project tree.
-The closure id is the one the ledger step printed, there cut to its first 16 characters: what landed in the tree is what the ledger describes.
+The closure id is the one the ledger step printed, there cut to its first 16 characters: what was installed in the tree is what the ledger describes.
 
 Later, the recipe changes: a patch, a newer dependency.
 The workflow builds and checks the new version in a new prefix as before.
@@ -2674,7 +2679,8 @@ eb-staged-rebuild rollback --state-root "$TREE/.eb-staged-rebuild" --latest
 
 ```bash
 export EESSI_PROJECT_INSTALL=/project/team/eessi
-module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
+module load EESSI/2026.06
+module load EESSI-extend/2026.06-easybuild
 eb eOn-3.7.1-foss-2026.1.eb --robot=examples/eon/easyconfigs --rebuild
 ```
 

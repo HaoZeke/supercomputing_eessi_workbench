@@ -22,9 +22,9 @@ exercises: 15
 
 - A Slurm cluster whose login nodes and compute nodes have different CPU types, with EESSI 2026.06 mounted.
   On a cluster with one CPU type the commands run and the guard finds nothing to reload.
-- `eessi-arch-guard` 0.5.1 at a path that the compute nodes see, such as `~/.local/bin` on a shared home.
+- `eessi-arch-guard` 0.6.0 at a path that the compute nodes see, such as `~/.local/bin` on a shared home.
   [Setup](../learners/setup.md) has the download steps.
-- `eb-stack` 0.14.1 on `PATH` for the `--check-submit` command.
+- `eb-stack` 0.17.1 on `PATH` for the `--check-submit` command.
   The other modes do not need it.
 - A private directory for strict mode, made once: `mkdir -p -m 700 ~/.local/state/eessi-arch-guard`.
 - The name of a partition whose CPU differs from the login node's, for `YOUR_ZEN4_PARTITION`.
@@ -59,7 +59,7 @@ git clone https://github.com/stackhands/eessi-arch-guard.git
 `-- zig/
 ```
 
-The listing leaves out licence, changelog and CI files.
+The listing leaves out licence and CI files.
 A directory name ends in `/`.
 
 ## The silent heterogeneous cluster trap
@@ -281,11 +281,11 @@ In a job script:
 ```bash
 want=$(/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh cpupath | cut -d: -f1)
 if [ "${EESSI_SOFTWARE_SUBDIR-}" != "$want" ]; then
-    saved=$(module --terse list 2>&1 | grep -v '^EESSI')
+    saved=$(module --terse list 2>&1 | grep -v -E '^(EESSI/|2026$)' || true)
     module purge
     unset EESSI_SOFTWARE_SUBDIR EESSI_SOFTWARE_SUBDIR_OVERRIDE EESSI_MODULEPATH \
           EESSI_ACCELERATOR_TARGET EESSI_ACCELERATOR_TARGET_OVERRIDE
-    module load EESSI/2026.06
+    module load EESSI/2026.06    # or module load 2026 on Snellius
     for m in $saved; do module load "$m" || exit 78; done
 fi
 ```
@@ -361,7 +361,7 @@ With EESSI loaded, the same loop is:
 target=x86_64/amd/zen4
 tree=$EESSI_PREFIX/software/$EESSI_OS_TYPE/$target/modules/all
 for m in ${LOADEDMODULES//:/ }; do
-    case $m in EESSI/*) continue ;; esac
+    case $m in EESSI/*|2026) continue ;; esac
     [ -e "$tree/$m.lua" ] || echo "loaded module absent from $target: $m"
 done
 ```
@@ -396,6 +396,7 @@ Inside a Slurm batch script targeting heterogeneous nodes (when the site has not
 ``` bash
 #!/usr/bin/env bash
 #SBATCH --partition=gpu
+#SBATCH --gpus=1
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
@@ -414,10 +415,10 @@ srun bash -lc '
 
 When the inherited `EESSI_SOFTWARE_SUBDIR` already matches the compute node, the guard prints nothing to evaluate and the step goes on.
 When they differ, what it prints is ordinary shell: `export` and `unset` lines for the reloaded environment.
-This is the start of the 35 lines from the measured step above (site paths shortened):
-
 Replace `run_simulation.py` in the job script with your own program.
 Change the partition, the module and that line; keep the `if` block as it is.
+
+This is the start of the 35 lines from the measured step above (site paths shortened):
 
 ```output
 eessi-arch-guard: reloaded modules for x86_64/amd/zen4 (loaded for x86_64/amd/zen2)
@@ -693,7 +694,7 @@ export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
 mods=$EESSI_PROJECT_INSTALL/versions/2026.06/software/linux/$EESSI_SOFTWARE_SUBDIR/modules/all
 mkdir -p "$mods/mytool"
 echo 'setenv("MYTOOL_VERSION", "1.0")' > "$mods/mytool/1.0.lua"
-module load EESSI-extend 2>/dev/null
+module load EESSI-extend/2026.06-easybuild 2>/dev/null
 module load mytool/1.0
 eessi-arch-guard --check-submit --target x86_64/amd/zen4; echo "status $?"
 ```
@@ -716,7 +717,7 @@ In the same shell, the loop from the "By hand" section above.
 target=x86_64/amd/zen4
 tree=$EESSI_PREFIX/software/$EESSI_OS_TYPE/$target/modules/all
 for m in ${LOADEDMODULES//:/ }; do
-    case $m in EESSI/*) continue ;; esac
+    case $m in EESSI/*|2026) continue ;; esac
     [ -e "$tree/$m.lua" ] || echo "loaded module absent from $target: $m"
 done
 ```
@@ -795,11 +796,11 @@ From the same starting state: the reload block from the "By hand" section above,
 ```bash
 want=$(/cvmfs/software.eessi.io/versions/2026.06/init/eessi_archdetect.sh cpupath | cut -d: -f1)
 if [ "${EESSI_SOFTWARE_SUBDIR-}" != "$want" ]; then
-    saved=$(module --terse list 2>&1 | grep -v '^EESSI')
+    saved=$(module --terse list 2>&1 | grep -v -E '^(EESSI/|2026$)' || true)
     module purge
     unset EESSI_SOFTWARE_SUBDIR EESSI_SOFTWARE_SUBDIR_OVERRIDE EESSI_MODULEPATH \
           EESSI_ACCELERATOR_TARGET EESSI_ACCELERATOR_TARGET_OVERRIDE
-    module load EESSI/2026.06
+    module load EESSI/2026.06    # or module load 2026 on Snellius
     for m in $saved; do module load "$m" || exit 78; done
 fi
 echo "$EESSI_SOFTWARE_SUBDIR"
@@ -875,9 +876,11 @@ They need the private directory from "What you need":
 mods=~/eessi/versions/2026.06/software/linux/x86_64/amd/zen4/modules/all
 mkdir -p "$mods/mytool"
 echo 'setenv("MYTOOL_VERSION", "1.0")' > "$mods/mytool/1.0.lua"
+unset EESSI_PROJECT_INSTALL
+export EESSI_USER_INSTALL="$HOME/eessi"
 export EESSI_SOFTWARE_SUBDIR_OVERRIDE=x86_64/amd/zen4
 source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash >/dev/null 2>&1
-module load EESSI-extend 2>/dev/null
+module load EESSI-extend/2026.06-easybuild 2>/dev/null
 module load mytool/1.0
 unset EESSI_SOFTWARE_SUBDIR_OVERRIDE
 eessi-arch-guard --shell --strict; echo "status $?"

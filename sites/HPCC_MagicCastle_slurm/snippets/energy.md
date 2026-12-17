@@ -1,1 +1,1 @@
-This cluster has no EAR installation and no `eacct`. Read the Snellius tab for the energy exercise, and skip it here.
+This cluster has no EAR installation and no `eacct`. EAR and `eacct` are Snellius only; skip the energy exercise here.

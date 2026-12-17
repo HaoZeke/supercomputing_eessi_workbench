@@ -4,7 +4,7 @@ Eight Carpentries Workbench lessons in this repository, published as one site at
 
 The four-hour Introduction to HPC route is Part I. Parts II and III cover filesystems, data movement, many-task workflows, hybrid MPI/OpenMP jobs, and performance. Part IV (`lessons/stackhands/`, served at `/stackhands/`) shows where stock EasyBuild and EESSI stop, and how the nine [stackhands](https://github.com/stackhands) tools handle each case (`eb-local`, `eessi-arch-guard`, `eb-stack`, `eb-pipeline`, `easybuild-workflow-template`, `eb-staged-rebuild`, `eb-keep-logs`, `rfc9162`, and `zig-common`).
 
-The landing page, the setup page, and the instructor page are rendered from `schedule.yaml` and `site_src/` by `tooling/schedule.py`. The published class uses one course-cluster path and starts with Open OnDemand. Alternative site configurations remain in `sites/`; select them explicitly with `SUPERSURF_SITES`.
+The landing page, the setup page, the commands page, and the instructor page are rendered from `schedule.yaml` and `site_src/` by `tooling/schedule.py`. The published class uses one course-cluster path and starts with Open OnDemand. Alternative site configurations remain in `sites/`; select them explicitly with `SUPERSURF_SITES`.
 
 ```sh
 pixi run site

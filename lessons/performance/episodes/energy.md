@@ -50,7 +50,7 @@ The course cluster does not have this tool. Use the tab.
 ::: sites energy
 :::
 
-The deck's sample for job step `11041163-0` includes these fields: TIME(s) 56.64, POWER(W) 253.62, ENERGY(J) 14366. `253.62 * 56.64 = 14365.0368` J, which matches the ENERGY column to the nearest joule.
+The deck's sample for job step `11041163-0` includes these fields: TIME(s) 56.64, POWER(W) 253.62, ENERGY(J) 14366. `253.62 * 56.64 = 14365.0368` J, which agrees with the reported ENERGY column (14366 J) within 1 J once the two-decimal rounding of TIME and POWER is taken into account.
 
 :::: challenge
 ## Which number is joules?

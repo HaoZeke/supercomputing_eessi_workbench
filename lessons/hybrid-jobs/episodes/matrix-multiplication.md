@@ -21,7 +21,7 @@ exercises: 30
 
 ## One product, then a sum of the entries
 
-`hands-on/ex5/matmul.c` computes `C = A * B` for square `n` by `n` matrices. For each `i` and `j` it dots row `i` of `A` with column `j` of `B`. It does this 100 times. Each repetition overwrites `C`. The checksum runs after that loop, so it sums the last product. The 100 repetitions overwrite `C`.
+`hands-on/ex5/matmul.c` computes `C = A * B` for square `n` by `n` matrices. For each `i` and `j` it dots row `i` of `A` with column `j` of `B`. It does this 100 times. Each repetition overwrites `C`. The checksum runs after that loop, so it sums the last product.
 
 `A` is filled with 1 and `B` with 2. Each entry of `C` is `2 * n`. The checksum adds every entry, so it is `2 n^3`. It depends only on `n`. Two runs with the same `n` print the same `Matrix checksum:` line. The printf is `Matrix checksum: %.17g`.
 
@@ -83,10 +83,11 @@ Copy `matmul.c` and add OpenMP on the outer loop only. Build with `-fopenmp`. Th
 gcc -O2 -fopenmp matmul-omp.c -o matmul.out
 ```
 
-Set the thread count from the allocation, as the hybrid scripts do:
+Copy `submit-matmul.sh` to `submit-matmul-omp.sh`, replace its compile line with the one above, set the thread count from the allocation, and pass the core count to `srun`:
 
 ```bash
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+srun --cpus-per-task="$SLURM_CPUS_PER_TASK" ./matmul.out "$N"
 ```
 
 Run the same `n` as the sequential checksum. What must `Matrix checksum:` do?
@@ -105,7 +106,7 @@ for (size_t i = 0; i < n; i++) {
 
 That is the change in `episodes/files/solutions/matmul-omp.c`, plus `#include <omp.h>`. The `printf` is still `Matrix checksum: %.17g`.
 
-For a given `n`, the checksum line matches the sequential run. For `n` = 500 that is `250000000`. A different checksum means two iterations wrote the same `C[i][j]`, or the inner dot product changed. The time line in this file comes from `clock`, which reports CPU time. Use the checksum to decide if the parallel loop is right.
+For a given `n`, the checksum line matches the sequential run. For `n` = 500 that is `250000000`. A different checksum means two iterations wrote the same `C[i][j]`, or the inner dot product changed. The solution file times the loop with `omp_get_wtime()`, which is wall-clock time. `clock()` adds up the CPU time of all threads, so if your copy still calls `clock()`, switch it before you compare times. Use the checksum to decide if the parallel loop is right.
 :::
 ::::
 

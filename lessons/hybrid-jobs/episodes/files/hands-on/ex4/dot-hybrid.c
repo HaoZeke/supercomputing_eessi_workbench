@@ -19,13 +19,13 @@ double dot(size_t local_n, double *x, double *y) {
 
 /*
 double dot(size_t local_n, double *x, double *y) {
-    double local_sum = 0.0f;
-    const int threads = omp_get_num_threads();
+    double local_sum = 0.0;
 
     #pragma omp parallel default(shared) reduction(+:local_sum)
     {
+        const int threads = omp_get_num_threads();
         const int tid = omp_get_thread_num();
-        const int remainder = local_n % threads;
+        const size_t remainder = local_n % (size_t)threads;
         size_t thread_n, offset;
 
         if (tid < remainder) {
@@ -52,8 +52,13 @@ int main(int argc, char **argv) {
     double *x, *y, result = 0.0;
     double start_time, end_time;
 
-    // Initialize MPI
-    MPI_Init(&argc, &argv);
+    // Initialize MPI with thread support for hybrid OpenMP execution
+    int provided = 0;
+    MPI_Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &provided);
+    if (provided < MPI_THREAD_FUNNELED) {
+        fprintf(stderr, "MPI library does not provide MPI_THREAD_FUNNELED\n");
+        MPI_Abort(MPI_COMM_WORLD, 1);
+    }
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);  // Get rank of the process
     MPI_Comm_size(MPI_COMM_WORLD, &world);  // Get number of processes
 
@@ -63,13 +68,21 @@ int main(int argc, char **argv) {
             printf("Usage: %s <vector_size>\n", argv[0]);
         }
         MPI_Finalize();
-        return -1;
+        return 1;
     }
-    const size_t n = (size_t)strtoull(argv[1], NULL, 10);
+    char *endptr = NULL;
+    const size_t n = (size_t)strtoull(argv[1], &endptr, 10);
+    if (*argv[1] == '\0' || *endptr != '\0' || n == 0) {
+        if (rank == 0) {
+            fprintf(stderr, "Invalid size N: %s (use a positive integer without commas)\n", argv[1]);
+        }
+        MPI_Finalize();
+        return 1;
+    }
 
     // Calculate local sizes based on the rank
     remainder = n % world;
-    if (rank < remainder) {
+    if ((size_t)rank < remainder) {
         local_n = n / world + 1;
         offset = local_n * rank;
     } else {
@@ -92,7 +105,8 @@ int main(int argc, char **argv) {
         MPI_Abort(MPI_COMM_WORLD, 1);
     }
 
-    // Initialize local vectors
+    // Initialize local vectors in parallel for NUMA first-touch placement
+    #pragma omp parallel for
     for (size_t i = 0; i < local_n; i++) {
         x[i] = 1.0 * sin((double)(i + offset));  // Each rank initializes its local x with trigonometric functions
         y[i] = 0.5 * cos((double)(i + offset));  // Each rank initializes its local y with trigonometric functions

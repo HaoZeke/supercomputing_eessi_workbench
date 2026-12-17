@@ -13,6 +13,6 @@ This lesson is adapted from *Introducción a la Supercomputación* by José Luis
 ::: prereq
 
 - [ ] You can log in to Snellius or the course cluster and submit a Slurm job.
-- [ ] You can load `module load 2025` and `module load foss/2025a`.
+- [ ] You can load the software stack and MPI compiler for your cluster (`module load 2026` and `module load OpenMPI/5.0.10-GCC-15.2.0` on Snellius; `module load 2025` and `module load foss/2025a` on the course cluster).
 
 :::

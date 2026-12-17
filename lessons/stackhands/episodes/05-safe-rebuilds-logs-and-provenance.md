@@ -11,7 +11,7 @@ exercises: 15
 :::
 
 ::: objectives
-- Stage a rebuild into a parallel tree, swap it in atomically with `eb-staged-rebuild run` (`renameat2(RENAME_EXCHANGE)`), and undo it with `eb-staged-rebuild rollback`.
+- Stage a rebuild into a parallel tree, swap it in with `eb-staged-rebuild run` (one `renameat2(RENAME_EXCHANGE)` where supported, or three journalled renames on GPFS), and undo it with `eb-staged-rebuild rollback`.
 - Capture failed EasyBuild logs with `eb-keep-logs failed` and rotate pipeline log trees with `eb-keep-logs rotate`.
 - Generate and offline-verify a standalone RFC 9162 inclusion proof with `rfc9162-sidecar`.
 
@@ -19,11 +19,11 @@ exercises: 15
 
 ## What you need
 
-- `eb-staged-rebuild` 3.3.1 and `eb-keep-logs` 0.5.0 on `PATH`, installed as [Setup](../learners/setup.md) shows.
+- `eb-staged-rebuild` 3.5.0, `eb-keep-logs` 0.6.0, and `eb-stack` 0.17.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
   `eb-staged-rebuild probe` runs on any Linux machine and changes nothing.
 - For the rebuild commands: a software tree on a shared file system that you may write, and EasyBuild on `PATH`.
   The commands use `/software/2026` for the tree.
-- For the log section: EasyBuild 5 (`module load EESSI/2026.06 EESSI-extend/2026.06-easybuild`), a Slurm job whose `TMPDIR` is on the node's own disk, a directory on project storage for logs (`/project/stack-logs` here), and an [easyconfig](../learners/reference.md#glossary) whose build fails.
+- For the log section: EasyBuild 5 (`module load EESSI/2026.06`, or `module load 2026` on Snellius, then `module load EESSI-extend/2026.06-easybuild`), a Slurm job whose `TMPDIR` is on the node's own disk (`--constraint=scratch-node` on Snellius), a directory on project storage for logs (`/project/stack-logs` here), and an [easyconfig](../learners/reference.md#glossary) whose build fails.
   This episode shows one.
 - For the last section: `rfc9162-sidecar` 0.12.0, from the `cargo install` line in Setup, and an Ed25519 key for the log.
 - No result of an earlier episode.
@@ -104,7 +104,7 @@ eb-staged-rebuild run \
   -- GROMACS-2026.4-foss-2026.1.eb --rebuild
 ```
 
-Two names in that command are files.
+Two names in that command are files, and `--require-exchange` must be omitted on GPFS (where `probe` below reports `RENAME_EXCHANGE: no`).
 Replace `GROMACS-2026.4-foss-2026.1.eb` with the easyconfig of the module you rebuild; an installed module keeps its own under `easybuild/` in its install directory, as [the GROMACS episode](08-user-request-gromacs-plumed.md) shows.
 `--ledger-config` names a JSON file that you write.
 The `eb-staged-rebuild` how-to on the ledger makes the signing key and shows the file:
@@ -202,7 +202,8 @@ eb GROMACS-2026.4-foss-2026.1.eb --rebuild \
 
 # 2. The new tree has its staging path baked into scripts, .pc files, RPATHs
 #    and the module file. Rewrite every occurrence to the live path.
-grep -rIl "$stage" "$stage" | xargs sed -i "s#$stage/software/GROMACS/2026.4-foss-2026.1#$live#g"
+chmod -R u+w "$stage"
+grep -rIl "$stage" "$stage" | xargs -r sed -i "s#$stage/software/GROMACS/2026.4-foss-2026.1#$live#g"
 #    (ELF run paths need patchelf, not sed, and the new string must fit.)
 
 # 3. Swap. `mv` cannot exchange two directories; this needs renameat2(2).
@@ -458,7 +459,7 @@ This lesson has no recorded copy of it.
 
 `prove` embeds the signed checkpoint note, the exact entry bytes, the hex inclusion path and the blob SHA-256 digest.
 `verify-proof` still verifies offline after later snapshots advance the log.
-The next episode ([Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html)) combines these same `zig-common` swap primitives and `eb-stack` RFC 9162 inclusion proofs to move verified user and project builds across prefixes and clusters.
+The next episode ([Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.md)) combines these same `zig-common` swap primitives and `eb-stack` RFC 9162 inclusion proofs to move verified user and project builds across prefixes and clusters.
 
 ::: spoiler
 
@@ -531,7 +532,7 @@ The fix is the one `export` line before `eb`.
 
 ## More commands for this problem
 
-Six more questions about rebuilds and logs, each answered in about a second by a command that reads files and changes nothing.
+Seven more questions about rebuilds and logs, each answered in about a second by a command that reads files and changes nothing.
 They were run with `eb-stack` 0.14.0, `eb-keep-logs` 0.5.0 and `eb-staged-rebuild` 3.3.0, and every output block is what the command printed.
 The first uses the directory `~/stack-demo` that [episode 4](04-planning-and-pipelining-a-stack.md#more-commands-for-this-problem) makes.
 

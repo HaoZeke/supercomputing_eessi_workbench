@@ -14,16 +14,16 @@ weak scaling
 : The problem size grows with the number of processors, so each processor keeps about the same work.
 
 speedup
-: `T_s / T_N`. `T_s` is the serial time. `T_N` is the time on N processors.
+: For strong scaling, `T_s / T_N`, where `T_s = T(1)` is the serial time and `T_N = T(N)` is the time on N processors.
 
 efficiency
-: `T_s / (N * T_N)`. The worked 8-core value in this lesson is 0.625.
+: For strong scaling, `T_s / (N * T_N)` (the worked 8-core value in this lesson is 0.625). For weak scaling, `T_s / T_N`.
 
 Amdahl's law
-: Strong-scaling speedup is `1 / (s + p/N)`. `s` is the serial share of the time, `p` is the parallel share, `N` is the number of processes.
+: Strong-scaling speedup is `1 / (s + p/N)`. `s` is the serial fraction and `p` is the parallel fraction of the serial runtime (`s + p = 1`); `N` is the number of processes.
 
 Gustafson's law
-: Weak-scaling speedup is `s + p*N`. The parallel share grows with the resources. The serial share stays fixed as the problem grows.
+: Weak-scaling speedup is `s + p*N`, where `s` and `p` (`s + p = 1`) are the serial and parallel fractions of the scaled parallel runtime.
 
 arithmetic intensity
 : Floating-point operations per byte moved. The unit is FLOP/byte.
@@ -52,7 +52,7 @@ EAR
 | --- | --- | --- |
 | Linaro DDT | Non-free | Full featured graphical, parallel debugger |
 | HPCToolkit | Free | Integrated suite of tools for parallel program performance analysis |
-| Intel One API | Free, with conditions | Stack of performance analysis and debugging tools (MPI/OpenMP/SIMD) |
+| Intel oneAPI | Free, with conditions | Stack of performance analysis and debugging tools (MPI/OpenMP/SIMD) |
 | Valgrind | Free | Memory errors debugging tool |
 | TotalView | Non-free | Full featured graphical, parallel debugger |
 | Vampir | Non-free | Full featured trace visualizer for parallel program OTF trace files |

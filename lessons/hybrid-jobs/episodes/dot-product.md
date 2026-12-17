@@ -16,7 +16,7 @@ exercises: 25
 - Run the sequential dot product in `hands-on/ex3` and the hybrid program in `hands-on/ex4`.
 - Find the OpenMP `reduction(+:)` clause and the MPI reduction.
 - Time 2, 4, and 8 tasks at a fixed length.
-- On the course cluster, submit `sbatch --nodes=3 --ntasks=6 submit-dot-hybrid.sh 30000000`.
+- On the course cluster, submit `sbatch --partition=rome --nodes=3 --ntasks=6 --ntasks-per-node=2 submit-dot-hybrid.sh 30000000`.
 
 :::
 
@@ -87,7 +87,7 @@ export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 ```
 
 ```bash
-srun ./dot-hybrid.out $N
+srun --cpus-per-task="$SLURM_CPUS_PER_TASK" ./dot-hybrid.out "$N"
 ```
 
 A recorded run at `N` = 10000000 with the script's 128 tasks printed:
@@ -101,7 +101,7 @@ Time taken for dot product execution: 0.039711 seconds
 
 The result matches the sequential run to the digits that were printed. The order of the additions is different, so later digits can differ. As with AXPY, do not turn these two sample times into a speedup table.
 
-When a task has more than one thread, pin them the same way as in the AXPY episode: `OMP_PLACES=cores`, `OMP_PROC_BIND=close`, and `srun --cpu-bind=cores`.
+When a task has more than one thread, pin them the same way as in the AXPY episode: `OMP_PLACES=cores`, `OMP_PROC_BIND=close`, and `srun --cpus-per-task="$SLURM_CPUS_PER_TASK" --cpu-bind=cores`.
 
 :::: challenge
 ## Name the reductions, then time the tasks
@@ -119,7 +119,7 @@ sbatch --ntasks=8 --cpus-per-task=1 submit-dot-hybrid.sh 10000000
 On the course cluster the run that matches the override table is:
 
 ```bash
-sbatch --nodes=3 --ntasks=6 submit-dot-hybrid.sh 30000000
+sbatch --partition=rome --nodes=3 --ntasks=6 --ntasks-per-node=2 submit-dot-hybrid.sh 30000000
 ```
 
 What local length should rank 0 print for that course command? What result digits should match the sequential run?
@@ -146,7 +146,7 @@ sbatch --nodes=2 --ntasks=256 --cpus-per-task=1 submit-dot-hybrid.sh <N>
 sbatch --nodes=2 --ntasks=2 --cpus-per-task=128 submit-dot-hybrid.sh <N>
 ```
 
-The last row needs about 160 GB for `x` and `y`. Add `--exclusive` for that row.
+Pass `<N>` to `sbatch` without commas. The last row needs about 160 GB for `x` and `y`. Add `--exclusive` for that row.
 
 | Vector size | Sequential | Hyb-16-1 | Hyb-128-1 | Hyb-256-1 | Hyb-1-16 | Hyb-1-128 | Hyb-2-128 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -162,8 +162,8 @@ On the course cluster, use `Hyb-2-1`, `Hyb-1-2`, `Hyb-3-2`, and `Hyb-6-1`, and l
 
 - The products are independent. The sum is a reduction.
 - OpenMP uses `reduction(+:local_sum)`. MPI uses `MPI_Allreduce` with `MPI_SUM`, the all-ranks form of `MPI_Reduce`.
-- Compile and run with `mpicc -O2 -fopenmp dot-hybrid.c -o dot-hybrid.out -lm`, `export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK`, and `srun ./dot-hybrid.out $N`.
+- Compile and run with `mpicc -O2 -fopenmp dot-hybrid.c -o dot-hybrid.out -lm`, `export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK`, and `srun --cpus-per-task="$SLURM_CPUS_PER_TASK" ./dot-hybrid.out "$N"`.
 - The printed result matches the sequential digits. Later digits can differ because the add order differs.
-- The course command is `sbatch --nodes=3 --ntasks=6 submit-dot-hybrid.sh 30000000`.
+- The course command is `sbatch --partition=rome --nodes=3 --ntasks=6 --ntasks-per-node=2 submit-dot-hybrid.sh 30000000`.
 
 :::

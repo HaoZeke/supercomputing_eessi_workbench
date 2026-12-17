@@ -46,7 +46,16 @@ Run the tab on a machine where Apptainer works. If you are already on Snellius o
 ::: sites client-container
 :::
 
-The Snellius and course-cluster tabs say you do not need the container there. The remaining tab is the launch. Inside the container, the next command is the init script:
+On a Linux machine with Apptainer 1.0 or newer (and no cluster login), launch the client container:
+
+``` bash
+mkdir -p "$HOME/eessi-work/var-lib-cvmfs" "$HOME/eessi-work/var-run-cvmfs" "$HOME/eessi-work/home"
+export APPTAINER_BIND="$HOME/eessi-work/var-run-cvmfs:/var/run/cvmfs,$HOME/eessi-work/var-lib-cvmfs:/var/lib/cvmfs"
+export APPTAINER_HOME="$HOME/eessi-work/home:/home/$USER"
+apptainer shell --fusemount "container:cvmfs2 software.eessi.io /cvmfs/software.eessi.io" docker://ghcr.io/eessi/client:rocky8
+```
+
+Inside the container, the next command is the init script:
 
 ``` bash
 source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
@@ -73,7 +82,7 @@ printf '%s\n' "$EESSI_CVMFS_REPO"
 
 `$EESSI_VERSION` prints `2025.06`. `$EESSI_CVMFS_REPO` prints `/cvmfs/software.eessi.io`.
 
-An empty line means this shell never sourced the init script. Source it again. Do not also `module load 2025` here. The container has no module by that name, and stacking a second init on top of the first is the same mistake as loading two stacks.
+An empty line means this shell never sourced the init script. Source it again. Do not also run `module load 2025` or `module load 2026` here. The container has no year-named site module, and stacking a second init on top of the first is the same mistake as loading two stacks.
 
 Then load the default Python from the previous episode:
 

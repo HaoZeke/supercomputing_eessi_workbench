@@ -14,11 +14,11 @@ ssh YOUR_LOGIN@snellius.surf.nl
 
 Sign in to the SURF user portal before the first SSH login. If the network you are on is not trusted, the welcome mail names a door node. Use that host.
 
-`module load 2025` selects the 2025 stack. The first episode has the load lines for each machine.
+`module load 2026` selects the 2026 stack (EESSI 2026.06). The first episode has the load lines for each machine.
 
 ## The course cluster
 
-Your trainer sends a setup link and a welcome note. The note has the address and the login. The course cluster has one login node.
+Your trainer sends a setup link and a welcome note. Start in your browser through Open OnDemand using the [course setup guide](https://supersurf.rgoswami.me/setup.html) (no SSH client is required). If you prefer SSH from a local terminal:
 
 ``` bash
 ssh YOUR_LOGIN@MANAGER
@@ -35,9 +35,19 @@ The client mounts the same CVMFS repository the stack is published on. It does n
 ::: sites client-container
 :::
 
-After the init script from that tab:
+On a Linux machine with Apptainer 1.0 or newer:
 
 ``` bash
+mkdir -p "$HOME/eessi-work/var-lib-cvmfs" "$HOME/eessi-work/var-run-cvmfs" "$HOME/eessi-work/home"
+export APPTAINER_BIND="$HOME/eessi-work/var-run-cvmfs:/var/run/cvmfs,$HOME/eessi-work/var-lib-cvmfs:/var/lib/cvmfs"
+export APPTAINER_HOME="$HOME/eessi-work/home:/home/$USER"
+apptainer shell --fusemount "container:cvmfs2 software.eessi.io /cvmfs/software.eessi.io" docker://ghcr.io/eessi/client:rocky8
+```
+
+Inside the container, source the 2025.06 init script and load Python:
+
+``` bash
+source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
 module load Python/3.13.5-GCCcore-14.3.0
 python3 --version
 ```

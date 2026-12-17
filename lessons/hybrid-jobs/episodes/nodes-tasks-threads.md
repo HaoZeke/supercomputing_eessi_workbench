@@ -14,7 +14,7 @@ exercises: 20
 ::: objectives
 
 - Map nodes, tasks, cores, and threads to `--nodes`, `--ntasks`, `--ntasks-per-node`, and `--cpus-per-task`.
-- Load `2025` and `foss/2025a` inside a job and run `mpicc -v`.
+- Load the software stack and MPI compiler (`2026` and `OpenMPI/5.0.10-GCC-15.2.0` on Snellius; `2025` and `foss/2025a` on the course cluster) inside a job and run `mpicc -v`.
 - Predict the hostname lines for 2 nodes, 8 tasks, and 4 tasks per node.
 - Use the course-cluster override `--nodes=3 --ntasks=6 --ntasks-per-node=2` when the nodes are small.
 
@@ -60,18 +60,20 @@ The stack module differs by machine. Use the tab, then load the compiler toolcha
 :::
 
 :::: challenge
-## Load `foss/2025a` in a job
+## Load the MPI compiler in a job
 
-Write `load_modules.sh` and submit it with `sbatch load_modules.sh`.
+Write `load_modules.sh` and submit it with `sbatch load_modules.sh`. On Snellius you can load the 2026 stack instead: `module load 2026` and `module load OpenMPI/5.0.10-GCC-15.2.0`.
 
 ```bash
 #!/bin/bash
 #SBATCH -J load_modules
 #SBATCH -o load_modules.out
+#SBATCH --partition=rome
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH -t 01:00:00
 
+module purge
 module load 2025
 module load foss/2025a
 
@@ -87,13 +89,13 @@ After the job finishes, `cat load_modules.out`. What shows that the compiler mod
 ::: solution
 ## Solution
 
-The file lists the loaded modules, including `foss/2025a`, and then the version text from `mpicc -v`. A login-node `module list` is not that file. The job has its own environment. Add the partition line from the partition tab if the job waits with an invalid partition.
+The file lists the loaded modules, including `foss/2025a` (or `OpenMPI/5.0.10-GCC-15.2.0` with the Snellius 2026 stack), and then the version text from `mpicc -v`. A login-node `module list` is not that file. The job has its own environment. If `sbatch` rejects the submission for an invalid partition, replace `#SBATCH --partition=rome` with the partition from your cluster's tab.
 :::
 ::::
 
 ## Where `hostname` runs
 
-`hostname` prints the name of the computer the task is on. One task on one node prints one line. The sample script spreads eight tasks across two nodes, four per node.
+`hostname` prints the name of the computer the task is on. One task on one node prints one line. Save the sample script below as `hostname.sh` and submit it with `sbatch --partition=rome hostname.sh`. It spreads eight tasks across two nodes, four per node.
 
 ```bash
 #!/bin/bash
@@ -131,7 +133,7 @@ Snellius connects nodes with InfiniBand. The course machines connect them with E
 
 - `--nodes`, `--ntasks`, `--ntasks-per-node`, and `--cpus-per-task` are the node, the ranks, the ranks per node, and the cores (threads) per rank.
 - `sbatch` reserves resources. `srun` starts the tasks.
-- `module load 2025` and `module load foss/2025a` belong in the job. `mpicc -v` shows the compiler the job loaded.
+- `module load 2026` and `module load OpenMPI/5.0.10-GCC-15.2.0` (or `2025` and `foss/2025a` on the course cluster) belong in the job after `module purge`. `mpicc -v` shows the compiler the job loaded.
 - Eight tasks with four per node print four hostname lines for each of two hosts.
 - The course-cluster hostname override is `--nodes=3 --ntasks=6 --ntasks-per-node=2`.
 

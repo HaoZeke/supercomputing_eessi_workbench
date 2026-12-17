@@ -40,7 +40,7 @@ The deck lists several ways to evaluate a run:
 - The network load.
 - A comparison with a similar application or model.
 - A comparison on different hardware.
-- A guess you have not measured.
+- Guessing without measuring (an anti-pattern, not an evaluation).
 
 This episode uses the second one. You time one short command and write down a single number. Later episodes compare that kind of number. They do not replace this first step.
 

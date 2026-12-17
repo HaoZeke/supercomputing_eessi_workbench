@@ -50,9 +50,10 @@ Do not open EasyBuild. Building a module from a recipe is a different course. Po
 
 On Snellius the site stacks are named by year.
 
-- `2025` is the production stack and is fully supported.
-- `2024` is the previous production stack and has limited support.
-- `2023` is deprecated and is provided as-is.
+- `2025` is the main supported stack.
+- `2026` is built on EESSI 2026.06. It is a pre-release open to all users, and this course loads it on Snellius (`module load 2026`).
+- `2024` is deprecated.
+- `2023` is removed on 31 January 2027.
 - `EESSI` is the common stack. It is a different row from the year names.
 
 The command you type is not the same string on every machine. Read the tab for the machine in your welcome note before you assume a year name means one thing everywhere.
@@ -60,7 +61,7 @@ The command you type is not the same string on every machine. Read the tab for t
 ::: callout
 ## Type along
 
-Follow the tab for the machine you are on. On a cluster the tab loads the stack with `module load`. The client container has no module named `2025`, so its tab sources the init script.
+Follow the tab for the machine you are on. Snellius (`module load 2026`) and the course cluster (`module load 2025`) select a stack with `module load`; Magic Castle and the client container source the EESSI init script.
 :::
 
 ::: sites module-init
@@ -68,7 +69,7 @@ Follow the tab for the machine you are on. On a cluster the tab loads the stack 
 
 Read the paragraph under the command in your tab.
 
-On the course cluster, `module load 2025` loads EESSI 2025.06. The names `2024` and `foss/2023a` load that same stack, so an older script still starts. On Snellius, `module load 2025` selects the 2025 site stack. In the container there is no module named `2025`. The init script is the command there:
+On the course cluster, `module load 2025` loads EESSI 2025.06. The names `2024` and `foss/2023a` load that same stack, so an older script still starts. On Snellius, `module load 2026` selects the 2026 stack (EESSI 2026.06). In the container there is no year-named site module (`2025` or `2026`). The init script is the command there:
 
 ``` bash
 source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash

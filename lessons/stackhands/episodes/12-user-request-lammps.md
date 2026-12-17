@@ -34,10 +34,10 @@ EasyBuild wraps its messages at 80 columns, and the replaced paths are shorter t
 
 ## What you need
 
-- `eb-local` 3.14.2 on `PATH` ([Setup](../learners/setup.md)).
+- `eb-local` 3.15.1 on `PATH` ([Setup](../learners/setup.md)).
 - A Slurm cluster with EESSI 2025.06 mounted.
   EESSI 2026.06, which the other episodes use, has no LAMMPS module yet.
-- A project directory your group can write, for the install prefix.
+- An existing setgid (`chmod g+s`) project directory your group can write, for the install prefix.
   The commands use `/project/mygroup/eb-overlay` in its place.
 - For the By hand blocks of Step 8: `zstd`, `ssh-keygen` and `patchelf`.
   The recording used patchelf 0.19.2.
@@ -540,7 +540,7 @@ eb-local --project /project/mygroup/eb-overlay \
     LAMMPS-UF3-plugin-22Jul2025_update4-foss-2025a.eb --robot="$PWD"
 ```
 
-Save it as `build.sh`, change the partition and the project path, and submit it with `sbatch build.sh`.
+Save it as `build.sh`, change the partition and the project path (on Snellius, also add `#SBATCH --constraint=scratch-node`), and submit it with `sbatch build.sh`.
 The recorded job ran this command with these `#SBATCH` values; around it the job printed each file of Step 2 into its log, which is where the listings of this episode come from.
 With the recipe of Step 2 the log reads:
 
@@ -674,7 +674,7 @@ grep -a -n -A9 'CMake Error' /project/mygroup/eb-overlay/.eb-local/logs/easybuil
 The CMake package of the installed LAMMPS names a target `LAMMPS::PLUMED` and does not define it:
 
 ```bash
-grep -n "INTERFACE_" "$EBROOTLAMMPS"/lib/cmake/LAMMPS/LAMMPS_Targets.cmake
+grep -n "INTERFACE_" "$EBROOTLAMMPS"/lib64/cmake/LAMMPS/LAMMPS_Targets.cmake
 ```
 
 ```output
@@ -1292,7 +1292,7 @@ This job has no stackhands tool available and loads the plugin with EESSI-extend
 module purge
 source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
 export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
-module load EESSI-extend
+module load EESSI-extend/2025.06-easybuild
 module avail 2>&1 | grep -oE 'LAMMPS[^ ]*/[^ ]+'
 module load LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a
 command -v lmp eb-local
@@ -1338,7 +1338,7 @@ The reply to the requester is four lines for the job script and three facts:
 ```bash
 source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
 export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
-module load EESSI-extend
+module load EESSI-extend/2025.06-easybuild
 module load LAMMPS-UF3-plugin/22Jul2025_update4-foss-2025a
 ```
 
@@ -1369,7 +1369,7 @@ The facts:
 ## Step 8: pack it for another cluster
 
 A second group asks for the same plugin, and their project directory is not yours.
-For a module that compiles in two seconds, the recipe of Step 3 is the better thing to send: they build it themselves and the paths are theirs from the start.
+For a module that compiles in two seconds, the recipe of Step 2 is the better thing to send: they build it themselves and the paths are theirs from the start.
 This step packs the installed module all the same, because it is small enough to show every command of [sharing and relocating closures](06-sharing-and-relocating-closures.md) with its output, and next to each one the same operation with `tar`, `sha256sum`, `ssh-keygen` and `patchelf`.
 
 Four more jobs of the same shape as the others ran these commands, each in under 11 seconds.
@@ -1964,7 +1964,7 @@ The plugin loads and runs from the hand-made tree:
 ```bash
 source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
 export EESSI_PROJECT_INSTALL=$other
-module load EESSI-extend
+module load EESSI-extend/2025.06-easybuild
 module load "$mod"
 echo "$LAMMPS_PLUGIN_PATH"
 cd ~/uf3-test

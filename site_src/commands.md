@@ -144,7 +144,7 @@ cd "$HOME/introduction-to-supercomputing/course-module-qcg-pilotjob/hands-on/exa
 QCG_MAX_INPUTS=100 sbatch --partition=rome --ntasks=2 qcg_job.sh
 ```
 
-Example 5 compares 32 tasks at their original durations. Submit each job once and keep the printed job numbers.
+Example 5 compares 32 tasks using the shortened duration file (`times_short.txt`). Submit each job once and keep the printed job numbers.
 
 ```bash
 cd "$HOME/introduction-to-supercomputing/course-module-qcg-pilotjob/hands-on/example_05"
@@ -156,9 +156,11 @@ TIMES_FILE=times_short.txt sbatch --partition=rome --ntasks=2 pipeline.sh
 
 ## 6. HyperQueue and workflow alternatives
 
-Use the same EESSI initialization and course module directory as above, then select the real HyperQueue module.
+Inside a HyperQueue job script, initialize EESSI and add the course module directory before loading HyperQueue:
 
 ```bash
+source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
+module use /cvmfs/course.surf-src.cvmfs/eessi/versions/2025.06/software/linux/x86_64/amd/zen2/modules/all
 module load HyperQueue/0.24.0
 ```
 
@@ -172,7 +174,7 @@ TIMES_FILE=times_short.txt sbatch --partition=rome --ntasks=2 profile.sh
 
 ## 7. Hybrid jobs, performance and moving data
 
-These are optional previews in the four-hour route. Use the complete exercise instructions, including the two-core SRC overrides, before submitting a job.
+These are optional previews in the four-hour route. Use the complete exercise instructions, including the two-core SURF Research Cloud (SRC) overrides, before submitting a job.
 
 - [Hybrid MPI and OpenMP exercises](https://github.com/HaoZeke/introduction-to-supercomputing/tree/course/maastricht-20261028/course-module-snellius-hybrid-jobs/hands-on)
 - [Performance examples](/commands/performance.html)

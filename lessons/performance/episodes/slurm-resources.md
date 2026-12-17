@@ -28,7 +28,7 @@ exercises: 15
 - `--ntasks-per-node` asks for that many tasks on each node.
 - `--cpus-per-task` (or `-c`) is how many processors each task needs. Without it, Slurm tries to give one processor per task.
 
-Threads are not a separate Slurm option. Eight OpenMP threads on a rank need `--cpus-per-task=8`, and the program should set `OMP_NUM_THREADS` from `SLURM_CPUS_PER_TASK`.
+Threads are not a separate Slurm option. Eight OpenMP threads on a rank need `--cpus-per-task=8`, the script should set `OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK`, and pass the same count to `srun` with `--cpus-per-task=$SLURM_CPUS_PER_TASK` (or `export SRUN_CPUS_PER_TASK=$SLURM_CPUS_PER_TASK`). Some Slurm releases from 22.05 on do not hand the sbatch value to `srun`; passing it works on every version.
 
 The smallest allocation and the partition are in the tabs. The published meaning of the three options above does not change. Whether one node can hold the total does.
 
@@ -50,7 +50,7 @@ The smallest allocation and the partition are in the tabs. The published meaning
 - `SLURM_JOB_NODELIST` is the list of nodes allocated to the job.
 - `SLURM_NTASKS` is the value of `--ntasks` when you set it. If you set `--ntasks-per-node` or `--ntasks-per-gpu` instead, it is the number of tasks in the job.
 - `SLURM_CPUS_PER_TASK` is the cores requested per task. It is set when you pass `--cpus-per-task`.
-- `SLURM_GPUS` is the number of GPUs requested. It is set only when you pass `-G` or `--gpus`.
+- `SLURM_GPUS` is set only when you pass `-G` or `--gpus`. With `--gpus-per-node`, read `SLURM_GPUS_PER_NODE`. `SLURM_GPUS_ON_NODE` is the number of GPUs on the node the script runs on.
 
 :::: challenge
 ## Four ranks, eight threads
@@ -84,13 +84,13 @@ The program is 4 ranks and 8 cores per rank:
 
 `SLURM_NTASKS` prints 4. `SLURM_CPUS_PER_TASK` prints 8 when `--cpus-per-task=8` is set. Omit that option and Slurm tries to allocate one core per task.
 
-If the cpu-minimum tab shows a node smaller than 32 cores, that node cannot take this request unchanged. The tab is where that limit is written. Do not invent a second core count in the script.
+If the cpu-minimum tab shows a node smaller than 32 cores (for example, 2-core nodes on the course cluster), that node cannot take this request unchanged; override on the command line (such as `sbatch --partition=rome --nodes=1 --ntasks=1 --cpus-per-task=2` or `--nodes=2 --ntasks=2 --ntasks-per-node=1 --cpus-per-task=2`).
 
 ```bash
 seff JOBID
 ```
 
-`seff` reports CPU time used, divided by allocated cores times elapsed time. This script only prints two lines, so the figure covers a tiny amount of work. Read it as a check that the allocation was 32 cores (`4 * 8`).
+`seff` reports CPU efficiency (CPU time used divided by allocated cores times elapsed time) alongside the allocated core count. Because this script only prints two lines, the efficiency figure is near 0%. Check the `Nodes` and `Cores per node` lines of `seff` (or `AllocCPUS` in `sacct -j JOBID --format=JobID,AllocCPUS,Elapsed`) to verify the allocation was 32 cores (`4 * 8`).
 :::
 ::::
 

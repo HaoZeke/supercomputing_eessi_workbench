@@ -10,7 +10,7 @@ title: "Instructor notes"
 | Finding and loading a module | 20 | 20 |
 | The EESSI client container | 15 | 15 |
 
-Teaching is 50 minutes and exercises are 45 minutes. If the room is short on time, keep the CPU-line challenge and the `Python 3.13.5` check. Skip the 2023.06 load.
+Teaching is 50 minutes and exercises are 45 minutes. In the four-hour Part I route (`00:55-01:25`, 30 minutes), skip the client-container download and the 2023.06 load, and keep the CPU-line challenge and the `python3 --version` check.
 
 ## Source
 
@@ -34,13 +34,13 @@ Do not open EasyBuild. Do not search the EESSI tree for `QCG-PilotJob`. Do not d
 - Copying a neighbour's CPU directory into a script. The init script picks the path.
 - `module spider QCG-PilotJob` in the container, then a private install. The tool is a site module. The tab has the load line.
 - A long Python script on the login node. `python3 --version` is the command that belongs there.
-- `module load 2025` and a second `source` of the init script in the same shell.
+- `module load 2025` (or `module load 2026` on Snellius) and a second `source` of the init script in the same shell.
 - Expecting `sbatch` inside the client container.
 
 ## Prep checklist
 
 - [ ] Confirm which machine the room will use. The tabs differ.
-- [ ] On a cluster, from a clean shell, `module load 2025` then `module load Python/3.13.5-GCCcore-14.3.0`, and `python3 --version` prints `Python 3.13.5`.
+- [ ] On a cluster, from a clean shell, load the stack (`module load 2025` on the course cluster, `module load 2026` on Snellius), then `module load Python/3.13.5-GCCcore-14.3.0`, and `python3 --version` prints `Python 3.13.5`.
 - [ ] `module spider QCG-PilotJob` does not find it in a pure EESSI shell. After the site load in the QCG tab, `module list` shows `QCG-PilotJob`.
 - [ ] If you will teach the container live, pull `docker://ghcr.io/eessi/client:rocky8` once before the room arrives. Apptainer must be 1.0 or newer and must support `--fusemount`.
 - [ ] Decide whether the 2023.06 purge-and-load is in the exercise or only on the board. It needs a shell you can purge.

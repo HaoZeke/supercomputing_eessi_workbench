@@ -33,14 +33,16 @@ Weak scaling increases the problem size with the number of processes. Each proce
 speedup = s + p*N
 ```
 
-In both laws, `s` is the serial share of the time and `p` is the parallel share. `N` is the number of processes.
+In both laws, `s` and `p` are dimensionless fractions with `s + p = 1`, and `N` is the number of processes (`s` and `p` are fractions of the serial runtime in Amdahl's law, and fractions of the scaled parallel runtime in Gustafson's law).
 
-Measured speedup and efficiency use the times you record. `T_s` is the serial time. `T_N` is the time on N processes.
+For strong scaling, measured speedup and efficiency use the times you record, where `T_s = T(1)` is the serial time and `T_N = T(N)` is the time on `N` processes:
 
 ```text
-speedup = T_s / T_N
-efficiency = T_s / (N * T_N)
+strong speedup    = T_s / T_N
+strong efficiency = T_s / (N * T_N)
 ```
+
+For weak scaling, each process keeps the same local work, so ideal `T_N` equals `T_s` and weak efficiency is `T_s / T_N`.
 
 An efficiency of 1 would mean every added process carried a full share of the time. Communication, startup, and the serial share pull the number down.
 
@@ -67,7 +69,7 @@ Strong scaling: keep `n` fixed and run 1, 2, 4, and 8 tasks. You are asking the 
 
 Weak scaling: multiply `n` by the task count, so each task's local length stays about the same. One task at length `n`, two tasks at length `2n`, four at `4n`, eight at `8n`.
 
-Weak scaling stays flatter. Each task still moves about the same number of bytes, so the time stays nearer the one-task time. Strong scaling of this kernel drops and then flattens because the bytes still have to move and the memory path fills up. This episode does not include a measured AXPY table. The shape is the point. The hybrid lesson is where you record the times.
+When each added task brings its own memory bandwidth (for example, scaling across nodes or unsaturated NUMA domains), weak scaling stays flatter because each task moves about the same number of bytes over its own memory path. If all tasks share one already-saturated memory bus on a single node, weak-scaling time grows instead. Strong scaling of this kernel drops and then flattens once the memory path fills up. This episode does not include a measured AXPY table. The shape is the point. The hybrid lesson is where you record the times.
 
 A two-core node cannot hold eight tasks at one core each. Pass a smaller request on the `sbatch` command line. The tab says how, and it says to check `sinfo` first.
 
@@ -90,7 +92,7 @@ Strong plan: one fixed `n`, and `--ntasks` of 1, then 2, then 4, then 8, with on
 
 Weak plan: the same task counts, and `n` scaled by the task count. If the one-task length is `n`, the eight-task length is `8n`. Each task's local length stays near `n`.
 
-The weak series stays flatter. AXPY's time follows the bytes each task moves. Strong scaling keeps the global bytes fixed and splits them, until bandwidth stops the split from helping. Weak scaling gives each task a similar vector, so the time stays nearer the one-task time.
+When added tasks bring proportional memory bandwidth (across nodes or unsaturated NUMA domains), the weak series stays flatter because each task keeps a similar local vector; on a single saturated memory bus, weak-scaling time grows with total traffic. Strong scaling keeps the global bytes fixed and splits them until memory bandwidth stops the split from helping.
 
 On a two-core node, 4 and 8 tasks do not fit on one node. The tab is the rule for passing a smaller request. Check `sinfo` before you copy a core count. The 0.625 row is the worked table above. Your AXPY times are a separate measurement.
 :::
@@ -99,9 +101,9 @@ On a two-core node, 4 and 8 tasks do not fit on one node. The tab is the rule fo
 ::: keypoints
 
 - Strong scaling fixes the problem size. Weak scaling grows it with the processes.
-- Amdahl: `1 / (s + p/N)`. Gustafson: `s + p*N`.
-- Speedup is `T_s / T_N`. Efficiency is `T_s / (N * T_N)`.
+- Amdahl: `1 / (s + p/N)`. Gustafson: `s + p*N` (with `s + p = 1`).
+- Strong speedup is `T_s / T_N`; strong efficiency is `T_s / (N * T_N)`. Weak efficiency is `T_s / T_N`.
 - `8.0 / (8 * 1.6) = 0.625` on the worked 8-core row.
-- For AXPY, fixed `n` at 1, 2, 4, and 8 tasks is strong scaling. `n` scaled by the task count is weak scaling, and that series stays flatter.
+- For AXPY, fixed `n` at 1, 2, 4, and 8 tasks is strong scaling. `n` scaled by the task count is weak scaling (which stays flatter only while each task gets proportional memory bandwidth).
 
 :::

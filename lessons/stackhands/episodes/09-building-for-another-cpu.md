@@ -25,12 +25,12 @@ Every episode so far built on the node that runs the software. [The eb-local epi
 
 ## What you need
 
-- `eb-local` 3.14.2 on `PATH` ([Setup](../learners/setup.md)).
+- `eb-local` 3.15.1 on `PATH` ([Setup](../learners/setup.md)).
 - A Linux machine with EESSI 2026.06 mounted.
-  The first two sections need nothing more than a compute node and `module load GCC/15.2.0`.
+  The first two sections need nothing more than a compute node, the EESSI 2026.06 stack (`module load EESSI/2026.06`, or `module load 2026` on Snellius), and `module load GCC/15.2.0`.
 - For a masked build: `/dev/kvm`, or a kernel that can fault `CPUID` (Linux 4.12 on Intel, 6.17 on AMD).
   `eb-local doctor --cpu-target TARGET` reports which you have.
-- For the last section: `qemu-system-aarch64` on `PATH`.
+- For the last section: `qemu-aarch64` (or `qemu-aarch64-static`) on `PATH`.
 - Two C files of a few lines each, `saxpy.c` and `hello.c`, which you write.
   This episode shows both.
 - The variant recipe of [the GROMACS episode](08-user-request-gromacs-plumed.md), for the one `--explain` command that names it.
@@ -133,6 +133,8 @@ On a login node with a Zen 2 CPU, asking for the newer Zen 4:
 eb-local doctor --cpu-target zen4
 ```
 
+Release 3.8.0 printed:
+
 ```output
 info host: x86_64, AMD EPYC 7F72 24-Core Processor, kernel 5.14.0-...
 info EESSI detects this host as x86_64/amd/zen2
@@ -153,7 +155,7 @@ Nothing above stops a build.
 
 The kernel string on the first line is cut after its version number, here and in the next `doctor` output. Read the report against the rule above. The first three `info` lines are right: this is a Zen 2 machine, and its kernel is too old to fault `CPUID` on AMD. The last `ok` line is wrong. A Zen 2 CPU has no AVX-512, and a KVM guest runs on the host CPU, so no Zen 4 guest can start here. Release 3.8.0 chose the `kvm` route from `/dev/kvm` alone. QEMU would have refused the build after the job had queued.
 
-From 3.8.2 the `kvm` route checks the target's instructions against the host, which the `cpuid` route already did. The setup above asks for 3.14.2, which includes that check. The same command on 3.8.2 ends:
+From 3.8.2 the `kvm` route checks the target's instructions against the host, which the `cpuid` route already did. The setup above asks for 3.15.1, which includes that check. The same command on 3.8.2 ends:
 
 ```output
 info qemu-system-x86_64 is not on PATH; the kvm route on a host of that architecture needs it, there or in EB_LOCAL_QEMU_DIR
@@ -496,6 +498,8 @@ eb-local --project /project/mygroup/eb-overlay --cpu-target aarch64/neoverse_n1 
     --mask-allow-archspec-mismatch RECIPE.eb
 ```
 
+On a cluster, run it inside a Slurm job (on Snellius: `--constraint=scratch-node`, `module load 2026`, `module load eb-local/3.15.1`, and a setgid `--project` directory you made). On a machine without Slurm, eb-local builds on local storage by itself.
+
 No timed output of a package build on this route is recorded here. The eb-local documentation measures bzip2 builds this way at 191 to 283 seconds, against 66 to 71 seconds in a KVM guest.
 
 The run above used `eb-local` 3.8.2. Older releases look only for `qemu-aarch64`, while Arch Linux, Debian and Fedora package the static build as `qemu-aarch64-static`, and their `doctor` judges the route by `qemu-system-aarch64`, a program the route never starts.
@@ -524,7 +528,7 @@ What `eb-local` adds is the `binfmt_misc` registration in a private namespace wh
 
 ## Where this does not work
 
-Four limits, before a masked build is planned into a workflow:
+Five limits, before a masked build is planned into a workflow:
 
 - **No route adds instructions.** A Zen 2 node cannot build AVX-512 code for Zen 4 at a usable speed.
   Build on the newest CPU type you have, for the older ones.

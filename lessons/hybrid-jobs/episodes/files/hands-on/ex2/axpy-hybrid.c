@@ -19,8 +19,13 @@ int main(int argc, char **argv) {
     double *x, *y;
     double start_time, end_time;
 
-    // Initialize MPI
-    MPI_Init(&argc, &argv);
+    // Initialize MPI with thread support for hybrid OpenMP execution
+    int provided = 0;
+    MPI_Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &provided);
+    if (provided < MPI_THREAD_FUNNELED) {
+        fprintf(stderr, "MPI library does not provide MPI_THREAD_FUNNELED\n");
+        MPI_Abort(MPI_COMM_WORLD, 1);
+    }
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);  // Get rank of the process
     MPI_Comm_size(MPI_COMM_WORLD, &world);  // Get number of processes
 
@@ -30,13 +35,21 @@ int main(int argc, char **argv) {
             printf("Usage: %s <vector_size>\n", argv[0]);
         }
         MPI_Finalize();
-        return -1;
+        return 1;
     }
-    n = (size_t)strtoull(argv[1], NULL, 10);
+    char *endptr = NULL;
+    n = (size_t)strtoull(argv[1], &endptr, 10);
+    if (*argv[1] == '\0' || *endptr != '\0' || n == 0) {
+        if (rank == 0) {
+            fprintf(stderr, "Invalid size N: %s (use a positive integer without commas)\n", argv[1]);
+        }
+        MPI_Finalize();
+        return 1;
+    }
 
     // Calculate local sizes based on the rank
     remainder = n % world;
-    if (rank < remainder) {
+    if ((size_t)rank < remainder) {
         local_n = n / world + 1;
     } else {
         local_n = n / world;
@@ -50,11 +63,16 @@ int main(int argc, char **argv) {
     // Allocate memory for the local vectors
     x = (double *)malloc(local_n * sizeof(double));
     y = (double *)malloc(local_n * sizeof(double));
+    if (local_n > 0 && (x == NULL || y == NULL)) {
+        fprintf(stderr, "Rank %d: memory allocation failed\n", rank);
+        MPI_Abort(MPI_COMM_WORLD, 1);
+    }
 
-    // Initialize local vectors
+    // Initialize local vectors in parallel for NUMA first-touch placement
+    #pragma omp parallel for
     for (size_t i = 0; i < local_n; i++) {
-        x[i] = 1.0f;  // Each rank initializes its local x with 1.0
-        y[i] = 2.0f;  // Each rank initializes its local y with 2.0
+        x[i] = 1.0;  // Each rank initializes its local x with 1.0
+        y[i] = 2.0;  // Each rank initializes its local y with 2.0
     }
 
     // Start the timer

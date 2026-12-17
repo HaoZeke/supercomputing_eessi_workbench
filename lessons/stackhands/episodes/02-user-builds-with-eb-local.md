@@ -22,11 +22,9 @@ exercises: 15
 
 - A login on a Slurm cluster with EESSI 2026.06 mounted.
   `ls /cvmfs/software.eessi.io/versions/2026.06` lists it.
-- `eb-local` 3.14.2 on `PATH`, installed as [Setup](../learners/setup.md) shows.
+- `eb-local` 3.15.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
   The outputs here were recorded with 3.8.0, which the first line of the `doctor` output names.
-- A project directory that your group can write.
-  Every command uses `/project/mygroup/eb-overlay` in its place.
-  Make it once with `mkdir -p /project/mygroup/eb-overlay` and `chmod g+s /project/mygroup/eb-overlay`.
+- A project directory that your group can write, with the setgid bit set. Every command uses `/project/mygroup/eb-overlay` in its place. `eb-local --project` refuses a directory that does not exist or is not setgid, so make it once: `mkdir -p /project/mygroup/eb-overlay`, `chgrp mygroup /project/mygroup/eb-overlay`, `chmod 2770 /project/mygroup/eb-overlay` (on Snellius, inside your project space under `/projects/`).
 - A site file for your cluster, which says where Slurm mounts a job's own disk.
   The site writes it once.
   This episode shows one, and [the eOn episode](07-from-scratch-eon.md) writes one with `eb-local site install`.
@@ -93,7 +91,8 @@ This works, today, with no extra tool:
 ```bash
 export EESSI_USER_INSTALL=$HOME/eessi
 mkdir -p "$EESSI_USER_INSTALL"
-module load EESSI/2026.06 EESSI-extend/2026.06-easybuild
+module load EESSI/2026.06
+module load EESSI-extend/2026.06-easybuild
 eb my-tool-1.2.3-foss-2026.1.eb --robot
 ```
 
@@ -369,6 +368,8 @@ eb-local: target x86_64/amd/zen2, build space /scratch-node/you.1234567/eb-local
 Four lines before EasyBuild starts tell you the command that reproduces the script, the prefix, the CPU target it is building for, and where the build tree is.
 The install path carries the EESSI version and the CPU target, so a later build of the same recipe on a `zen4` node is installed beside this one, not on top of it.
 
+On Snellius, `YOUR_LOCAL_DISK_FEATURE` is `scratch-node`, `module load 2026` and `module load eb-local/3.15.1` provide the tool, and `--project` names a setgid directory you made in your project space.
+
 On a login node the same command stops before it does anything:
 
 ```output
@@ -412,6 +413,7 @@ unset EESSI_SOFTWARE_SUBDIR_OVERRIDE EESSI_ACCELERATOR_TARGET_OVERRIDE EESSI_OVE
 unset EASYBUILD_INSTALLPATH EASYBUILD_INSTALLPATH_SOFTWARE EASYBUILD_INSTALLPATH_MODULES EASYBUILD_PREFIX
 
 # 2. Build tree, temp files and caches on the job's own disk; sources and logs kept.
+# On Snellius with --constraint=scratch-node, node-local NVMe is $TMPDIR.
 W=$(mktemp -d "/scratch-node/$USER.$SLURM_JOB_ID/eb.XXXXXXXX")
 mkdir -p "$W"/{source-index,tmp,build,cache,cargo} "$prefix"/.eb-local/{sources,logs}
 export WORKING_DIR=$W/source-index
@@ -425,13 +427,14 @@ umask 002   # a project install is group-writable; a personal install uses 077
 
 # 3. One install variable, set before EESSI-extend loads, EESSI loaded on this node.
 export EESSI_PROJECT_INSTALL=$prefix
+module use /cvmfs/software.eessi.io/init/modules
 module load EESSI/2026.06
 module load EESSI-extend/2026.06-easybuild
 
 # 4. EESSI-extend chose the install path as it loaded. Check it is the one meant.
-case $EASYBUILD_INSTALLPATH in
+case "${EASYBUILD_INSTALLPATH-}" in
     "$prefix"/versions/*) ;;
-    *) echo "install path is $EASYBUILD_INSTALLPATH, not under $prefix" >&2; exit 2 ;;
+    *) echo "install path is ${EASYBUILD_INSTALLPATH-unset}, not under $prefix" >&2; exit 2 ;;
 esac
 
 eb my-tool-1.2.3-foss-2026.1.eb --robot
@@ -482,7 +485,7 @@ A prefix that serves several node types has one column for each, and a blank cel
 ```bash
 source /cvmfs/software.eessi.io/versions/2026.06/init/lmod/bash
 export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay
-module load EESSI-extend
+module load EESSI-extend/2026.06-easybuild
 module avail
 ```
 
@@ -516,7 +519,7 @@ On the destination machine, verify the file list, SHA-256 [digests](../learners/
 eb-local closure verify my-tool-closure.tar.zst \
   --sig my-tool-closure.tar.zst.sig \
   --allowed-signers ./allowed_signers \
-  --ledger-proof my-tool-closure.tar.zst.ledger-proof.json \
+  --ledger-proof my-tool.ledger-proof.json \
   --ledger-pubkey ./ledger.pub.pem
 
 # Import into a new prefix (requires --expect sha256:ID or a trusted signer/ledger proof)
@@ -529,8 +532,8 @@ eb-local closure import my-tool-closure.tar.zst \
 eb-local --project /opt/team-eb closure verify --installed
 ```
 
-If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec --sig my-tool-closure.tar.zst.sig --allowed-signers ./allowed_signers my-tool-closure.tar.zst -- my-tool --version` (options go before the archive: everything after it is the command) (or export with `--include-sources` and rebuild with `--mode rebuild`).
-See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.html) for the full hands-on workflow covering delta archives (`closure have`), trust checks, licence boundaries, and exit codes.
+If an archive embeds binaries whose original prefix is shorter than `--dest`, run directly from the archive at its original prefix inside an unprivileged Linux user and mount namespace with `eb-local closure exec --sig my-tool-closure.tar.zst.sig --allowed-signers ./allowed_signers my-tool-closure.tar.zst -- my-tool --version` (options go before the archive; everything after it is the command), or export with `--include-sources` and rebuild with `--mode rebuild`.
+See [Sharing and relocating builds with eb-local closure](06-sharing-and-relocating-closures.md) for the full hands-on workflow covering delta archives (`closure have`), trust checks, licence boundaries, and exit codes.
 
 The commands above name five files besides the module.
 Each comes from one command, and [the closure episode](06-sharing-and-relocating-closures.md) shows or describes each:

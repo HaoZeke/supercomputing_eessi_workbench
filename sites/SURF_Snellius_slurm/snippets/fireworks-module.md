@@ -1,1 +1,7 @@
-Load the site FireWorks module if your project has one. Otherwise use the same virtual environment as the Magic Castle tab.
+Load your project's full FireWorks module name if available (`LMOD_EXACT_MATCH=yes`). Otherwise install FireWorks in a virtual environment:
+
+```bash
+python3 -m venv "$HOME/venvs/fireworks"
+source "$HOME/venvs/fireworks/bin/activate"
+pip install fireworks
+```

@@ -11,7 +11,7 @@ exercises: 15
 :::
 
 ::: objectives
-- Map nine recurring HPC software-stack failures to the tool boundary that creates them.
+- Map ten recurring HPC software-stack failures to the tool boundary that creates them.
 - Say what a single static binary costs to adopt and to drop, next to a site shell script.
 - Decide whether a workflow needs stock tooling alone or one or more `stackhands` components.
 
@@ -22,7 +22,7 @@ exercises: 15
 - Nothing on disk and no tool installed.
   This episode is reading, and it depends on no other episode.
 - To try a command from a later episode, a shell on a machine with EESSI 2026.06 mounted and the tools from [Setup](../learners/setup.md).
-  The releases there are `eb-local` 3.14.2, `eb-stack` 0.14.1, `eb-staged-rebuild` 3.3.1, `eb-keep-logs` 0.5.0, `eb-pipeline` 0.8.1 and `eessi-arch-guard` 0.5.1.
+  The releases there are `eb-local` 3.15.1, `eb-stack` 0.17.1, `eb-staged-rebuild` 3.5.0, `eb-keep-logs` 0.6.0, `eb-pipeline` 0.11.1 and `eessi-arch-guard` 0.6.0.
 - The words this lesson uses for EasyBuild and for its own tools are in the [glossary](../learners/reference.md#glossary).
   Each episode links a term at its first use.
 
@@ -37,13 +37,13 @@ The failures come where the three meet on a shared cluster: mixed CPU and GPU pa
 
 ![Four-layer stackhands architecture over EasyBuild, EESSI, and Slurm.](fig/stackhands-arch.svg){alt='Four-layer stackhands architecture: planning and building (eb-stack, eb-pipeline, easybuild-workflow-template, eb-local), runtime guards and safe operations (eessi-arch-guard, eb-staged-rebuild, eb-keep-logs), systems foundation and provenance (zig-common, rfc9162), on top of EasyBuild, EESSI, Lmod, and Slurm.'}
 
-## Nine places stock tooling stops
+## Ten places stock tooling stops
 
 | Operational problem | What stock EasyBuild / EESSI / Slurm does | What `stackhands` adds |
 |---|---|---|
 | Heterogeneous login and compute CPUs (`zen2` login -> `zen4` or GPU compute) | Slurm exports login `EESSI_*` variables verbatim; tasks run wrong-architecture binaries or crash with `SIGILL`. `module purge` at the top of a script fixes a batch job; nothing in a script fixes an interactive `srun` | [`eessi-arch-guard`](https://stackhands.github.io/eessi-arch-guard/) compares the loaded target with the node's CPU before each task and reloads on a mismatch: about 2 ms per task measured, against about 1 s for `module reload` |
 | Rebuilding a live module while jobs run | `eb --rebuild` or `eb --force` deletes and rewrites the live prefix in place, breaking active jobs with `SIGBUS` or missing shared objects | [`eb-staged-rebuild`](https://stackhands.github.io/eb-staged-rebuild/) builds into a staged copy and swaps it in with one `renameat2(RENAME_EXCHANGE)` call; a rollback is one more call |
-| Personal or project builds on top of EESSI | `EESSI-extend` installs correctly from a clean shell on the right node; it does not check either condition, and its build tree goes to `/tmp/$USER` | [`eb-local`](https://stackhands.github.io/eb-local/) builds into one prefix per CPU target on top of EESSI (2026.06 by default; `EB_LOCAL_STACK_MODULE` or `stack.module` selects the version) |
+| Personal or project builds on top of EESSI | `EESSI-extend` installs correctly from a clean shell on the right node; it does not check either condition, and its build tree goes to `/tmp/$USER` | [`eb-local`](https://stackhands.github.io/eb-local/) builds into one prefix per CPU target on top of EESSI (2026.06 by default; `EB_LOCAL_STACK_MODULE` and `EB_LOCAL_STACK_EXTEND`, or `stack.module` and `stack.extend`, select another version) |
 | Sharing or relocating user/project builds across accounts or clusters | Copying prefixes with `tar` or `rsync` breaks ELF `DT_RUNPATH` entries, risks `.dynstr` corruption, exposes half-copied modules, and skips licence/trust checks | [`eb-local closure`](https://stackhands.github.io/eb-local/reference/closure.html) promotes into setgid group trees (`GroupLock`), exports signed/delta archives, enforces `SSHSIG`/RFC 9162 trust checks, and falls back to `closure exec` userns mounts |
 | Solving large easystacks under scratch quotas | `eb --easystack` submits flat builds without sharding or checking scratch inode headroom, so the quota runs out mid-wave | [`eb-stack`](https://eb-stack.rgoswami.me/) solves the full dependency DAG, shards independent waves, and keeps builds within a set scratch inode budget |
 | Orchestrating site builds and reports | Site operators maintain custom Jenkins/bash scripts with fragile retry, log, and JUnit parsing logic | [`eb-pipeline`](https://stackhands.github.io/eb-pipeline/) reads one declarative site file, drives `eb-stack` + Slurm, writes run results that its companion `eb-junit` turns into JUnit reports, and records attestations |
@@ -78,7 +78,7 @@ These are the questions this lesson answers for each one, and you should hold it
    `eb-local --explain` prints the exact script a build runs; the guard prints plain `export` lines.
    Nothing is done that you could not type.
 3. **Can I stop using it?** An `eb-local` install is an ordinary EESSI-extend tree.
-   Unset the tool, export `EESSI_PROJECT_INSTALL`, load EESSI-extend, and the modules load as before.
+   Unset the tool, export `EESSI_PROJECT_INSTALL`, load `EESSI-extend/2026.06-easybuild` (full name under `LMOD_EXACT_MATCH=yes`), and the modules load as before.
    The tools add no file format that other tools cannot read, except the signed archives and the [ledger](../learners/reference.md#glossary), which are documented open formats.
 4. **What does it cost?** One static binary per tool.
    It needs no interpreter, daemon or root access.
@@ -110,7 +110,7 @@ The question left is whether to keep maintaining it.
 
 A research group runs a 500-task Slurm array.
 The login node is AMD `zen2`, and the compute partition is AMD `zen4`.
-Half the tasks crash with `Illegal instruction` or fall back to suboptimal kernels after a colleague ran `module load EESSI/2026.06` before calling `sbatch`.
+Half the tasks crash with `Illegal instruction` or fall back to suboptimal kernels after a colleague ran `module load EESSI/2026.06` (or `module load 2026` on Snellius) before calling `sbatch`.
 Which boundary failed, and which single `stackhands` component fixes it?
 
 ::: solution

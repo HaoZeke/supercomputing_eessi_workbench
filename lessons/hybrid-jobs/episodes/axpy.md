@@ -96,7 +96,7 @@ export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 ```
 
 ```bash
-srun ./axpy-hybrid.out $N
+srun --cpus-per-task="$SLURM_CPUS_PER_TASK" ./axpy-hybrid.out "$N"
 ```
 
 The published script is `--nodes=1`, `--ntasks=128`, `--cpus-per-task=1`. A recorded run at `N` = 10000000 with those 128 tasks printed:
@@ -120,7 +120,7 @@ The published `ex2` script does not pin threads. When you give a task more than 
 ```bash
 export OMP_PLACES=cores
 export OMP_PROC_BIND=close
-srun --cpu-bind=cores ./axpy-hybrid.out $N
+srun --cpus-per-task="$SLURM_CPUS_PER_TASK" --cpu-bind=cores ./axpy-hybrid.out "$N"
 ```
 
 `OMP_PLACES=cores` gives each thread its own core. `OMP_PROC_BIND=close` keeps that task's threads on neighbouring cores. `--cpu-bind=cores` keeps each rank on the cores Slurm gave it.
@@ -167,7 +167,7 @@ sbatch --nodes=2 --ntasks=256 --cpus-per-task=1 submit-axpy-hybrid.sh <N>
 sbatch --nodes=2 --ntasks=2 --cpus-per-task=128 submit-axpy-hybrid.sh <N>
 ```
 
-The last row, `N` = 10000000000, needs about 160 GB for `x` and `y`. Add `--exclusive` so the job gets the memory of a full node.
+Pass `<N>` to `sbatch` without commas. The last row, `N` = 10000000000, needs about 160 GB for `x` and `y`. Add `--exclusive` so the job gets a full node.
 
 | Vector size | Sequential | Hyb-16-1 | Hyb-128-1 | Hyb-256-1 | Hyb-1-16 | Hyb-1-128 | Hyb-2-128 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -192,7 +192,7 @@ sacct -j JOBID --format=JobID,AllocCPUS,Elapsed,TotalCPU,MaxRSS,State
 
 - AXPY is pointwise. The hybrid code has no reduction. Bandwidth limits it, so speedup flattens early.
 - Sequential compile and run: `gcc -O2 axpy.c -o axpy.out` and `srun ./axpy.out $N`.
-- Hybrid compile and run: `mpicc -O2 -fopenmp axpy-hybrid.c -o axpy-hybrid.out`, `export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK`, and `srun ./axpy-hybrid.out $N`.
+- Hybrid compile and run: `mpicc -O2 -fopenmp axpy-hybrid.c -o axpy-hybrid.out`, `export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK`, and `srun --cpus-per-task="$SLURM_CPUS_PER_TASK" ./axpy-hybrid.out "$N"`.
 - `y[0]` is 202 for this initialisation and 100 repetitions. The local length is the global length split across tasks.
 - Two-core submissions: `sbatch --cpus-per-task=1 submit-axpy.sh 10000000` and `sbatch --ntasks=2 submit-axpy-hybrid.sh 10000000`.
 

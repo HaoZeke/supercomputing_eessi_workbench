@@ -28,7 +28,7 @@ remote:
     project: "/project"
     archive: ""
   modules:
-    python: "Python"
+    python: "Python/3.13.5-GCCcore-14.3.0"
     stack: "EESSI/2025.06"
 sched:
   name: "Slurm"

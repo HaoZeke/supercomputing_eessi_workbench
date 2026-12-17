@@ -23,7 +23,7 @@ exercises: 20
 
 `module spider` searches the whole tree. It finds names that `module avail` hides. `module spider Python` is the search you want when you know the program and not the compiler.
 
-`module help` prints the command options. `module whatis Python/3.13.5-GCCcore-14.3.0` prints the short description stored in that module file. `module list` prints what this shell has loaded. `ml` is the short form of `module` once the init script has run. `ml Python` is the same action as `module load Python`.
+`module help` prints the command options. `module whatis Python/3.13.5-GCCcore-14.3.0` prints the short description stored in that module file. `module list` prints what this shell has loaded. `ml` is the short form of `module` once the init script has run. `ml Python/3.13.5-GCCcore-14.3.0` is the same action as `module load Python/3.13.5-GCCcore-14.3.0` (always pass the full `Name/Version-Toolchain`; with `LMOD_EXACT_MATCH=yes`, as on Snellius, bare names such as `module load Python` fail).
 
 | Command | What it does |
 | --- | --- |
@@ -57,7 +57,7 @@ python3 --version
 
 `python3 --version` prints `Python 3.13.5`. `which python3` prints a path under `/cvmfs/software.eessi.io/versions/2025.06/`. The CPU directory in the middle of that path is the one the init script chose. It is not `/usr/bin/python3`.
 
-On Snellius, `module load 2025` selects the site 2025 stack. If `module spider Python` does not list `Python/3.13.5-GCCcore-14.3.0`, load the newest 3.13 it does list and write that full name in your notes. Do not invent a version.
+On Snellius, `module load 2026` selects the 2026 stack, built on EESSI 2026.06. It has `Python/3.13.5-GCCcore-14.3.0`. Snellius sets `LMOD_EXACT_MATCH=yes`, so load the full `Name/Version-Toolchain` that `module spider Python` prints and write it in your notes. Do not invent a version.
 
 A faded load, for the stack this course uses:
 
@@ -82,7 +82,7 @@ module load Python/3.11.5-GCCcore-13.2.0
 python3 --version
 ```
 
-`python3 --version` prints `Python 3.11.5`. Do not load `EESSI/2025.06` and `EESSI/2023.06` in one shell. Do not source the 2025.06 init script and then `module load 2025` on top of it. Two stacks in one shell is how two Pythons end up on `PATH`.
+`python3 --version` prints `Python 3.11.5`. Do not load `EESSI/2025.06` and `EESSI/2023.06` in one shell. Do not source an EESSI init script and then `module load 2025` or `module load 2026` on top of it. Two stacks in one shell is how two Pythons end up on `PATH`.
 
 ::: callout
 ## Conda stays separate
@@ -99,7 +99,7 @@ On the clusters it is a site module. Take the load line from the tab.
 ::: sites qcg-modules
 :::
 
-Course scripts name `QCG-PilotJob/0.14.1-gfbf-2024a` after the stack load. If spider prints that name, load it. If spider prints a different full name, load the name it prints. The container will still not have it. Later episodes that need the pilot use the cluster.
+Course scripts name `QCG-PilotJob/0.14.1-GCCcore-14.2.0` after initializing EESSI 2025.06 and adding the course CVMFS module path. If `module spider QCG-PilotJob` prints a different full name on your cluster, load the exact full name it prints. The container will still not have it. Later episodes that need the pilot use the cluster.
 
 ::: caution
 ## Login node
@@ -115,7 +115,7 @@ Write down the two version lines before you run the block. Use a shell you are a
 In the container, or on any machine where `/cvmfs/software.eessi.io` is mounted:
 
 ``` bash
-module purge
+command -v module >/dev/null && module purge
 source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash
 module load Python/3.13.5-GCCcore-14.3.0
 python3 --version
@@ -125,7 +125,7 @@ module load Python/3.11.5-GCCcore-13.2.0
 python3 --version
 ```
 
-On a cluster, do not source the init script in a shell where you also ran `module load 2025`. Use the tab's load command for the 2025 stack, check `python3 --version`, purge, and only then try `EESSI/2023.06`. If that module name does not exist on Snellius, stop. Do not load a second stack on top of the first.
+On a cluster, do not source the init script in a shell where you also ran `module load 2025` or `module load 2026`. Use the tab's load command for your cluster's stack (`2026` on Snellius, `2025` on the course cluster), check `python3 --version`, purge, and only then try `EESSI/2023.06`. If that module name does not exist on Snellius, stop. Do not load a second stack on top of the first.
 
 ::: solution
 ## Solution
@@ -171,7 +171,7 @@ Run `module spider QCG-PilotJob` in a shell that has only EESSI loaded. Then loo
 
 Spider reports that it cannot find `QCG-PilotJob` in the EESSI tree. That result is correct. The tool is not in the 2025.06 release.
 
-On a cluster, load it the way the tab shows: the stack name first (`module load 2025` on Snellius, `module load 2024` on the course cluster), then `module load QCG-PilotJob`. `module list` then includes `QCG-PilotJob`. The full name in the course scripts is `QCG-PilotJob/0.14.1-gfbf-2024a` when spider lists that name.
+On a cluster, load it the way the tab shows: on the course cluster, source the EESSI 2025.06 init script, run `module use /cvmfs/course.surf-src.cvmfs/eessi/versions/2025.06/software/linux/x86_64/amd/zen2/modules/all`, and load `QCG-PilotJob/0.14.1-GCCcore-14.2.0`; on Snellius, load `2026` first, check `module spider QCG-PilotJob`, and load the exact full module name it prints (`LMOD_EXACT_MATCH=yes` rejects bare names). `module list` then includes `QCG-PilotJob`.
 
 The container has no site module to add. A failed spider search there does not mean you should install a private copy during this lesson.
 :::

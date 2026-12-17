@@ -60,11 +60,11 @@ sbatch --partition=rome --cpus-per-task=1 python.sh
 squeue -u "$USER"
 ```
 
-Save the job number printed by sbatch. Once the job finishes, read its slurm-JOBID.out file, replacing JOBID with that number. Expect a compute hostname and sum: 499999500000. The output is also accessible through Files.
+Save the job number printed by `sbatch`. Once the job finishes, read its `slurm-JOBID.out` file, replacing `JOBID` with that number. Expect a compute hostname and `sum: 499999500000`. The output is also accessible through **Files**.
 
 ## Software and storage
 
-EESSI supplies the shared software stack. The course CernVM-FS repository supplies site tools and teaching material. Follow each exercise's explicit module instructions; year aliases are compatibility names, not software versions. CPU jobs use the rome partition. Scratch is temporary; download the results you need to retain.
+EESSI supplies the shared software stack. The course CernVM-FS repository supplies site tools and teaching material. Follow each exercise's explicit module instructions; year aliases are compatibility names, not software versions. CPU jobs use the `rome` partition. Scratch is temporary; download the results you need to retain.
 
 Your home is shared across the cluster. `~/scratch` links to `/scratch/$USER` for large or temporary files. `/project/learners` holds shared course material. Slurm sets `$TMPDIR` inside a job to node-local space that is removed when the job ends. `myquota` identifies the home filesystem; its BeeGFS capacity display is shared space, not a personal quota.
 

@@ -5,4 +5,4 @@
 {{remote.prompt}} python3 --version
 ```
 
-`python3 --version` prints `Python 3.13.5`.
+`python3 --version` prints `Python 3.13.1` for that module.

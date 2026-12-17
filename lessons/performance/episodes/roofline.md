@@ -21,7 +21,7 @@ exercises: 20
 
 ## Two roofs
 
-A roofline plots how fast a kernel runs against how much arithmetic it does per byte it moves. The vertical axis is performance, in GFLOPS. The horizontal axis is arithmetic intensity, in FLOP/byte.
+A roofline plots how fast a kernel runs against how much arithmetic it does per byte it moves. The vertical axis is performance, in GFLOP/s. The horizontal axis is arithmetic intensity, in FLOP/byte.
 
 The sloping roof is memory bandwidth. The flat roof is peak performance. They meet at the ridge point. Left of the ridge the kernel is memory-bound: it waits on bytes. Right of the ridge it is compute-bound: it waits on the arithmetic peak. The picture shows which optimisation to do first. A memory-bound kernel speeds up when it moves fewer bytes, or when the machine moves bytes faster. A higher arithmetic peak sits on the other side of the ridge.
 
@@ -29,7 +29,7 @@ Double precision and single precision can be two flat roofs. The higher one is t
 
 ![Two bounds for a program. The nodes drawn are bandwidth roof, peak roof, and your code.](fig/roofline.svg){alt='Two bounds for a program. The nodes drawn are bandwidth roof, peak roof, and your code.'}
 
-The figure's bandwidth roof is the sloping side. The peak roof is the flat side. Your kernel is a point underneath one of them. The ridge is the corner where the two roofs meet. The figure has no numeric intensity for that corner. Compare a measured intensity with the ridge of the machine you measured.
+The schematic above shows the two bounds: low arithmetic intensity (few FLOPs per byte moved) hits the bandwidth roof, and high arithmetic intensity hits the peak roof. On a log-log roofline plot, the bandwidth roof is a sloping line, the peak roof is a flat horizontal line, they meet at the ridge corner, and your kernel appears as a point underneath one of them. Compare a measured intensity with the ridge of the machine you measured.
 
 ## Counting FLOP
 
@@ -60,7 +60,7 @@ Bandwidth,2.6767
 uProf reports throughput in GFLOP/s and bandwidth in GB/s. Divide them:
 
 ```text
-AI = 6.7257 / 2.6767 = 2.5 FLOP/byte
+AI = 6.7257 / 2.6767 ~= 2.5 FLOP/byte  (2.51 rounded to one decimal place)
 ```
 
 That 2.5 is the arithmetic intensity of this sample. Compare it with the roofline ridge on the machine that produced the file. Use this 2.5. The deck gives no separate ridge number to subtract from it. Left of the ridge is memory-bound. Right of the ridge is compute-bound.

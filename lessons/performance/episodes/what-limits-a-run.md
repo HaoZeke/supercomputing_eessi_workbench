@@ -45,7 +45,7 @@ A communication-limited run is one where adding processes moves you further from
 
 Ideal speedup, at fixed total work, is P when you use P processors. Dozens of tools measure sequential and parallel codes. Threaded codes, distributed codes, and GPU codes need different tools. Many of those tools read hardware counters. On Snellius the counters have to be turned on for the job. The roofline episode has the lines. The course cluster uses a different counter tool. The roofline tab shows that split.
 
-A compute-limited run is one that approaches that ideal speedup, with the cores doing the arithmetic.
+A compute-limited run is limited by arithmetic throughput (right of the roofline ridge), with the cores busy doing arithmetic rather than waiting on memory, I/O, or communication.
 
 ## Memory
 
@@ -56,7 +56,7 @@ valgrind --tool=massif PROG
 ms_print massif.out.XXX
 ```
 
-A run is memory-limited when it needs a bigger node for its RAM, or when cache misses take its time.
+`massif` measures heap capacity (whether a run needs a bigger node for its RAM). Cache misses and memory-bandwidth limits are separate and are measured with cache or counter tools such as `perf stat`, `cachegrind`, or a roofline tool.
 
 ## Changes, after you know the limit
 
@@ -79,7 +79,7 @@ Each note is one run. Name the limit: I/O, communication, compute, or memory.
 1. A 10 million element vector of 64-bit values is read as ASCII at 29.7 MB/s and as binary at 2666.4 MB/s. The elapsed time of the run is the elapsed time of the read.
 2. From 1 node to 32 nodes, speedup falls away from the ideal line. The extra time tracks message size, topology, and synchronization.
 3. The total work stays fixed. On P processors the speedup is close to P, and the cores are doing the arithmetic.
-4. The job only runs after you move it to a node with more RAM. `valgrind --tool=massif` shows a large footprint, and the time is cache misses.
+4. The job only runs after you move it to a node with more RAM, and `valgrind --tool=massif` shows a large heap footprint.
 
 ::: solution
 ## Solution
@@ -87,7 +87,7 @@ Each note is one run. Name the limit: I/O, communication, compute, or memory.
 1. I/O. The deck separates this limit by the elapsed time of the read or write, and by format. ASCII and binary on the same vector differ by the speeds in the table. A parallel format is the other lever the deck names.
 2. Communication. The deck says this cost grows as more processes take part, and that it depends on message size, topology, and synchronization. The ideal-versus-real speedup curve is the picture of that gap.
 3. Compute. The deck's ideal, at fixed total work, is a speedup of P on P processors. Counter tools are how you confirm the cores are doing that arithmetic. They are not themselves the limit.
-4. Memory. The footprint is how much RAM the run uses. The deck says it can cause cache misses and can force you onto a larger node. `massif` is the measurement named for that footprint.
+4. Memory (capacity). `massif` measures heap RAM usage and confirms why the run needed a larger-memory node; cache misses and memory-bandwidth limits are diagnosed separately with hardware counters or a roofline.
 :::
 ::::
 

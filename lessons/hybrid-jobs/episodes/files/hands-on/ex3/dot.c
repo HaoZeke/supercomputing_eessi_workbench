@@ -16,14 +16,20 @@ double dot(size_t n, double *x, double *y) {
 
 int main(int argc, char **argv) {
     double result = 0.0;
-    double start, end, elapsed_time;
+    clock_t start, end;
+    double elapsed_time;
 
     if (argc != 2) {
         fprintf(stderr, "Usage: %s <N>\n", argv[0]);
         return 1;
     }
 
-    const size_t n = (size_t)strtoull(argv[1], NULL, 10);  // Size of the vectors from command line input
+    char *endptr = NULL;
+    const size_t n = (size_t)strtoull(argv[1], &endptr, 10);  // Size of the vectors from command line input
+    if (*argv[1] == '\0' || *endptr != '\0' || n == 0) {
+        fprintf(stderr, "Invalid size N: %s (use a positive integer without commas)\n", argv[1]);
+        return 1;
+    }
 
     printf("Length of the arrays: %zu\n", n);
 
@@ -39,8 +45,8 @@ int main(int argc, char **argv) {
 
     // Initialize the vectors
     for (size_t i = 0; i < n; i++) {
-        x[i] = 1.0 * sin((double)i);  // Each rank initializes its local x with trigonometric functions
-        y[i] = 0.5 * cos((double)i);  // Each rank initializes its local y with trigonometric functions
+        x[i] = 1.0 * sin((double)i);  // Initialize x with a trigonometric function
+        y[i] = 0.5 * cos((double)i);  // Initialize y with a trigonometric function
     }
 
     // Start the timer

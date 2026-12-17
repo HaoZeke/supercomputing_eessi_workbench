@@ -2,8 +2,8 @@
 title: "Setup"
 ---
 
-You need a shell on a machine with EESSI 2026.06 mounted (see [Course Setup](https://supersurf.rgoswami.me/setup.html) and [Software from EESSI](https://supersurf.rgoswami.me/eessi/)).
-Episode 10 needs a Linux machine and no cluster; episodes 2 to 9 and 11 run jobs on a Slurm cluster.
+You need a shell on a machine with EESSI 2026.06 mounted (Episode 12 uses EESSI 2025.06; see [Course Setup](https://supersurf.rgoswami.me/setup.html) and [Software from EESSI](https://supersurf.rgoswami.me/eessi/)).
+Episode 10 needs a Linux machine and no cluster; episodes 2 to 9, 11, and 12 run jobs on a Slurm cluster.
 The outputs shown in the episodes were recorded on such a cluster in December 2026.
 Some were recorded with releases older than the ones in the table below; an output that prints a version shows the release it came from.
 User names, job numbers and site paths are replaced by placeholders; nothing else is edited.
@@ -14,8 +14,10 @@ Each tool is one static binary with a published checksum.
 A site may already provide them as modules; check first:
 
 ```bash
-module avail eb-local eessi-arch-guard eb-keep-logs eb-staged-rebuild eb-stack
+module avail eb-local eessi-arch-guard eb-keep-logs eb-staged-rebuild eb-stack eb-pipeline
 ```
+
+Snellius sets `LMOD_EXACT_MATCH=yes`, so load modules by full name: `module load 2026`, then `module load eb-local/3.15.1`. Builds still run inside a Slurm job.
 
 To install into your own `~/.local/bin`, download a release binary and compare it with the release's `SHA256SUMS`:
 
@@ -25,6 +27,7 @@ base=https://github.com/stackhands/eb-local/releases/download/v$v
 curl -sSfLO "$base/eb-local-$v-x86_64-linux-musl"
 curl -sSfLO "$base/SHA256SUMS"
 sha256sum --check --ignore-missing SHA256SUMS
+mkdir -p ~/.local/bin
 install -m 755 "eb-local-$v-x86_64-linux-musl" ~/.local/bin/eb-local
 eb-local --version
 ```
@@ -55,6 +58,7 @@ curl -sSfLO "$base/eb_stack-x86_64-unknown-linux-musl.tar.xz"
 curl -sSfLO "$base/sha256.sum"
 sha256sum --check --ignore-missing sha256.sum
 tar -xJf eb_stack-x86_64-unknown-linux-musl.tar.xz
+mkdir -p ~/.local/bin
 install -m 755 eb_stack-x86_64-unknown-linux-musl/eb-stack ~/.local/bin/
 ```
 
@@ -115,6 +119,7 @@ The template pins its own releases of each tool; some are older than the current
 ## A different EESSI version
 
 `eb-local` loads `EESSI/2026.06` and `EESSI-extend/2026.06-easybuild` unless told otherwise.
+On Snellius, the 2026 stack is EESSI 2026.06 selected via `module load 2026` (which also applies Snellius runtime overlays such as for `OpenMPI/5.0.10-GCC-15.2.0`), and users install software with `eb-local/3.15.1` inside a Slurm job using `--constraint=scratch-node` and an existing setgid `--project` directory.
 To work on an older stack, name both modules before initialising EESSI, in interactive shells and in every batch script:
 
 ```bash

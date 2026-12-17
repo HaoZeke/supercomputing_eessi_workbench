@@ -20,7 +20,7 @@ exercises: 15
 
 ## What you need
 
-- `eb-local` 3.14.2 on `PATH`, on the sending and on the receiving machine ([Setup](../learners/setup.md)).
+- `eb-local` 3.15.1 on `PATH`, on the sending and on the receiving machine ([Setup](../learners/setup.md)).
 - A module you built into your own prefix or a project prefix.
   The commands use `my-tool/1.2.3-foss-2026.1` in its place; `eb-local list` prints the names you have.
   The recorded outputs use the GROMACS build of [the GROMACS episode](08-user-request-gromacs-plumed.md); the job script in its Step 4 recreates that build in about 75 minutes on a full node.
@@ -35,7 +35,7 @@ exercises: 15
 
 Three things work without any of this episode:
 
-- **Build it in the shared place.** If the group has a project directory, install there from the start (`eb-local --project DIR`, or `EESSI_PROJECT_INSTALL=DIR` with EESSI-extend).
+- **Build it in the shared place.** If the group has an existing setgid project directory, install there from the start inside a Slurm job (`eb-local --project DIR` with `--constraint=scratch-node` on Snellius, or `EESSI_PROJECT_INSTALL=DIR` with EESSI-extend).
   Nothing ever moves.
   This is enough for most groups.
 - **Rebuild from the recipe.** Send the [easyconfig](../learners/reference.md#glossary) and its patches.
@@ -61,7 +61,7 @@ Moving that top slice with plain `tar`, `cp`, or `rsync` fails in five predictab
 
 | Situation | Recommended workflow |
 |---|---|
-| Colleagues on the same cluster building together from the start | Install directly into one setgid project tree with `eb-local --project DIR` |
+| Colleagues on the same cluster building together from the start | Install directly into an existing setgid project tree with `eb-local --project DIR` inside a Slurm job (`--constraint=scratch-node` on Snellius) |
 | Moving a verified personal build into a group tree on the same cluster | `eb-local closure promote MODULE --project /project/team/eb-overlay` |
 | Moving a build to another cluster or air-gapped node (shorter or equal prefix) | `closure export --sign` -> `closure verify` -> `closure import` |
 | Updating a destination that already has shared dependencies | `closure have` on destination -> `closure export --have` -> `closure import` |
@@ -99,7 +99,7 @@ closure plan for /project/mygroup/eb-overlay
 ```
 
 One module goes into the archive (`+`).
-The six it depends on stay in EESSI (`~`): the receiver has them already, at the same path, which is why the archive is 127 MB of GROMACS and not a [toolchain](../learners/reference.md#glossary).
+The six it depends on stay in EESSI (`~`): the receiver has them already, at the same path, which is why the payload is 127 MB uncompressed (52 MB compressed) of GROMACS and not a [toolchain](../learners/reference.md#glossary).
 `bin_refs=yes` says 15 ELF files embed the install prefix; that decides how an import to a different path can proceed.
 
 ::: spoiler
@@ -145,7 +145,7 @@ eb-local closure promote my-tool/1.2.3-foss-2026.1 \
 
 - Acquires a group-aware `flock` lock (`GroupLock` from `zig-common`) and refuses world-writable project directories with exit code `2`.
 - Stages onto the destination filesystem, rewrites prefixes using `zig-common`'s ELF-aware relocator (inspecting `.dynamic` and `SHT_DYNSYM` offsets and dropping stale `__pycache__` bytecode), and checks every relocated ELF binary with `elfcheck`.
-- Commits software directories before modulefiles with group-readable/writable permissions (using atomic `renameat2(RENAME_EXCHANGE)` when replacing an existing module with `--force`).
+- Commits software directories before modulefiles with group-readable/writable permissions (using atomic `renameat2(RENAME_EXCHANGE)` where supported, or three journalled renames on GPFS, when replacing an existing module with `--force`).
 - Invalidates stale Lmod spider caches and writes a receipt under `/project/mygroup/eb-overlay/.eb-local/closures/<closure_id>.json`.
 
 ::: spoiler
@@ -161,6 +161,7 @@ mkdir -p "$dst/software/my-tool" "$dst/modules/all/my-tool"
 
 # software first
 cp -a "$src/software/my-tool/1.2.3-foss-2026.1" "$dst/software/my-tool/"
+chmod -R g+rX "$dst/software/my-tool/1.2.3-foss-2026.1"
 grep -rIl "$HOME/eessi" "$dst/software/my-tool/1.2.3-foss-2026.1" \
     | xargs -r sed -i "s#$HOME/eessi#/project/mygroup/eb-overlay#g"
 find "$dst/software/my-tool/1.2.3-foss-2026.1" -name __pycache__ -prune -exec rm -rf {} +
@@ -268,7 +269,7 @@ Step 8 of [episode 12](12-user-request-lammps.md) runs them, with a damaged copy
 ```bash
 cd /project/mygroup/eb-overlay
 tar --sort=name --mtime=@0 --owner=0 --group=0 -cf - versions | zstd -19 -o ~/gmx-plumed.tar.zst
-sha256sum ~/gmx-plumed.tar.zst > ~/gmx-plumed.tar.zst.sha256
+(cd ~ && sha256sum gmx-plumed.tar.zst > gmx-plumed.tar.zst.sha256)
 ssh-keygen -Y sign -f ~/.ssh/id_ed25519 -n eb-local-closure-v1 ~/gmx-plumed.tar.zst
 # receiver:
 ssh-keygen -Y verify -f allowed_signers -I alice@example.org -n eb-local-closure-v1 \
@@ -432,11 +433,11 @@ Options for `closure exec` must come before `ARCHIVE`; everything after the arch
 ### By hand
 
 `closure exec` extracts the archive into a temporary directory and runs the command in a user and mount namespace of its own, with that directory mounted without write access at the original prefix.
-With the hand-made archive from Step 3, which contains `versions/`:
+With a hand-made archive packed as in Step 3 (containing `versions/`), here `my-tool-1.2.3.tar.zst` from `/home/u1/eessi`:
 
 ```bash
 d=$(mktemp -d)
-zstd -dc my-tool.tar.zst | tar -x -C "$d"
+zstd -dc my-tool-1.2.3.tar.zst | tar -x -C "$d"
 bin=/home/u1/eessi/versions/2026.06/software/linux/x86_64/amd/zen2/software/my-tool/1.2.3-foss-2026.1/bin
 unshare --user --map-root-user --mount sh -c \
     'mount --bind "$1" /home/u1/eessi && shift && exec "$@"' _ "$d" "$bin/my-tool" --version
@@ -474,7 +475,7 @@ This lesson has no copy of one.
 :::: challenge
 ## Diagnose a broken `rsync` transfer
 
-A postdoc built `MyApp/2.0-GCC-14.3.0` into `/home/alice/eessi` on a `zen4` node, ran `rsync -a /home/alice/eessi/ /project/team/eessi/`, and told the lab to `module use /project/team/eessi/...`.
+A postdoc built `MyApp/2.0-GCC-15.2.0` into `/home/alice/eessi` on a `zen4` node, ran `rsync -a /home/alice/eessi/ /project/team/eessi/`, and told the lab to `module use /project/team/eessi/...`.
 Colleagues see `libmyapp.so: cannot open shared object file` and intermittently missing modules while Alice updates builds.
 Name three failures in the `rsync` approach and write the single `eb-local` command that replaces it safely.
 
@@ -488,7 +489,7 @@ Name three failures in the `rsync` approach and write the single `eb-local` comm
 Replace the `rsync` with:
 
 ``` bash
-eb-local closure promote MyApp/2.0-GCC-14.3.0 --project /project/team/eessi
+eb-local closure promote MyApp/2.0-GCC-15.2.0 --project /project/team/eessi
 ```
 
 :::

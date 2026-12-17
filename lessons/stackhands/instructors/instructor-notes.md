@@ -24,7 +24,7 @@ Episodes 7 to 10 take 125 minutes of teaching and 75 minutes of exercises: 200 m
 Episode 11 takes 40 minutes of teaching and 20 minutes of exercises: 60 minutes, a short third session or the last hour of the second.
 Episode 12 takes 50 minutes of teaching and 20 minutes of exercises: 70 minutes.
 Its Step 8 is 15 of those minutes and can be left for self-study.
-It needs episode 2 and nothing else, so it also works as the worked example right after episode 8.
+It needs Episode 2 and a Slurm cluster with EESSI 2025.06 mounted (EESSI 2026.06 does not carry LAMMPS yet), so it also works as the worked example right after Episode 8 when both stacks are available.
 All twelve come to 550 minutes, 9 hours and 10 minutes.
 
 The course schedule gives Part IV 4 hours.
@@ -35,8 +35,8 @@ Teach Episodes 7 to 12 in a second session, or assign them as reading after the 
 
 - **Researchers building and sharing custom packages** need Episodes 1, 2, 3, and 6 (`eb-local`, `eessi-arch-guard`, and `eb-local closure`).
 - **Site operators and research software engineers who run shared trees** need Episodes 1 to 6, especially Episodes 4, 5, and 6 (`eb-stack`, `eb-pipeline`, `eb-staged-rebuild`, `eb-keep-logs`, `rfc9162`, and `eb-local closure`).
-- **Advisors who answer install requests** need Episode 8 after Episode 2.
-  It is one service-desk request from the first `module avail` to the reply, with a failed job in the middle.
+- **Advisors who answer install requests** need Episode 8 (and optionally Episode 12) after Episode 2.
+  Episode 8 is one service-desk request from the first `module avail` to the reply, with a failed job in the middle; Episode 12 adds a plugin build on EESSI 2025.06.
 - **People who package software that has no recipe** need Episode 7.
   It uses every tool from Episodes 2 to 6, so teach it after them.
 - **Sites with several CPU types and one build machine** need Episode 9, after Episodes 2 and 3.
@@ -70,6 +70,9 @@ Teach Episodes 7 to 12 in a second session, or assign them as reading after the 
   Five commands have no recorded output yet, and the episode says so at each: `forward --users`, `forward --list`, `takeover` with `--ledger-config`, `ledger verify --links` and `giveback --expect-lib-change`.
   Describe what they print from the reference and do not promise the room a listing.
   All three exercises are answered on paper, from the outputs in the episode.
+
+- **Episode 12 (50 + 20 minutes).** Requires EESSI 2025.06 (`EESSI_VERSION=2025.06`, `EB_LOCAL_STACK_MODULE=EESSI/2025.06`, `EB_LOCAL_STACK_EXTEND=EESSI-extend/2025.06-easybuild`), because EESSI 2026.06 does not carry LAMMPS yet.
+  Step 8 (15 minutes) walks through by-hand closure promotion and relocation and can be assigned as self-study.
 
 ## Companion material
 

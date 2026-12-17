@@ -26,9 +26,9 @@ exercises: 20
 
 ## What you need
 
-- `eb-local` 3.14.2, `eb-staged-rebuild` 3.3.1 and `eb-stack` 0.14.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
-- EESSI 2026.06 mounted, and a scratch prefix on a shared file system that you may write.
-  The commands use `/project/mygroup/eb-overlay` in its place.
+- `eb-local` 3.15.1, `eb-staged-rebuild` 3.5.0 and `eb-stack` 0.17.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
+- EESSI 2026.06 mounted, and existing setgid (`chmod g+s`) project prefixes on a shared file system that you may write.
+  The commands use `/project/mygroup/eb-overlay` and `/project/mygroup/gsl-fix` in their place.
   Do not use a tree that other people load modules from.
 - For the GSL steps: a Slurm job for two builds.
   The GSL rebuild took 251 s on 32 cores.
@@ -42,8 +42,8 @@ You write two files, `fwdhello.c` and `fwdhello-1.0-GCC-15.2.0.eb`, and this epi
 The `demo/1` commands run against fixture trees that one script in the `eb-staged-rebuild` repository makes and removes:
 
 ```bash
-git clone https://github.com/stackhands/eb-staged-rebuild.git
-bash eb-staged-rebuild/docs/examples/forward.sh
+git clone https://github.com/stackhands/eb-staged-rebuild.git ~/eb-staged-rebuild
+bash ~/eb-staged-rebuild/docs/examples/forward.sh
 ```
 
 The script needs `eb-staged-rebuild` and a C compiler on `PATH`.
@@ -93,20 +93,18 @@ mkdir -p ledger keys heads
 openssl genpkey -algorithm ed25519 -out keys/ledger.pem
 chmod 400 keys/ledger.pem
 openssl pkey -in keys/ledger.pem -pubout -out keys/ledger.pub
-cat ledger/config.json
-```
-
-```output
+cat > ledger/config.json <<EOF
 {
-  "eb_stack": "/home/user/.local/bin/eb-stack",
-  "log": "/home/user/forward-howto/ledger/stack.jsonl",
-  "key": "/home/user/forward-howto/keys/ledger.pem",
-  "public_key": "/home/user/forward-howto/keys/ledger.pub",
-  "head": "/home/user/forward-howto/heads/head.json",
+  "eb_stack": "$(command -v eb-stack)",
+  "log": "$PWD/ledger/stack.jsonl",
+  "key": "$PWD/keys/ledger.pem",
+  "public_key": "$PWD/keys/ledger.pub",
+  "head": "$PWD/heads/head.json",
   "actor": "alice",
   "stack": "2026.06",
   "target": "x86_64/amd/zen4"
 }
+EOF
 ```
 
 The consumer, `main.c`, prints what `demo()` returns and waits when it has an argument:
@@ -468,6 +466,8 @@ sanity_check_commands = ['fwdhello']
 moduleclass = 'tools'
 ```
 
+Run inside a Slurm job (on Snellius: with `--constraint=scratch-node`, `module load 2026`, and `module load eb-local/3.15.1`):
+
 ```bash
 eb-local --project /project/mygroup/eb-overlay fwdhello-1.0-GCC-15.2.0.eb --robot="$PWD"
 eb-local check "$T/software/fwdhello/1.0-GCC-15.2.0/bin/fwdhello"
@@ -499,7 +499,7 @@ depends_on("GSL/2.8-GCC-15.2.0")
 
 Build the patched GSL as a real tree: same name, same version, same toolchain module.
 Here the replacement is an unpatched rebuild into a second prefix, which is enough to show which file is loaded.
-EasyBuild skips a module that is already available, so the build needs `--rebuild`:
+EasyBuild skips a module that is already available, so the build needs `--rebuild` (again inside a Slurm job, with `--constraint=scratch-node` on Snellius):
 
 ```bash
 eb-local --project /project/mygroup/gsl-fix GSL-2.8-GCC-15.2.0.eb --rebuild
@@ -534,6 +534,7 @@ A new link is made beside the old one and renamed over it; `rename(2)` replaces 
 
 ```bash
 ln -s "$new" "$F.next" && mv -T "$F.next" "$F"
+export PATH=$T/software/fwdhello/1.0-GCC-15.2.0/bin:$PATH
 fwdhello
 LD_DEBUG=libs fwdhello 2>&1 | grep 'calling init:.*libgsl\.' | awk '{print $NF}' | xargs realpath
 ```
@@ -572,8 +573,8 @@ Remove it when the usage log has been quiet for your site's grace period; `eb-ke
 ## The same cycle with the tools
 
 The steps above keep no record and take no lock.
-`eb-staged-rebuild` 3.3.1 owns the link, the hidden [generations](../learners/reference.md#glossary) and their journal.
-`eb-local` 3.14.2 knows which layer is selected, which [CPU target](../learners/reference.md#glossary) the shell works for, where the base repository is, and which trees bind to a name.
+`eb-staged-rebuild` 3.5.0 owns the link, the hidden [generations](../learners/reference.md#glossary) and their journal.
+`eb-local` 3.15.1 knows which layer is selected, which [CPU target](../learners/reference.md#glossary) the shell works for, where the base repository is, and which trees bind to a name.
 Three `eb-local` commands join the two:
 
 | Command | Runs underneath | What `eb-local` adds |
