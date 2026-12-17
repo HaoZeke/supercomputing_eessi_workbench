@@ -34,7 +34,7 @@ The data servers hold the bytes. Once the metadata server has said where a large
 
 `ls` of a directory with a huge number of names is almost all metadata. Reading one 10 GB file is one metadata lookup and then a long transfer from the data servers. The second case is what the fast disks are built for. The first case can leave those disks idle while the metadata server has a queue of its own.
 
-On Snellius the scratch areas share a GPFS file system. A path that `realpath` prints under `/gpfs/scratch1/` is that file system. Home is a different file system: smaller, and backed up. You will use both. You should not use them for the same kind of file.
+On Snellius, `scratch-shared` and `scratch-local` share a GPFS file system (whereas `scratch-node` is node-local NVMe). A path that `realpath` prints under `/gpfs/scratch1/` is that GPFS file system. Home is a different file system: smaller, and backed up. You will use both. You should not use them for the same kind of file.
 
 ![Where a file goes. The nodes drawn are home, scratch-shared, project, and scratch-node. The arrows read large job output, files the group shares, and hottest temporary files.](fig/filesystems.svg){alt='Where a file goes. The nodes drawn are home, scratch-shared, project, and scratch-node. The arrows read large job output, files the group shares, and hottest temporary files.'}
 

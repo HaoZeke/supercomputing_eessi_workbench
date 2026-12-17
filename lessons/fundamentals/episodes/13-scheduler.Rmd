@@ -32,7 +32,7 @@ and when.
 The following illustration compares these tasks of a job scheduler to a waiter
 in a restaurant. If you can relate to an instance where you had to wait for a
 while in a queue to get in to a popular restaurant, then you may now understand
-why sometimes your job do not start instantly as in your laptop.
+why sometimes your jobs do not start instantly as on your laptop.
 
 ![](fig/restaurant_queue_manager.svg){alt="Compare a job scheduler to a waiter in a restaurant" max-width="75%"}
 
@@ -130,7 +130,7 @@ JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
 
 We can see all the details of our job, most importantly that it is in the `R`
 or `RUNNING` state. Sometimes our jobs might need to wait in a queue
-(`PENDING`) or have an error (`E`).
+(`PD`, `PENDING`), finish cleaning up (`CG`, `COMPLETING`), or fail (`F`, `FAILED`).
 
 ::::::::::::::::::::::::::::::::::::::  discussion
 
@@ -262,7 +262,7 @@ for it on the cluster.
 
 ```bash
 `r config$remote$shebang`
-`r config$sched$comment` `r config$sched$flag$time` 00:01 # timeout in HH:MM
+`r config$sched$comment` `r config$sched$flag$time` 00:01:00 # timeout in HH:MM:SS
 
 echo -n "This script is running on "
 sleep 20 # time in seconds
@@ -283,7 +283,7 @@ Why are the `r config$sched$name` runtime and `sleep` time not identical?
 
 Resource requests are typically binding. If you exceed them, your job will be
 killed. Let's use wall time as an example. We will request 1 minute of
-wall time, and attempt to run a job for two minutes.
+wall time, and attempt to run a job for four minutes.
 
 ```bash
 `r config$remote$prompt` cat example-job.sh
@@ -292,14 +292,14 @@ wall time, and attempt to run a job for two minutes.
 ```bash
 `r config$remote$shebang`
 `r config$sched$comment` `r config$sched$flag$name` long_job
-`r config$sched$comment` `r config$sched$flag$time` 00:01 # timeout in HH:MM
+`r config$sched$comment` `r config$sched$flag$time` 00:01:00 # timeout in HH:MM:SS
 
 echo "This script is running on ... "
 sleep 240 # time in seconds
 hostname
 ```
 
-Submit the job and wait for it to finish. Once it is has finished, check the
+Submit the job and wait for it to finish. Once it has finished, check the
 log file.
 
 ```bash
@@ -344,7 +344,7 @@ return of your command prompt indicates that the request to cancel the job was
 successful.
 
 ```bash
-`r config$remote$prompt` `r config$sched$del` 38759
+`r config$remote$prompt` `r config$sched$del` 13
 # It might take a minute for the job to disappear from the queue...
 `r config$remote$prompt` `r config$sched$status` `r config$sched$flag$user`
 ```

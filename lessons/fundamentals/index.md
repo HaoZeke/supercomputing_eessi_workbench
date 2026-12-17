@@ -45,6 +45,6 @@ welcome.
 ## For Instructors
 
 If you are teaching this lesson in a workshop, please see the
-[Instructor notes](instructors/instructor-notes.md).
+[Instructor notes](instructors/surf-notes.md).
 
 ::::::::::::::::::::::::::::::::::::::::::::::::::

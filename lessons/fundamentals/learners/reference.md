@@ -57,7 +57,7 @@ spirit, a Megabyte is 1024 Kilobytes.
 To address this ambiguity, the [International System of
 Quantities](https://en.wikipedia.org/wiki/International_System_of_Quantities)
 standardizes the *binary* prefixes (with base of 2<sup>10</sup>\=1024) by the
-prefixes Kibi (ki), Mebi (Mi), Gibi (Gi), etc. For more details, see
+prefixes Kibi (Ki), Mebi (Mi), Gibi (Gi), etc. For more details, see
 [here](https://en.wikipedia.org/wiki/Binary_prefix).
 
 ### "No such file or directory" or "symbol 0096" Errors
@@ -70,8 +70,8 @@ instead of showing the transfer rate in real time, the following command fails
 mysteriously.
 
 ```bash
-{{ site.local.prompt }} rsync —progress my_precious_data.txt {{ site.remote.user }}@{{ site.remote.login }}
-rsync: link_stat "/home/{{ site.local.user }}/—progress" failed:
+[you@laptop:~]$ rsync —progress my_precious_data.txt YOUR_LOGIN@CLUSTER:
+rsync: link_stat "/home/you/—progress" failed:
 No such file or directory (2)
 rsync error: some files/attrs were not transferred (see previous errors)
 (code 23) at main.c(1207) [sender=3.1.3]
@@ -80,7 +80,7 @@ rsync error: some files/attrs were not transferred (see previous errors)
 The correct command, different only by two characters, succeeds:
 
 ```bash
-{{ site.local.prompt }} rsync --progress my_precious_data.txt {{ site.remote.user }}@{{ site.remote.login }}
+[you@laptop:~]$ rsync --progress my_precious_data.txt YOUR_LOGIN@CLUSTER:
 ```
 
 We have done our best to wrap all commands in code blocks, which prevents this
@@ -94,7 +94,7 @@ to transfer? Or perhaps we're simply not sure which files we want to transfer
 yet. `sftp` is an interactive way of downloading and uploading files. Connect to a cluster with `sftp`. It works the same way as SSH:
 
 ```bash
-{{ site.local.prompt }} sftp yourUsername@remote.computer.address
+[you@laptop:~]$ sftp YOUR_LOGIN@CLUSTER
 ```
 
 This will start what appears to be a bash shell (though our prompt says

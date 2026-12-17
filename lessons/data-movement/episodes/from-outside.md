@@ -21,21 +21,28 @@ exercises: 5
 
 ## From your own computer
 
-`scp` starts again from the first file if the transfer stops. `rsync` continues a partial file. Globus moves between endpoints you registered. On Snellius, the iRODS iCommands in the next block are the documented 2023 modules. The Data Archive is `/archive/$USER` on login and staging nodes only. `daget` stages tape. `/archive` is on login and staging nodes only. Research Drive works as an rclone WebDAV remote. SURF documents the setup.
+`scp` starts again from the first file if the transfer stops. `rsync` continues a partial file. Globus moves between endpoints you registered. On Snellius, the iRODS iCommands in the login-node block below are the documented 2023 modules. The Data Archive is `/archive/$USER` on login and staging nodes only, and `daget` stages files from tape. Research Drive works as an rclone WebDAV remote. SURF documents the setup.
 
-`SRC` and `DEST` are Globus endpoints you registered. `RD` is the rclone remote in the SURF Research Drive example.
+`$SRC` and `$DEST` are shell variables holding the UUIDs of Globus collections (endpoints) you registered. `RD` is the rclone remote name in the SURF Research Drive example. Replace `YOUR_LOGIN` with your Snellius login in both the user and path positions (a laptop's `$USER` rarely matches your cluster login).
+
+From your laptop:
 
 ```bash
-scp -r run/ USER@snellius.surf.nl:/scratch-shared/$USER/run
+scp -r run/ YOUR_LOGIN@snellius.surf.nl:/scratch-shared/YOUR_LOGIN/run
 rsync -a --partial --info=progress2 run/ \
-  USER@snellius.surf.nl:/scratch-shared/$USER/run/
-globus transfer SRC:run/ DEST:run/
+  YOUR_LOGIN@snellius.surf.nl:/scratch-shared/YOUR_LOGIN/run/
+globus transfer --recursive "$SRC:~/run/" "$DEST:~/run/"
+rclone copy run/ RD:run/
+```
+
+On a Snellius login node (for iRODS and the Data Archive; run `iinit` once before the first `iput`):
+
+```bash
 module load 2023
 module load iRODS-iCommands/4.3.0
 iput -r run
 daget /archive/$USER/run
 srun -t 1:00:00 -p staging cp -r /archive/$USER/run /scratch-shared/$USER/
-rclone copy run/ RD:run/
 ```
 
 `snellius.surf.nl` is the SSH host. `archive.surf.nl` is the Data Archive login host.
@@ -53,13 +60,13 @@ The SURF pages, by topic:
 
 ## The transfer stops halfway
 
-You started `scp -r run/ USER@snellius.surf.nl:/scratch-shared/$USER/run` and the connection dropped. You still have a partial tree on scratch. Which command continues that partial copy, and which command starts again from the first file?
+You started `scp -r run/ YOUR_LOGIN@snellius.surf.nl:/scratch-shared/YOUR_LOGIN/run` and the connection dropped. You still have a partial tree on scratch. Which command continues that partial copy, and which command starts again from the first file?
 
 ::: solution
 
 ## Solution
 
-`rsync -a --partial --info=progress2` continues a partial file. Run the same command again. `scp` starts again from the first file if the transfer stops.
+`rsync -a --partial --info=progress2 run/ YOUR_LOGIN@snellius.surf.nl:/scratch-shared/YOUR_LOGIN/run/` continues from the partial tree, and if that transfer drops too you run the same `rsync` command again to resume. `scp` starts again from the first file (and re-running `scp -r run/ ...:/run` onto an existing `run` directory copies into `run/run`).
 
 :::
 
@@ -69,7 +76,7 @@ You started `scp -r run/ USER@snellius.surf.nl:/scratch-shared/$USER/run` and th
 
 - `scp` starts again from the first file. `rsync -a --partial` continues.
 - Globus uses endpoints you registered (`SRC`, `DEST`). iRODS iCommands on Snellius are the 2023 modules `iRODS-iCommands/4.3.0`.
-- `/archive/$USER` is on login and staging nodes. `daget` stages tape. `/archive` is on login and staging nodes only.
+- `/archive/$USER` is mounted on login and staging nodes only. `daget` stages files from tape.
 - `archive.surf.nl` is the Data Archive login host. `snellius.surf.nl` is the SSH host.
 - Research Drive is an rclone WebDAV remote named `RD` in the SURF example.
 

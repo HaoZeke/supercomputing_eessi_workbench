@@ -34,8 +34,8 @@ Currently Loaded Modules:
  13) UCX/1.8.0-GCCcore-x.y.z
 ```
 
-So in this case, loading the `GROMACS` module (a bioinformatics software
-package), also loaded `GMP/6.2.0-GCCcore-x.y.z` and
+So in this case, loading the `GROMACS` module (a molecular dynamics software
+package) also loaded `OpenMPI/4.0.3-GCC-x.y.z` and
 `SciPy-bundle/2020.03-foss-2020a-Python-3.x.y` as well. Let's try unloading the
 `GROMACS` package.
 

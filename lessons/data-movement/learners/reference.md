@@ -32,7 +32,7 @@ project
 : File system for a group's long-lived data.
 
 node disk
-: Disk on the compute node. Inside a job it is `$TMPDIR`. It is removed when the job ends.
+: Local disk on the compute node. On the course cluster it is `$TMPDIR`; on Snellius, request `--constraint=scratch-node` so `$TMPDIR` points to NVMe instead of GPFS scratch-local. A node disk is removed when the job ends.
 
 partial file
 : The incomplete file `--partial` leaves behind so the next `rsync` continues.
@@ -47,4 +47,4 @@ mpiFileUtils
 : MPI programs for a large tree: `dwalk`, `dcp`, `dsync`, `drm`, `dtar`. EESSI 2023.06 and 2025.06 do not provide them. The course cluster has them installed.
 
 Data Archive
-: Tape at `/archive/$USER` on Snellius login and staging nodes. `/archive` is on login and staging nodes only. The login host is `archive.surf.nl`.
+: Tape at `/archive/$USER`, mounted on Snellius login and staging nodes only. The login host is `archive.surf.nl`.

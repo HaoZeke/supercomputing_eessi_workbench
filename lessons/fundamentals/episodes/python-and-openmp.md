@@ -57,7 +57,7 @@ Slurm writes the script's stdout to `slurm-<jobid>.out` in the directory where y
 
 ## OpenMP pi
 
-`pi.c` integrates `4/(1+x^2)` from 0 to 1 with the midpoint rule, `100000000` steps. The loop is `#pragma omp parallel for reduction(+:sum)`. Each rank of the loop adds into a private sum, and OpenMP adds those into one `sum` at the end. The print is:
+`pi.c` integrates `4/(1+x^2)` from 0 to 1 with the midpoint rule, `100000000` steps. The loop is `#pragma omp parallel for reduction(+:sum)`. Each thread adds into a private sum, and OpenMP adds those into one `sum` at the end. The print is:
 
 ```text
 pi = 3.141592654; threads = N; elapsed = ... s
@@ -125,3 +125,9 @@ Check `sinfo` before you quote a core count in the room.
 
 ::::::
 ::::::::::::
+
+::: keypoints
+- Load the stack and software modules explicitly inside each batch script.
+- OpenMP splits work across threads on one node; `OMP_NUM_THREADS` controls the thread count within `SLURM_CPUS_PER_TASK`.
+- Pass `--cpus-per-task` on the `sbatch` command line to override a script's core count on a smaller node without editing the script.
+:::

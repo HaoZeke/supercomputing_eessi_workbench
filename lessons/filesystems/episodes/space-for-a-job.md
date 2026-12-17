@@ -37,11 +37,11 @@ This script is the check. It prints the node, lists the directory, creates one e
 #SBATCH -p rome
 
 hostname
-ls -l $TMPDIR
+ls -l "$TMPDIR"
 touch "$TMPDIR/testfile.foo"
-ls -l $TMPDIR
-echo $TMPDIR
-realpath $TMPDIR
+ls -l "$TMPDIR"
+echo "$TMPDIR"
+realpath "$TMPDIR"
 ```
 
 `-t 5` asks for five minutes. `-J files` is the job name. The script's partition line is `-p rome`, as published. Leave that line as it is in the file. Submit the file with `sbatch`. Running it with `bash` would put the work on the login node.
@@ -70,7 +70,7 @@ Read it from the top. `hostname` is the compute node, `tcn386`, not a login node
 
 `echo $TMPDIR` prints `/scratch-local/scur1448.<jobid>`. `realpath` prints `/gpfs/scratch1/nodespecific/tcn386/scur1448.<jobid>`. Those are two names for one directory. The job id changes. The node in this pair does not: both jobs ran on `tcn386`.
 
-Scratch-local can still be listed after the job has written the file. It counts against the scratch quota until it expires. The table in the previous episode gives it 6 days. From a Snellius login node the source notes listed leftover directories with:
+Scratch-local can still be listed after the job has written the file. It counts against the scratch quota until it expires. The table in "The file systems" gives it 6 days. From a Snellius login node the source notes listed leftover directories with:
 
 ``` bash
 ls -ld /gpfs/scratch1/nodespecific/*/scur1448.*
@@ -114,13 +114,13 @@ When the output file appears, compare it with the `tcn386` transcript. Your job 
 ::: solution
 ## Solution
 
-The output has six parts:
+The output has five parts:
 
 1. A compute-node hostname, not your login node.
 2. `total 0` from the first `ls -l`, with no filename.
 3. `total 0` and `testfile.foo` from the second `ls -l`. The size is 0: `touch` creates an empty file.
 4. `echo` printing `$TMPDIR`.
-5. `realpath` printing another absolute path for that same directory.
+5. `realpath` printing the resolved absolute path for that same directory.
 
 On Snellius the two paths look like `/scratch-local/$USER.<jobid>` and `/gpfs/scratch1/nodespecific/<node>/$USER.<jobid>`. A second submit gets a new job id in the name, even on the same node.
 
@@ -196,7 +196,7 @@ iend=8 wdir=TMPDIR sbatch run.sh
 ::: sites scale-two-core
 :::
 
-The other lines in that tab belong to later lessons. Use the `run.sh` line.
+The other lines in that tab belong to other lessons. Use the `run.sh` line.
 
 ::: caution
 ## Do not fill home
@@ -234,7 +234,7 @@ The program prints, for each `n`, a line of this shape, then the script prints `
 Printing 1000000 elements
 ```
 
-The seconds, the size, and the rate depend on the node. ASCII is about 9 bytes per value (`0.123456` and a newline), so the 10^6 file is about 9 MB and the 10^7 file is about 90 MB. Do not expect those sizes to the last digit. Do expect the size to grow by about ten times when `n` grows by ten times.
+The seconds and the rate depend on the node. Each value in `[0, 1]` printed with `%.6lf\n` is 9 bytes (`0.123456` and a newline), so the 10^6 file is 9.0 MB and the 10^7 file is 90.0 MB. The size grows by ten times when `n` grows by ten times.
 
 On Snellius, `sbatch run.sh` prints four `Printing` lines: 1000000, 10000000, 100000000, and 1000000000. The default path is your home directory. Remove `ex1.dat` after you have read the rates.
 
@@ -259,19 +259,22 @@ On Snellius, create 1000 files of 1 MB in home, then copy them to scratch-shared
 :::
 
 ``` bash
-mkdir ~/file_transfer_test
+mkdir -p ~/file_transfer_test
 cd ~/file_transfer_test
 for i in {1..1000}; do
   head -c 1M </dev/urandom > "file_${i}.bin"
 done
+cd ~
 du -sh ~/file_transfer_test
 ```
 
 On the course cluster the loop is `{1..100}`.
 
-Set `DEST` to `/scratch-shared/$USER` on Snellius, or to the scratch directory from the tab. Do not set `DEST` to `$TMPDIR` in this login shell. The login node's `$TMPDIR` is the wrong disk. To use the node disk on the course cluster, put the `cp` lines in a job and let that job expand `$TMPDIR`.
+Set `DEST` to `/scratch-shared/$USER` on Snellius, or to `/scratch/$USER` (the scratch directory from the tab) on the course cluster, and create it if needed. Do not set `DEST` to `$TMPDIR` in this login shell. The login node's `$TMPDIR` is the wrong disk. To use the node disk on the course cluster, put the `cp` lines in a job and let that job expand `$TMPDIR`.
 
 ``` bash
+DEST="/scratch-shared/$USER"   # on the course cluster: DEST="/scratch/$USER"
+mkdir -p "$DEST"
 time cp -r ~/file_transfer_test "$DEST/"
 tar -C ~ -czf ~/file_transfer_test.tar.gz file_transfer_test
 du -sh ~/file_transfer_test.tar.gz
@@ -281,6 +284,7 @@ time cp ~/file_transfer_test.tar.gz "$DEST/"
 Then remove the test, in home and in `DEST`:
 
 ``` bash
+cd ~
 rm -r ~/file_transfer_test
 rm ~/file_transfer_test.tar.gz
 rm -r "$DEST/file_transfer_test"

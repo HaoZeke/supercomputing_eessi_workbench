@@ -58,7 +58,7 @@ extensively. The new step is to open a CLI on a *remote* machine, in a way that 
 ![Connect to cluster](fig/connect-to-remote.svg){alt="Connect to cluster"}
 
 Make sure you have a SSH client installed on your laptop. Refer to the
-[setup](../index.md) section for more details. SSH clients are
+[setup](../learners/setup.md) section for more details. SSH clients are
 usually command-line tools, where you provide the remote machine address as the
 only required argument. If your username on the remote system differs from what
 you use locally, you must provide that as well. If your SSH client has a

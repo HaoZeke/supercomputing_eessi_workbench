@@ -62,17 +62,18 @@ The load line for each tool is the tab. The scripts also name a version.
 
 A server and one worker run inside the allocation. The average script lists the CSV paths in `files.txt` and submits one task per line.
 
-The dependency is `hq submit --wait`. The flag returns when every task has finished. The aggregation is the next line. From `alternatives/hyperqueue/average.sh`:
+The dependency is `hq submit --wait`. The flag returns when every task has finished, and after `hq job list --all` the script runs the aggregation. From `alternatives/hyperqueue/average.sh`:
 
 ```bash
 hq submit --each-line files.txt --cpus=1 --wait \
     --stdout "$averages/%{TASK_ID}.csv" --stderr "$averages/%{TASK_ID}.err" \
     -- bash -c 'python3 ../../example_04/average.py "$HQ_ENTRY"'
+hq job list --all
 
 python3 ../aggregate.py "$averages"/*.csv > result.csv
 ```
 
-The script loads `module load 2025`, `Python/3.13.1-GCCcore-14.2.0`, and `HyperQueue/0.24.0`. The alternatives README says `module spider HyperQueue` in the Snellius 2025 stack lists 0.19.0, 0.20.0, and 0.24.0, checked on 2026-10-25. The header asks for `--ntasks=16`.
+The script initializes EESSI 2025.06 with the course CernVM-FS overlay, attempts to load `Python/3.13.1-GCCcore-14.2.0` (`2>/dev/null || true`), and loads `HyperQueue/0.24.0`. The alternatives README notes that the Snellius 2025 stack also provides HyperQueue 0.19.0, 0.20.0, and 0.24.0. The header asks for `--ntasks=16`.
 
 `profile.sh` uses the same `--each-line` and `--wait` pattern on the times file, and prints `START` and `END` around that submit.
 
@@ -182,7 +183,7 @@ The file has those nine lines:
 
 The output files next to it name the tool: `pipeline.18158.out`, `qcg.18159.out`, `hq.18160.out`, `hq-average.18161.out`, `snakemake.18162.out`, `snakemake-average.18163.out`, `fw.18164.out`, `fw-average.18165.out`, and `slurm-18166.out` for QCG-PilotJob v4 averages.
 
-Elapsed is the scheduler column. The span in the idle table is `END - START` inside the job output. On the average jobs the two agree with the table (11 s, 67 s, 25 s, 18 s). On the profile jobs they differ. Job 18158's Elapsed is `00:04:35` and the pipeline span is 267 s. Use Elapsed when you want the accounting, and the span when you want the idle formula.
+Elapsed is the scheduler column. The span in the idle table is `END - START` inside the job output. On the average jobs the two agree with the table (in `sacct` order: 11 s for HyperQueue, 67 s for Snakemake, 25 s for FireWorks, and 18 s for QCG-PilotJob). On the profile jobs they differ. Job 18158's Elapsed is `00:04:35` and the pipeline span is 267 s. Use Elapsed when you want the accounting, and the span when you want the idle formula.
 
 `sacct.txt` has no `CPUTimeRAW` column. The 2.0 SBU figure in example 4 is job `16235860`, not one of these nine. Core-hours for a new run use the example 4 format, `CPUTimeRAW / 3600`.
 

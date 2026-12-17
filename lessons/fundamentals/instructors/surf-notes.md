@@ -9,16 +9,16 @@ The hpc-intro episodes keep their upstream times. The last two episodes are from
 | Episode | Teaching | Exercises |
 | --- | --- | --- |
 | Why use a Cluster? | 15 | 5 |
-| Connecting to the remote cluster | 35 | 0 |
-| Exploring the cluster | 25 | 10 |
-| Scheduling jobs | 45 | 30 |
-| Environment variables | 10 | 5 |
-| Software modules | 30 | 15 |
-| Transferring files | 15 | 15 |
+| Connecting Securely to an HPC Cluster | 35 | 0 |
+| Working on a remote HPC system | 25 | 10 |
+| Scheduler Fundamentals | 45 | 30 |
+| Environment Variables | 10 | 5 |
+| Accessing software via Modules | 30 | 15 |
+| Transferring files with remote computers | 15 | 15 |
 | Running a parallel job | 30 | 60 |
-| Job arrays | 15 | 5 |
+| Parallelising with Job Arrays | 15 | 5 |
 | Using resources effectively | 10 | 20 |
-| Your responsibilities as an HPC user | 15 | 5 |
+| Using shared resources responsibly | 15 | 5 |
 | Accounting on Snellius | 20 | 10 |
 | Python and OpenMP on a node | 10 | 25 |
 

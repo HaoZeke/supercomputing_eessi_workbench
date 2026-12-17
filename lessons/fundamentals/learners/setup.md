@@ -77,7 +77,7 @@ workshop. Ask if you hit such a mismatch. Others in the room have likely hit it 
 ### Unix Shell on macOS
 
 On macOS, the default Unix Shell is accessible by running the Terminal program
-from the `/Application/Utilities` folder in Finder.
+from the `/Applications/Utilities` folder in Finder.
 
 To open Terminal, try one or both of the following:
 

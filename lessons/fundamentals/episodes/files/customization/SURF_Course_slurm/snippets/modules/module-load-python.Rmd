@@ -5,7 +5,7 @@
 ```
 
 ```output
-Python 3.13.5
+Python 3.13.1
 ```
 
-`module load 2025` loads EESSI 2025.06. The same `python3 --version` line is `Python 3.13.5`. `which python3` prints a path under `/cvmfs/software.eessi.io`. The exact directory depends on the CPU target, so this sample does not invent it.
+`module load 2025` loads EESSI 2025.06. `python3 --version` prints `Python 3.13.1`. `which python3` prints a path under `/cvmfs/software.eessi.io`. The exact directory depends on the CPU target, so this sample does not invent it.

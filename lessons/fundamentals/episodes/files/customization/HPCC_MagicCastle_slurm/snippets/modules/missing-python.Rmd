@@ -17,7 +17,7 @@ If we accidentally make a typo for example:
 we instead see something like:
 
 ```output
-/usr/bin/which: no pyython3 in (`r config$remote$home`/`r config$remote$user`/.local/bin:`r config$remote$home`/`r config$remote$user`/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin)
+/usr/bin/which: no pyython3 in (`r config$remote$fs$home`/`r config$remote$user`/.local/bin:`r config$remote$fs$home`/`r config$remote$user`/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin)
 ```
 
 This wall of text is actually a list of directories separated by the
@@ -25,8 +25,8 @@ This wall of text is actually a list of directories separated by the
 directories for `pyython3`, but could not find it:
 
 ```output
-`r config$remote$home`/`r config$remote$user`/.local/bin
-`r config$remote$home`/`r config$remote$user`/bin
+`r config$remote$fs$home`/`r config$remote$user`/.local/bin
+`r config$remote$fs$home`/`r config$remote$user`/bin
 /usr/local/bin
 /usr/bin
 /usr/local/sbin

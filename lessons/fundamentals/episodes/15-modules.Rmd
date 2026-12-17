@@ -73,7 +73,7 @@ To see available software modules, use `module avail`:
 snippets('modules/available-modules.Rmd')
 ```
 
-Note that piping the output through `less` allows us to search within the output using the <kbd>/</kbd> key.
+Lmod writes `module avail` output to stderr, so to page it yourself use `module avail 2>&1 | less`, then search with the <kbd>/</kbd> key.
 
 ### Listing Loaded Modules
 
@@ -181,10 +181,10 @@ Page through the output of `module avail`, since it can run to hundreds of lines
 snippets('modules/available-modules.Rmd')
 ```
 
-If the software your Slurm script runs requires on a specific version
-of a dependency, make sure you use the full name of the module, rather
-than the _default_ loaded when you give only its name (up to the first
-slash).
+Use the full module name (including version and toolchain) in Slurm scripts.
+Systems such as Snellius set `LMOD_EXACT_MATCH=yes`, which rejects bare module
+names instead of loading a default, and full names keep runs reproducible on
+clusters that do allow defaults.
 
 :::::::::::::::::::::::::::::::::::::::  challenge
 
@@ -206,7 +206,7 @@ compute node).
 
 ```output
 `r config$remote$shebang`
-`r config$sched$comment` `r config$sched$flag$partition`
+`r config$sched$comment` `r config$sched$flag$queue`=`r config$sched$queue$testing`
 `r if (!is.null(config$sched$flag$qos)) paste(config$sched$comment,config$sched$flag$qos) else ""`
 `r config$sched$comment` `r config$sched$flag$time` 00:00:30
 
@@ -219,7 +219,7 @@ python3 --version
 `r config$remote$prompt` `r config$sched$submit$name` `r config$sched$submit$options` python-module.sh
 ```
 
-The partition line comes from the site tab. On the course cluster the name is still a placeholder.
+The partition line comes from the site tab.
 
 ::: sites partition-request
 :::

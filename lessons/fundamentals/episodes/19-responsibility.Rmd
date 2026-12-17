@@ -76,8 +76,8 @@ Which of these commands would be a routine task to run on the login node?
 ## Solution
 
 Building software, creating directories, and extracting archives are common
-and acceptable > tasks for the login node: options #2 (`make`), #3
-(`mkdir`), and #5 (`tar`) are probably OK. Note that script names do not
+and acceptable tasks for the login node: options #2 (`make`), #3
+(`create_directories.sh`), and #5 (`tar`) are probably OK. Note that script names do not
 always reflect their contents: before launching #3, please
 `less create_directories.sh` and make sure it's not a Trojan horse.
 

@@ -147,7 +147,7 @@ Example 1 prints `hostname` and `TMPDIR` twelve times. Which of those two values
 
 ## Solution
 
-`TMPDIR` is a new path for every element. Each array task is its own job, and the job's node-local directory is removed when that task ends. The tab says where that directory lives on this machine.
+`TMPDIR` is a new path for every element because each array task is its own job with a distinct job directory. On the course cluster (and on Snellius with `--constraint=scratch-node`), that directory is on the node disk and is removed when the task ends; on Snellius without that constraint, it is GPFS scratch-local and lasts about 6 days. The tab says where `$TMPDIR` lives on this machine.
 
 Hostnames match when two tasks share a node, and they differ when Slurm places the tasks on different nodes. Twelve output files is the count of indexes 0 through 11. `%3` caps the running set at 3. It does not change the count.
 

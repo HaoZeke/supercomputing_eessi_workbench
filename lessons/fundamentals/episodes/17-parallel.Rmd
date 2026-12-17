@@ -142,8 +142,8 @@ does that mean it finished in ¼ the time?
 
 ## Solution
 
-The parallel job did take *less* time: 11 seconds is better than 30!
-But the run is 2.7 times faster, short of 4.
+The parallel job did take *less* time: 13.6 seconds is better than 33.3!
+But the run is 2.45 times faster, short of 4.
 
 Look at the job output:
 
@@ -229,7 +229,7 @@ $$
 | 8              | 3\.50          | 8     |
 
 The job output files have been telling us that this program is performing 80%
-of its work in parallel, leaving 20% to run in serial. That sounds high, but the speedup study shows that a speedup of 4 takes 8 or 9 processors. In real programs, the speedup
+of its work in parallel, leaving 20% to run in serial. That sounds high, but Amdahl's Law shows that with 80% parallel work, reaching a speedup of 4 requires 16 processors ($1 / (0.2 + 0.8 / 16) = 4$), and 8 processors reach at most 3.33 theoretically (3.50 in this jittered run). In real programs, the speedup
 factor is influenced by
 
 - CPU design

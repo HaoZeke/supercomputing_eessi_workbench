@@ -109,3 +109,9 @@ A job asks for 16 cores on `rome` and runs for 2 hours. How many SBU is that? Wh
 24 cores is 192/8, so this is one smallest unit for one hour. One full `genoa` node-hour is 192 SBU.
 ::::::
 ::::::::::::
+
+::: keypoints
+- Snellius bills compute usage in System Billing Units (SBU): `cores x hours x (SBU per node-hour / cores per node)`.
+- Each partition has a minimum allocation unit (for example, 1/8 node = 16 cores on `rome` or 24 cores on `genoa`); smaller requests are rounded up.
+- The most restrictive requested resource (cores, memory, GPUs, or local disk) determines the allocated slice.
+:::

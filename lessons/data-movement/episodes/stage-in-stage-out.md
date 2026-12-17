@@ -21,19 +21,27 @@ exercises: 20
 
 ## Around the job
 
-Copy the inputs from scratch to `$TMPDIR`, which is the node disk. Write outputs there too. Copy the results back to scratch before the job ends: the node disk is removed for you. Then delete the scratch tree you no longer need.
+Copy the inputs from scratch to `$TMPDIR` (on Snellius, request `--constraint=scratch-node` so `$TMPDIR` is the node NVMe disk; without it, `$TMPDIR` is GPFS scratch-local, which lasts about 6 days). Write outputs there too. Copy the results back to scratch before the job ends, because a node disk is removed when the job finishes. Then delete the scratch tree you no longer need.
 
 ```bash
 rsync -a --partial \
-  /scratch-shared/$USER/run/ $TMPDIR/run/
+  /scratch-shared/$USER/run/ "$TMPDIR/run/"
+mkdir -p "$TMPDIR/out"
+# run your computation, reading "$TMPDIR/run" and writing "$TMPDIR/out"
 rsync -a --partial \
-  $TMPDIR/out/ /scratch-shared/$USER/out/
+  "$TMPDIR/out/" /scratch-shared/$USER/out/
 ```
 
-After the results are back:
+After the results are back, remove the old scratch tree:
 
 ```bash
 rm -rf /scratch-shared/$USER/run
+```
+
+Or use `drm` from mpiFileUtils:
+
+```bash
+OLD=/scratch-shared/$USER/run
 srun drm --dryrun "$OLD"
 srun drm "$OLD"
 ```
@@ -129,7 +137,7 @@ A collaborator copies 20,000 small files with four `rsync` streams into home, sk
 
 ## Solution
 
-Point 1: pack the small files before a wide copy. Point 3: the heavy copy belongs on scratch. Point 2: checksum before the move and again after it. Point 5: several streams are for large files. Point 7: the Data Archive is on login and staging nodes only, so run `daget` there first.
+Point 1: pack the small files before a wide copy. Point 2: checksum before the move and again after it. Point 3: the heavy copy belongs on scratch. Point 5: several streams are for large files. Point 7: the Data Archive is on login and staging nodes only, so run `daget` and copy the tree to scratch on a login or staging node before the compute job runs.
 
 :::
 
@@ -137,7 +145,7 @@ Point 1: pack the small files before a wide copy. Point 3: the heavy copy belong
 
 ::: keypoints
 
-- `$TMPDIR` is the node disk. The job removes it on the way out.
+- `$TMPDIR` is the node disk on the course cluster and on Snellius with `--constraint=scratch-node`, and is removed when the job exits.
 - The copy back is a line in the same script, before the script exits.
 - `stage.slurm` requests `rome`, `--constraint=scratch-node`, one task, and ten minutes.
 - Pack, checksum, scratch, `rsync -a --partial`, large-file streams, stage out, and `daget` before a compute node. That is the checklist.

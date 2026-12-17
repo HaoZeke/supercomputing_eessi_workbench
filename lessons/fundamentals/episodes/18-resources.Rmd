@@ -105,7 +105,7 @@ get your job dispatched earlier.
 
 ## Narrow the Time Estimate
 
-Edit `parallel_job.sh` to set a better time estimate. How close can
+Edit `parallel-job.sh` to set a better time estimate. How close can
 you get?
 
 Hint: use ``r config$sched$flag$time``.
@@ -118,7 +118,7 @@ The following line tells `r config$sched$name` that our job should
 finish within 2 minutes:
 
 ```bash
-`r config$sched$comment` `r config$sched$flag$time` `r if(config$sched$name == "Slurm") {print(" ")} else {print("=")}`00:02:00
+`r config$sched$comment` `r config$sched$flag$time``r if(config$sched$name == "Slurm") " " else "="`00:02:00
 ```
 
 :::::::::::::::::::::::::

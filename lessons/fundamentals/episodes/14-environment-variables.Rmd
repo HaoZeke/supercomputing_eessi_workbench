@@ -51,11 +51,11 @@ in a typical shell session:
 
 ```output
 ...
-HOME=`r config$remote$home`/`r config$remote$user`
+HOME=`r config$remote$fs$home`/`r config$remote$user`
 HOSTNAME=`r config$remote$host`
 HOSTTYPE=`r config$remote$hosttype`
-PATH=`r config$remote$home`/`r config$remote$user`/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin
-PWD=`r config$remote$home`/`r config$remote$user`
+PATH=`r config$remote$fs$home`/`r config$remote$user`/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin
+PWD=`r config$remote$fs$home`/`r config$remote$user`
 UID=1000
 USER=`r config$remote$user`
 ...
@@ -96,14 +96,14 @@ Let's try this instead:
 ```
 
 ```output
-`r config$remote$homedir`/`r config$remote$user`
+`r config$remote$fs$home`/`r config$remote$user`
 ```
 
 The dollar sign tells the shell that we want the *value* of the variable
 rather than its name.
 This works just like wildcards:
 the shell does the replacement *before* running the program we've asked for.
-After this expansion, the command that runs is ``echo `r config$remote$homedir`/`r config$remote$user` ``,
+After this expansion, the command that runs is ``echo `r config$remote$fs$home`/`r config$remote$user` ``,
 which displays the right thing.
 
 ## Creating and Changing Variables
@@ -168,7 +168,7 @@ difference?
 
 ## Solution
 
-The `TIME_STYLE` variable is not *seen* by `ls` until is exported, at which
+The `TIME_STYLE` variable is not *seen* by `ls` until it is exported, at which
 point it is used by `ls` to decide what date format to use when presenting
 the timestamp of files.
 
@@ -246,7 +246,7 @@ as it finds a match, it stops searching and executes the program.
 The components of `PATH`, one per line:
 
 ```output
-`r config$remote$home`/`r config$remote$user`/bin
+`r config$remote$fs$home`/`r config$remote$user`/bin
 /usr/local/bin
 /usr/bin
 /usr/local/sbin
@@ -318,7 +318,7 @@ hello.sh
 
 - Shell variables are by default treated as strings
 - Variables are assigned using "`=`" and recalled using the variable's name prefixed by "`$`"
-- Use "`export`" to make an variable available to other programs
+- Use "`export`" to make a variable available to other programs
 - The `PATH` variable defines the shell's search path
 
 ::::::::::::::::::::::::::::::::::::::::::::::::::

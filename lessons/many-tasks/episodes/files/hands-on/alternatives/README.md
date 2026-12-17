@@ -22,7 +22,7 @@ Each tool has a directory with the job scripts `average.sh` and `profile.sh`. Ru
 cd hyperqueue
 ```
 
-Module: `HyperQueue/0.24.0`, with `module load 2025` and `Python/3.13.1-GCCcore-14.2.0`; the scripts load them. The same module name exists on Snellius (2025 stack, which also lists 0.19.0 and 0.20.0). On the SRC course cluster it is a site installation on top of EESSI, not part of EESSI.
+Module: `HyperQueue/0.24.0` and `Python/3.13.1-GCCcore-14.2.0` via EESSI 2025.06 plus the course CernVM-FS modulepath (`source /cvmfs/software.eessi.io/versions/2025.06/init/lmod/bash` and `module use ...`); the scripts load them. The same module name exists on Snellius (2025 stack, which also lists 0.19.0 and 0.20.0). On the SRC course cluster it is a site installation on top of EESSI, not part of EESSI.
 
 The script starts a HyperQueue server and one worker inside the Slurm allocation. It lists the CSV files in `files.txt` and submits one task per line with `hq submit --each-line`. The `--wait` flag blocks until every task has finished, and only then does the script build `result.csv`.
 
@@ -94,43 +94,41 @@ the same helper's positional-file interface.
 
 ## Plot the profiles
 
-The profile job scripts print `START`, `END` and one `TASK` line per task, in the same format as example 5. Plot each output file:
+The profile job scripts print `START`, `END` and one `TASK` line per task, in the same format as example 5. From `alternatives/`, plot each output file:
 
 ```
 module load 2025
 module load SciPy-bundle/2025.06-gfbf-2025a matplotlib/3.10.3-gfbf-2025a
-python ../../example_05/plot_profile.py ../hyperqueue/hq.<jobid>.out
-python ../../example_05/plot_profile.py ../snakemake/snakemake.<jobid>.out
-python ../../example_05/plot_profile.py ../fireworks/fw.<jobid>.out
+python ../example_05/plot_profile.py hyperqueue/hq.<jobid>.out
+python ../example_05/plot_profile.py snakemake/snakemake.<jobid>.out
+python ../example_05/plot_profile.py fireworks/fw.<jobid>.out
 ```
 
 The lanes in the plot are the CPU number each task reported at its start. Tasks stay unpinned, so overlapping bars can leave white space in a lane that is not idle time. The idle figure below comes from the start and end times of the tasks.
 
 ## Measured results
 
-Measured once on 2-core SRC nodes with 2 slots, with the 32 tasks of example 5 at their original lengths. These numbers describe that setup, not the tools in general; a 16-core Snellius allocation was not measured:
+Measured once on 2-core SRC nodes (25 October 2026; records in `measurements/`), with 2 slots (1 worker for FireWorks) and the 32 tasks of `times_short.txt` at their original lengths. These numbers describe that setup, not the tools in general; a 16-core Snellius allocation was not measured:
 
 | Tool | Span | Idle |
 |---|---|---|
-| bash pipeline | 266 s | 36% |
-| QCG-PilotJob | 221 s | 23% |
+| bash pipeline | 267 s | 37% |
+| QCG-PilotJob | 181 s | 7% |
 | HyperQueue | 172 s | 2% |
-| Snakemake | 172 s | 2% |
+| Snakemake | 250 s | 32% |
+| FireWorks (one worker) | 344 s | 2% of its one slot |
 
-FireWorks is left out of both tables: it was measured with two `rlaunch multi` workers, which the file-backed LaunchPad does not support.
-
-Most of the QCG-PilotJob idle time came from the module load that each task did in that run. The QCG examples leave `modules=` out, so the tasks inherit the job's environment and a new run should show less idle time for QCG-PilotJob.
-
-Averages of 100 files (example 4), on the same 2-core SRC nodes with 2 slots:
+Averages of 100 files (example 4), on the same 2-core SRC nodes:
 
 | Tool | Time |
 |---|---|
-| HyperQueue | 23 s |
-| Snakemake | 46 s |
-| QCG-PilotJob, with a module load in every task | 3 min 12 s per version |
+| HyperQueue | 11 s |
+| QCG-PilotJob, `qcg_job_v4.py` | 18 s |
+| FireWorks, one worker | 25 s |
+| Snakemake | 67 s |
 
 ## Questions
 
-1. Which tool needed the least code to express that the aggregation waits for every average? Compare the lines in `average.sh`, the `Snakefile` and `workflow.py` with the dependency you found in `qcg_job_v0.py`.
+1. Which tool needed the least code to express that the aggregation waits for every average? Compare the lines in `average.sh`, the `Snakefile` and `workflow.py` with the dependency you found in `qcg_job_v1.py`.
 2. Which run had the least idle time, and why? Look at where the idle time sits in each plot.
 3. What does each run cost in core-hours? Use `sacct -X --format="JobID%24,Timelimit,AllocCPUS,CPUTime,CPUTimeRAW" -j <jobid>`, as in example 4, and divide `CPUTimeRAW` by 3600.

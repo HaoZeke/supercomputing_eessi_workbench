@@ -39,7 +39,7 @@ echo "$TMPDIR"
 realpath "$TMPDIR"
 ```
 
-On Snellius, two jobs on node `tcn386` used `/scratch-local/scur1448.4401218` and `/scratch-local/scur1448.4401219`. `realpath` added `/gpfs/scratch1/nodespecific/tcn386/` in front of the same job directory.
+On Snellius, two jobs on node `tcn386` used `/scratch-local/scur1448.4401218` and `/scratch-local/scur1448.4401219`. `realpath` resolved `/scratch-local/` to `/gpfs/scratch1/nodespecific/tcn386/` for the same job directory.
 
 From `episodes/files/ex1` on Snellius:
 
@@ -82,7 +82,7 @@ TMPDIR
 : The environment variable that points at this job's scratch directory. It is a different directory on the login node and inside a job.
 
 quota
-: The cap on bytes, and often on inodes. On Snellius, `myquota` prints it. On the course cluster, `df -h` and `du -sh` are the tools.
+: The cap on bytes, and often on inodes. On Snellius, `myquota` prints per-user quotas. On the course cluster, `myquota` reports shared BeeGFS capacity, and `df -h` and `du -sh ~` show mount capacity and home usage.
 
 mode string
 : The ten characters `ls -l` prints for type and permissions. `chmod g-r` clears the group read bit.

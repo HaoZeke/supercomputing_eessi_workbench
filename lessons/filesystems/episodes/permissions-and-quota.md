@@ -85,16 +85,16 @@ Run the command in the tab.
 ::: sites quota
 :::
 
-On Snellius, what is the home quota in GiB, and what else does the line count? On the course cluster, which commands replace `myquota`, and what does each print?
+On Snellius, what is the home quota in GiB, and what else does the line count? On the course cluster, what does `myquota` report, and what do `df -h` and `du -sh ~` print?
 
 ::: solution
 ## Solution
 
-On Snellius, `myquota` prints a home line with `quota=200.00` in GiB. The limit in the documented example is `210.00`. `usage` is the fraction already used. The same line counts inodes: the documented quota is `1000000`. A scratch line is in TiB, with quota `8.00`, counted across scratch-local and scratch-shared.
+On Snellius, `myquota` prints a home line with `quota=200.00` in GiB. The limit in the documented example is `210.00`. `usage` is the percentage already used. The same line counts inodes: the documented quota is `1000000`. A scratch line is in TiB, with quota `8.00`, counted across scratch-local and scratch-shared.
 
 On the course cluster, `myquota` reports the shared BeeGFS home capacity rather than a per-user quota. `df -h` prints one line per mount you named, with the size, the amount used, and the amount free. `du -sh ~` prints a single size for your home directory.
 
-A home `usage` near the quota is the signal to move large files before the next job, not after the write has failed.
+A home `usage` near `100%` is the signal to move large files before the next job, not after the write has failed.
 :::
 ::::::::::::
 
@@ -102,5 +102,5 @@ A home `usage` near the quota is the signal to move large files before the next 
 - The mode string is type, then owner, group, and everyone else.
 - `chmod 640` sets `-rw-r-----`. `chmod g-r` then sets `-rw-------`.
 - Snellius home is 200 GiB. `myquota` prints the cap and the inode cap.
-- Without `myquota`, `df -h` shows the mounts and `du -sh ~` shows home.
+- When per-user quotas are absent (such as on the course cluster), `df -h` shows the mounts and `du -sh ~` shows home.
 :::

@@ -53,7 +53,7 @@ The table is Snellius. The course cluster has a shorter set of paths. Read them 
 ::: sites scratch-places
 :::
 
-On the course cluster the tab has home, a project path, a scratch path, and `$TMPDIR` for the job. The course cluster has no `/scratch-shared`, `/scratch-node` or `/archive`. `$TMPDIR` is removed when the job ends. A file on the login node's scratch is not the same file as a compute node's scratch. The later episode writes job files inside the job.
+On the course cluster the tab has home, a project path, a shared BeeGFS scratch path (`/scratch`), and `$TMPDIR` on the node's own disk for the job. The course cluster has no `/scratch-shared`, `/scratch-node` or `/archive`. `$TMPDIR` is removed when the job ends, and the login node's `/tmp` (or `$TMPDIR`) is not the same directory as a compute node's `$TMPDIR`. The later episode writes job files inside the job.
 
 ## Read the quota before you fill it
 
@@ -95,7 +95,7 @@ A job writes the same `run.dat` in three places:
 
 - A. `/scratch-shared/$USER/run.dat` on Snellius
 - B. `$TMPDIR/run.dat` in a scratch-node job on Snellius, or the job's `$TMPDIR` on the course cluster
-- C. the project path from your tab, for example `/projects/$USER/run.dat` on Snellius
+- C. the project path from your tab, for example `/projects/<your-project-dir>/run.dat` on Snellius
 
 Nobody touches the files afterwards. Which copies still exist after the job ends? Which still exist 14 days later? Which still exist when the project ends?
 
@@ -117,5 +117,5 @@ Scratch-local, the `$TMPDIR` you get without `--constraint=scratch-node` on Snel
 - Scratch-shared lasts about 14 days. Scratch-local lasts about 6 days. Scratch-node ends with the job.
 - Project space and the archive last until the project ends. The archive is the slow, backed-up copy.
 - The course cluster tab replaces this list. Do not invent `/scratch-shared` there.
-- `myquota` is the Snellius report. `df -h` and `du -sh` are the tools when it is absent.
+- `myquota` prints per-user quotas on Snellius (on the course cluster it reports shared BeeGFS capacity). Use `df -h` and `du -sh ~` for mount capacity and home size.
 :::

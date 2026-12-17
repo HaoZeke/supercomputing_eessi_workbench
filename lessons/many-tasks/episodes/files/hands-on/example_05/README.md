@@ -29,7 +29,7 @@ sbatch qcg_job.sh
 ```
 
 ### Visualize profile
-Wait for until the jobs are finished and check the content of the generated output files:
+Wait until the jobs are finished and check the content of the generated output files:
 `pipeline.<<<SLURM_JOB_ID>>>.out` and `qcg.<<<SLURM_JOB_ID>>>.out`
 
 The profile plots can be generated as follows:

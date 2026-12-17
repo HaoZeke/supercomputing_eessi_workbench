@@ -128,8 +128,8 @@ hpc-carpentry-amdahl-710cf57/pyproject.toml
 ```
 
 This example output shows a folder that contains several files.
-Here, `710cf57` is an 8-character [git][git-swc] commit hash that
-changes whenever the [amdahl][amdahl-git-repo] source code is updated.
+Here, `710cf57` is a 7-character [git](https://swcarpentry.github.io/git-novice/) commit hash that
+changes whenever the [amdahl](https://github.com/hpc-carpentry/amdahl) source code is updated.
 
 Next, extract the archive. Run `tar` with a few common flags:
 
@@ -211,11 +211,9 @@ amdahl/amdahl/amdahl.py
 amdahl/pyproject.toml
 ```
 
-If you give `amdahl.tar.gz` as the filename in the above command, `tar` will
-update the existing tarball with any changes you made to the files.
-That would mean adding the new `amdahl` folder to the *existing* folder
-(`hpc-carpentry-amdahl-710cf57`) inside the tarball, doubling the size of the
-archive!
+If you give `amdahl.tar.gz` as the filename in the above command, `tar -c`
+creates a new archive and overwrites the existing `amdahl.tar.gz` file. Use a
+distinct archive name if you want to keep the original downloaded tarball.
 
 :::::::::::::::::::::::::::::::::::::::::  callout
 
@@ -356,9 +354,9 @@ A trailing slash on a source directory is important for other commands, like `rs
 ## A Note on `rsync`
 
 As you gain experience with transferring files, you may find the `scp`
-command limiting. The [rsync] utility provides
+command limiting. The [rsync](https://rsync.samba.org/) utility provides
 advanced features for file transfer and is typically faster compared to both
-`scp` and `sftp` (see below). It is especially useful for transferring large
+`scp` and `sftp` (see the Reference page for `sftp`). It is especially useful for transferring large
 and/or many files and for synchronizing folder contents between computers.
 
 The syntax is similar to `scp`. To transfer *to* another computer with
@@ -420,15 +418,16 @@ modify this command?
 ## Solution
 
 ```bash
-`r config$local$prompt` man rsync
-`r config$local$prompt` rsync --help | grep port
-     --port=PORT             specify double-colon alternate port number
-See http://rsync.samba.org/ for updates, bug reports, and answers
-`r config$local$prompt` rsync --port=768 amdahl.tar.gz `r config$remote$user`@`r config$remote$login`:
+`r config$local$prompt` rsync -e "ssh -p 768" amdahl.tar.gz `r config$remote$user`@`r config$remote$login`:
 ```
 
-(Note that this command will fail, as the correct port in this case is the
-default: 22.)
+Because `rsync` uses SSH for single-colon destinations (`user@host:`), the
+alternate port is passed to the SSH client with `-e "ssh -p 768"`.
+(`--port=PORT` applies only to double-colon `::` rsync daemon connections,
+not SSH.)
+
+(Note that this command will fail on a cluster that listens on the default
+SSH port 22.)
 
 
 
@@ -498,7 +497,7 @@ then `rsync` it to the cluster, extract, and install:
 ```bash
 `r config$local$prompt` ssh `r config$remote$user`@`r config$remote$login`
 `r config$remote$prompt` tar -xvzf mpi4py.tar.gz  # extract the archive
-`r config$remote$prompt` mv mpi4py* mpi4py        # rename the directory
+`r config$remote$prompt` mv mpi4py-mpi4py-* mpi4py  # rename the extracted directory
 `r config$remote$prompt` cd mpi4py
 `r config$remote$prompt` python3 -m pip install --user .
 `r config$remote$prompt` cd ../amdahl

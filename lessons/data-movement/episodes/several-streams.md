@@ -27,23 +27,29 @@ This episode is optional.
 
 ## Four streams, for large files
 
-Four streams help when each shard is a large file. A million tiny files still need a pack first. `xargs -P` and `fpsync` (from the fpart package) both run several `rsync` processes.
+Four streams help when each shard is a directory of large files. A million tiny files still need a pack first. `xargs -P` and `fpsync` (from the fpart package) both run several `rsync` processes.
 
-`--exclude` skips build products. Each `xargs` call writes one shard, so the destination tree must exist first.
+Create the destination root first so each `xargs` worker can write its shard:
 
 ```bash
-printf '%s\0' shard-*/ |
+mkdir -p /scratch-shared/$USER/copy
+printf '%s\0' shard-* |
   xargs -0 -P 4 -I{} \
-  rsync -a --partial {}/ \
-  /scratch-shared/$USER/copy/{}/
+  rsync -a --partial "{}/" \
+  "/scratch-shared/$USER/copy/{}/"
 ```
 
-`fpsync` is a separate command from the exclude example. The exclude line is an ordinary `rsync`.
+`fpsync` splits the tree with `fpart` and drives `rsync` workers itself. Do not pass `-a` or `-r` inside `-o`, because `fpsync` rejects recursive options; use `-lptgoD` instead:
 
 ```bash
-fpsync -n 4 -o '-a --partial' \
+fpsync -n 4 -o '-lptgoD --partial' \
   /scratch-shared/$USER/run/ \
   /scratch-shared/$USER/copy/
+```
+
+To skip build products or repository metadata during a regular `rsync`, pass `--exclude`:
+
+```bash
 rsync -a --partial --exclude '*.o' \
   --exclude '.git/' run/ dest/
 ```

@@ -24,7 +24,7 @@ exercises: 25
 
 Example 4 repeats example 2 with QCG-PilotJob. One average per CSV, then one file `result.csv`. The inputs are the same NOAA daily files. Extract them with `tar -xvf input.tar.gz` in `episodes/files/hands-on/example_04`.
 
-`qcg_job.sh` copies the submission directory to `$TMPDIR`, runs one Python file, and copies `result.csv` back to `results/`. It also archives the working directory to `results/log.<job id>.tar.gz`, excluding `input` and `result`.
+`qcg_job.sh` copies the submission directory to `$TMPDIR`, runs one Python file, and copies `result.csv` back to `results/`. It also archives the working directory to `results/log.<job id>.tar.gz`, excluding `input` and `results`.
 
 The script as copied runs v1. The other versions are comments:
 

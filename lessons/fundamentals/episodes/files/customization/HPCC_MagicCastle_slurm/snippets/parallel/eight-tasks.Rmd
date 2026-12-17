@@ -39,7 +39,7 @@ parallel-job.sh      slurm-347087.out  amdahl         pyproject.toml
 ```
 
 ```bash
-`r config$remote$prompt` cat slurm-347178.out
+`r config$remote$prompt` cat slurm-347271.out
 ```
 
 ```output

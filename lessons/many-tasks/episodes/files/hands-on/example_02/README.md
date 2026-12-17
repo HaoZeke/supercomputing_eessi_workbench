@@ -13,7 +13,7 @@ Compute the average of one column in several CSV files. Aggregate the results in
 sbatch array_job.sh
 ```
 
-3. Observe the results in the submittion folder
+3. Observe the results in the submission folder
 
 4. Aggregate all results in one file by running the script with the job ID that `sbatch` printed
 ```shell
