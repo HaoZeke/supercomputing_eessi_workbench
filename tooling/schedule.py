@@ -224,12 +224,23 @@ THEME_SCRIPT = """<script>
   if (saved === 'light' || saved === 'dark') {
     document.documentElement.setAttribute('data-theme', saved);
   }
+  function isDark() {
+    var cur = document.documentElement.getAttribute('data-theme');
+    if (cur) return cur === 'dark';
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function syncToggle() {
+    var b = document.querySelector('.theme-toggle');
+    if (b) b.setAttribute('aria-pressed', isDark() ? 'true' : 'false');
+  }
+  document.addEventListener('DOMContentLoaded', syncToggle);
   window.toggleTheme = function() {
     var cur = document.documentElement.getAttribute('data-theme');
     var darkMedia = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     var next = cur ? (cur === 'dark' ? 'light' : 'dark') : (darkMedia ? 'light' : 'dark');
     document.documentElement.setAttribute('data-theme', next);
     localStorage.setItem('supersurf-theme', next);
+    syncToggle();
   };
 })();
 </script>"""
@@ -245,6 +256,8 @@ ANTICS_SNIPPET = (
 
 
 def page(title: str, body: str, *, wide: bool = False, show_heading: bool = True) -> str:
+    body = body.replace("<th>", '<th scope="col">')
+    body = body.replace('<div class="table-wrap">', '<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">')
     wrap_cls = "wrap" if wide else "wrap wrap-narrow"
     heading_html = f"<h1>{html.escape(title)}</h1>\n" if show_heading else ""
     return f"""<!DOCTYPE html>
@@ -259,10 +272,11 @@ def page(title: str, body: str, *, wide: bool = False, show_heading: bool = True
 {ANTICS_SNIPPET}
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="/">
-      <img src="/logo.svg" id="supersurf-logo" alt="supersurf">
+      <img src="/logo.svg" id="supersurf-logo" alt="">
       <span>supersurf<span class="brand-sub">EESSI · EasyBuild · stackhands</span></span>
     </a>
     <nav class="topnav" aria-label="Primary">
@@ -274,11 +288,11 @@ def page(title: str, body: str, *, wide: bool = False, show_heading: bool = True
       <a href="/setup.html">Setup</a>
       <a href="/commands.html">Commands</a>
       <a href="/instructors.html">Class plan</a>
-      <button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle light and dark theme">Theme</button>
+      <button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Dark theme" aria-pressed="false">Theme</button>
     </nav>
   </div>
 </header>
-<main class="{wrap_cls}">
+<main class="{wrap_cls}" id="main-content">
 {heading_html}{body}
 <p class="copy-status" role="status" aria-live="polite" id="copy-status"></p>
 <footer class="site-footer">
@@ -584,6 +598,7 @@ def render(out: Path) -> None:
 
     profiles = markdown_to_html((ROOT / "site_src" / "learner-profiles.md").read_text(encoding="utf-8"))
     profiles = re.sub(r"^<h1>.*?</h1>\n?", "", profiles, count=1)
+    profiles = re.sub(r"<(/?)h2>", r"<\1h3>", profiles)
 
     home_body = f"""
 <section class="hero">

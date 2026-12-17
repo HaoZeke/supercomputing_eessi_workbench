@@ -25,6 +25,12 @@ class InjectThemeTests(unittest.TestCase):
         self.assertLess(once.index("/assets/fonts.css"), once.index(THEME_MARKER))
         self.assertEqual(inject_html(once), once)
 
+    def test_instructor_pages_one_level_down(self) -> None:
+        page = LESSON.replace('href="assets/styles.css"', 'href="../assets/styles.css"')
+        once = inject_html(page)
+        self.assertEqual(once.count(THEME_MARKER), 1)
+        self.assertLess(once.index("../assets/styles.css"), once.index(THEME_MARKER))
+
     def test_leaves_pages_without_varnish(self) -> None:
         page = '<html><head><link rel="stylesheet" href="/site.css"></head></html>'
         self.assertEqual(inject_html(page), page)
@@ -38,6 +44,7 @@ class InjectThemeTests(unittest.TestCase):
             (root / "assets").mkdir()
             (root / "assets" / "fonts.css").write_text("", encoding="utf-8")
             (root / "assets" / "supersurf-theme.css").write_text("", encoding="utf-8")
+            (root / "assets" / "supersurf-print.css").write_text("", encoding="utf-8")
             self.assertEqual(process_tree(root, check_only=True), 1)
             self.assertEqual(process_tree(root, check_only=False), 0)
             self.assertEqual(process_tree(root, check_only=True), 0)

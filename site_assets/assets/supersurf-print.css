@@ -1,0 +1,1209 @@
+/*
+ * print.css
+ * Print stylesheet loaded after Carpentries varnish-styles.css and
+ * supersurf-theme.css. Wraps all rules inside @media print, hides
+ * non-content chrome, expands full-width content in portrait and landscape,
+ * opens all accordions/solutions/spoilers/instructor notes/tabs, enforces
+ * pure black text on white paper even from [data-bs-theme=dark], prints
+ * external link URLs, prevents awkward page breaks, and wraps code cleanly
+ * in Atkinson Hyperlegible Mono.
+ *
+ * Supersedes known defects in varnish-styles.css @media print:
+ *   - .accordion-collapse { display: unset !important } (resets div to inline)
+ *   - blanket button { display: none !important } (hides spoiler/solution/note titles)
+ *   - .challenge-accordion::before and .instructor-note::before (invalid text-size: 18pt
+ *     and duplicate static labels)
+ *   - pre { overflow: unset !important } without pre-wrap (clips/overflows long lines)
+ *   - blockquote { border-style: solid } (draws 4-sided box)
+ *   - missing sidebar/header hiding, missing full-width expansion, missing dark-mode reset
+ *
+ * Relied-upon selectors verified verbatim in design/built/varnish-styles.css:
+ *   Root and theme variables:
+ *     :root, [data-bs-theme=light], [data-bs-theme=dark]
+ *   Chrome hidden in print:
+ *     .top-nav, .top-nav-container, .bottom-nav, .nav-container, .navbar,
+ *     .desktop-nav, .navbar-toggler, .nav-logo, .skip-link,
+ *     .selector-container, #instructor-dropdown, .lesson-progress,
+ *     .sidebar-col, .sidebar, .sidebar-collapsed, .sidebar-inner,
+ *     .collapse-toggle,
+ *     .theme-selector, .theme-button-list, #theme-row-mobile,
+ *     .theme-selector #bd-theme,
+ *     form.search-form, #search-button-nav, #search-button-sidebar,
+ *     .search-icon-sm, .search-icon-md, .desktop-search, .tablet-search,
+ *     .tablet-search-button, .searchbox,
+ *     nav, nav.lesson-content, .bottom-pagination, .chapter-link,
+ *     #to-top, #expand-code, a.anchor, div.callout-square, .callout-square,
+ *     .spoiler-accordion .note-square, .instructor-note .note-square,
+ *     [data-bs-theme=dark] .callout-square,
+ *     [data-bs-theme=dark] .prereq .callout-square,
+ *     [data-bs-theme=dark] .keypoints .callout-square,
+ *     [data-bs-theme=dark] .checklist .callout-square,
+ *     [data-bs-theme=dark] .testimonial .callout-square,
+ *     [data-bs-theme=dark] .discussion .callout-square,
+ *     [data-bs-theme=dark] .challenge .callout-square,
+ *     [data-bs-theme=dark] .caution .callout-square,
+ *     [data-bs-theme=dark] .spoiler-accordion .note-square,
+ *     [data-bs-theme=dark] .instructor-note .note-square,
+ *     footer, .footer
+ *   Layout grid and overview structure:
+ *     .container, .row, .col-xl-8, .col-lg-12, .col-md-4, .col-md-8,
+ *     .overview, .overview .card-header, .overview .bordered,
+ *     .overview .inner, .overview ul, .overview li, .card-title, .card-body,
+ *     [data-bs-theme=dark] .overview, [data-bs-theme=dark] .overview .card-header,
+ *     [data-bs-theme=dark] .overview .bordered
+ *   Typography, prose, links, lists, rules, and tables:
+ *     body, [data-bs-theme=dark] body,
+ *     h1, .h1, h2, .h2, h3, .h3, h4, .h4,
+ *     [data-bs-theme=dark] h1, [data-bs-theme=dark] .h1,
+ *     [data-bs-theme=dark] h2, [data-bs-theme=dark] .h2,
+ *     [data-bs-theme=dark] h3, [data-bs-theme=dark] .h3,
+ *     [data-bs-theme=dark] h4, [data-bs-theme=dark] .h4,
+ *     .section-heading, .schedule-heading,
+ *     p, [data-bs-theme=dark] p, li, [data-bs-theme=dark] li,
+ *     blockquote, blockquote p, [data-bs-theme=dark] blockquote,
+ *     a, a:hover, [data-bs-theme=dark] a, [data-bs-theme=dark] a.anchor,
+ *     hr, .half-width, kbd,
+ *     table, .table, .table>:not(caption)>*>*, thead, thead>tr>th, tr, th, td,
+ *     .table-striped>tbody>tr:nth-of-type(odd)>*,
+ *     .table-striped>tbody>tr:nth-of-type(even)>*,
+ *     tbody>tr:nth-of-type(odd)>*,
+ *     tbody>tr:nth-of-type(even)>*,
+ *     [data-bs-theme=dark] .table-striped>tbody>tr:nth-of-type(even)>*,
+ *     [data-bs-theme=dark] tbody>tr:nth-of-type(even)>*
+ *   Accordions, solutions, spoilers, instructor notes, and tabs:
+ *     button, .accordion-collapse, .collapse:not(.show),
+ *     .accordion-flush .accordion-collapse,
+ *     .accordion-button, .accordion-button::after,
+ *     [data-bs-theme=dark] .accordion-button.collapsed::after,
+ *     [data-bs-theme=dark] .accordion-button:not(.collapsed)::after,
+ *     .challenge-accordion::before, .instructor-note::before,
+ *     .challenge-accordion, .spoiler-accordion, .instructor-note,
+ *     .accordion-item, .accordion-body,
+ *     .challenge-accordion .accordion-button,
+ *     .spoiler-accordion .accordion-button,
+ *     .spoiler-accordion .spoiler-button,
+ *     .spoiler-accordion .spoiler-button.collapsed,
+ *     .learner-accordion .accordion-button,
+ *     .instructor-note .accordion-button,
+ *     .instructor-note .accordion-button.collapsed,
+ *     [data-bs-theme=dark] .challenge-accordion .accordion-button,
+ *     [data-bs-theme=dark] .spoiler-accordion .accordion-button,
+ *     [data-bs-theme=dark] .spoiler-accordion .spoiler-button,
+ *     [data-bs-theme=dark] .learner-accordion .accordion-button,
+ *     [data-bs-theme=dark] .instructor-note .accordion-button,
+ *     [data-bs-theme=dark] .instructor-note .accordion-button.collapsed,
+ *     .learner-accordion .accordion-item, .spoiler-accordion .accordion-item,
+ *     .challenge-accordion .accordion-item,
+ *     [data-bs-theme=dark] .learner-accordion .accordion-item,
+ *     [data-bs-theme=dark] .spoiler-accordion .accordion-item,
+ *     [data-bs-theme=dark] .challenge-accordion .accordion-item,
+ *     .learner-accordion .accordion-body, .spoiler-accordion .accordion-body,
+ *     .challenge-accordion .accordion-body, .instructor-note .accordion-body,
+ *     [data-bs-theme=dark] .learner-accordion .accordion-body,
+ *     [data-bs-theme=dark] .spoiler-accordion .accordion-body,
+ *     [data-bs-theme=dark] .challenge-accordion .accordion-body,
+ *     [data-bs-theme=dark] .instructor-note .accordion-body,
+ *     .learner-accordion .accordion-header,
+ *     .spoiler-accordion .accordion-header,
+ *     .challenge-accordion .accordion-header,
+ *     .spoiler-accordion .spoiler-button h3,
+ *     .spoiler-accordion .spoiler-button .h3,
+ *     .spoiler-accordion .spoiler-button.collapsed h3,
+ *     .spoiler-accordion .spoiler-button.collapsed .h3,
+ *     [data-bs-theme=dark] .spoiler-accordion .spoiler-button h3.collapsed,
+ *     [data-bs-theme=dark] .spoiler-accordion .spoiler-button .collapsed.h3,
+ *     .instructor-note .accordion-button h3,
+ *     .instructor-note .accordion-button .h3,
+ *     .instructor-note .accordion-button.collapsed h3,
+ *     .instructor-note .accordion-button.collapsed .h3,
+ *     .instructor-note .accordion-button h2,
+ *     .instructor-note .accordion-button .h2,
+ *     .learner-accordion h2, .spoiler-accordion h2, .challenge-accordion h2,
+ *     .learner-accordion .h2, .spoiler-accordion .h2, .challenge-accordion .h2,
+ *     [data-bs-theme=dark] .learner-accordion h2,
+ *     [data-bs-theme=dark] .spoiler-accordion h2,
+ *     [data-bs-theme=dark] .challenge-accordion h2,
+ *     [data-bs-theme=dark] .learner-accordion .h2,
+ *     [data-bs-theme=dark] .spoiler-accordion .h2,
+ *     [data-bs-theme=dark] .challenge-accordion .h2,
+ *     [data-bs-theme=dark] .learner-accordion h4,
+ *     [data-bs-theme=dark] .spoiler-accordion h4,
+ *     [data-bs-theme=dark] .challenge-accordion h4,
+ *     [data-bs-theme=dark] .learner-accordion .h4,
+ *     [data-bs-theme=dark] .spoiler-accordion .h4,
+ *     [data-bs-theme=dark] .challenge-accordion .h4,
+ *     .tab-content>.tab-pane, div.tab-content,
+ *     [data-bs-theme=dark] div.tab-content,
+ *     .nav-tabs, .nav-tabs .nav-link, .nav-tabs .nav-link.active,
+ *     [data-bs-theme=dark] .nav-tabs .nav-link.active
+ *   Callouts and variants:
+ *     .callout, .callout-header, .callout-inner, .callout-title,
+ *     .callout-content,
+ *     [data-bs-theme=dark] .callout, [data-bs-theme=dark] .callout-header,
+ *     [data-bs-theme=dark] .callout-inner,
+ *     [data-bs-theme=dark] .callout-content p,
+ *     [data-bs-theme=dark] .callout-content a,
+ *     .prereq, .prereq .callout-header,
+ *     [data-bs-theme=dark] .prereq, [data-bs-theme=dark] .prereq .callout-header,
+ *     .keypoints, .keypoints .callout-header,
+ *     [data-bs-theme=dark] .keypoints, [data-bs-theme=dark] .keypoints .callout-header,
+ *     .checklist, .checklist .callout-header,
+ *     [data-bs-theme=dark] .checklist, [data-bs-theme=dark] .checklist .callout-header,
+ *     .testimonial, .testimonial .callout-header,
+ *     [data-bs-theme=dark] .testimonial, [data-bs-theme=dark] .testimonial .callout-header,
+ *     .discussion, .discussion .callout-header,
+ *     [data-bs-theme=dark] .discussion, [data-bs-theme=dark] .discussion .callout-header,
+ *     .challenge, .challenge .callout-header,
+ *     [data-bs-theme=dark] .challenge, [data-bs-theme=dark] .challenge .callout-header,
+ *     [data-bs-theme=dark] .challenge h4, [data-bs-theme=dark] .challenge .h4,
+ *     .caution, .caution .callout-header,
+ *     [data-bs-theme=dark] .caution, [data-bs-theme=dark] .caution .callout-header,
+ *     [data-bs-theme=dark] .caution h4, [data-bs-theme=dark] .caution .h4
+ *   Code blocks, labels, syntax highlighting, and figures/diagrams:
+ *     .codewrapper, div.sourceCode, .code-label,
+ *     [data-bs-theme=dark] .code-label,
+ *     code, [data-bs-theme=dark] code, code a:any-link, pre code a:any-link,
+ *     code a:link:after, code a:visited:after,
+ *     pre, [data-bs-theme=dark] pre, pre code, [data-bs-theme=dark] pre code,
+ *     pre code .sourceCode, pre code::before, pre.output>code::before,
+ *     pre.citation>code, pre code span,
+ *     pre.input, pre.sourceCode, pre.error, pre.warning, pre.output, pre.citation,
+ *     [data-bs-theme=dark] pre.input, [data-bs-theme=dark] pre.sourceCode,
+ *     [data-bs-theme=dark] pre.error, [data-bs-theme=dark] pre.warning,
+ *     [data-bs-theme=dark] pre.output, [data-bs-theme=dark] pre.citation,
+ *     .callout pre, .accordion pre,
+ *     [data-bs-theme=dark] .callout pre, [data-bs-theme=dark] .accordion pre,
+ *     pre .img img, pre .r-plt img,
+ *     [data-bs-theme=dark] pre .img img, [data-bs-theme=dark] pre .r-plt img,
+ *     pre code span.{al,an,bn,cf,ch,cn,co,cv,do,dt,dv,er,fl,fu,in,kw,op,ot,pp,sc,ss,st,va,vs,wa},
+ *     [data-bs-theme=dark] pre code span.{al,an,at,bn,bu,cf,ch,cn,co,cv,do,dt,dv,er,ex,fl,fu,im,in,kw,op,ot,pp,re,sc,ss,st,va,vs,wa},
+ *     figure, .figure, figcaption, [data-bs-theme=dark] figcaption,
+ *     img, svg, [data-bs-theme=dark] img.dark-filter,
+ *     .mermaid, .mermaid svg,
+ *     .mermaid-img-wrapper, .mermaid-img-wrapper figure,
+ *     .mermaid-img-wrapper figcaption, .mermaid-img-wrapper details,
+ *     [data-bs-theme=dark] .mermaid-img-wrapper figcaption,
+ *     [data-bs-theme=dark] .mermaid-img-wrapper details,
+ *     [data-bs-theme=dark] .mermaid-img-wrapper details pre
+ *
+ * Additional HTML template and print-semantic selectors (not standalone rules
+ * in design/built/varnish-styles.css):
+ *   - #sidebar-col: from varnish navbar.html HTML template (design/built/lesson.html:148)
+ *   - .primary-content: from varnish content-instructor.html template (lesson.html:411)
+ *   - .main-content, main .lesson-content: from content-instructor.html (lesson.html:426)
+ *   - a.external-link: rendered on outbound lesson links (lesson.html:52, 431, 888, 956)
+ *   - footer.row: guards <footer class="row footer"> (lesson.html:1000) against .row display
+ *   - .overview .row, .overview .col-md-4, .overview .col-md-8,
+ *     .overview .card-body, .overview .card-title:
+ *     scoped resets for the Overview card grid (lesson.html:441-468)
+ *   - [data-bs-theme=dark] .accordion-collapse, .spoiler-button::after, .learner-accordion:
+ *     defensive dark-mode and accordion rules for print completeness
+ *   - .code-label svg, .code-label i, .codewrapper pre, div.sourceCode pre,
+ *     .mermaid-img-wrapper details pre, .callout-content p, .callout-content a,
+ *     a:visited, pre code span.{at,bu,ex,im,re}: light/print parity with dark-mode rules
+ *   - a[href^="http://"]::after, a[href^="https://"]::after,
+ *     a.external-link[href^="http"]::after, a.anchor::after, a[href^="#"]::after,
+ *     a[href^="javascript:"]::after, code a::after, code a:link::after,
+ *     code a:visited::after, pre a::after, pre code a::after:
+ *     print URL expansion and suppression rules
+ */
+
+@media print {
+  @page {
+    margin: 1.5cm 1.6cm;
+  }
+
+  /* ========================================================================
+     1. Pure black-on-white custom properties (light and dark theme reset)
+     ======================================================================== */
+
+  :root,
+  [data-bs-theme=light],
+  [data-bs-theme=dark] {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+
+    --bs-font-sans-serif: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --bs-font-monospace: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --bs-body-font-family: var(--bs-font-sans-serif);
+    --bs-body-font-size: 10.5pt;
+    --bs-body-line-height: 1.45;
+
+    --bs-body-bg: #ffffff;
+    --bs-body-bg-rgb: 255, 255, 255;
+    --bs-body-color: #000000;
+    --bs-body-color-rgb: 0, 0, 0;
+    --bs-emphasis-color: #000000;
+    --bs-emphasis-color-rgb: 0, 0, 0;
+    --bs-secondary-color: #000000;
+    --bs-secondary-color-rgb: 0, 0, 0;
+    --bs-secondary-bg: #ffffff;
+    --bs-secondary-bg-rgb: 255, 255, 255;
+    --bs-tertiary-color: #000000;
+    --bs-tertiary-color-rgb: 0, 0, 0;
+    --bs-tertiary-bg: #ffffff;
+    --bs-tertiary-bg-rgb: 255, 255, 255;
+
+    --bs-primary: #000000;
+    --bs-primary-rgb: 0, 0, 0;
+    --bs-primary-text-emphasis: #000000;
+    --bs-primary-bg-subtle: #ffffff;
+    --bs-primary-border-subtle: #000000;
+
+    --bs-secondary: #000000;
+    --bs-secondary-rgb: 0, 0, 0;
+    --bs-secondary-text-emphasis: #000000;
+    --bs-secondary-bg-subtle: #ffffff;
+    --bs-secondary-border-subtle: #000000;
+
+    --bs-info: #000000;
+    --bs-info-rgb: 0, 0, 0;
+    --bs-info-text-emphasis: #000000;
+    --bs-info-bg-subtle: #ffffff;
+    --bs-info-border-subtle: #000000;
+
+    --bs-warning-border-subtle: #000000;
+    --bs-light-border-subtle: #000000;
+
+    --bs-danger: #000000;
+    --bs-danger-rgb: 0, 0, 0;
+    --bs-danger-text-emphasis: #000000;
+
+    --bs-heading-color: #000000;
+    --bs-link-color: #000000;
+    --bs-link-color-rgb: 0, 0, 0;
+    --bs-link-hover-color: #000000;
+    --bs-link-hover-color-rgb: 0, 0, 0;
+    --bs-link-decoration: underline;
+
+    --bs-code-color: #000000;
+    --bs-border-color: #000000;
+    --bs-border-color-translucent: #000000;
+    --bs-highlight-color: #000000;
+    --bs-highlight-bg: #ffffff;
+    --bs-border-radius: 0;
+  }
+
+  /* ========================================================================
+     2. Full-width printable main content (portrait and landscape)
+     ======================================================================== */
+
+  .container,
+  .row,
+  .col-xl-8,
+  .col-lg-12,
+  .primary-content,
+  .main-content,
+  main .lesson-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  /* ========================================================================
+     3. Hide all non-content chrome (after .row so footer.row stays hidden)
+     ======================================================================== */
+
+  .top-nav,
+  .top-nav-container,
+  .bottom-nav,
+  .nav-container,
+  .navbar,
+  .desktop-nav,
+  .navbar-toggler,
+  .nav-logo,
+  .skip-link,
+  .selector-container,
+  #instructor-dropdown,
+  .lesson-progress,
+  #sidebar-col,
+  .sidebar-col,
+  .sidebar,
+  .sidebar-collapsed,
+  .sidebar-inner,
+  .collapse-toggle,
+  .theme-selector,
+  .theme-button-list,
+  #theme-row-mobile,
+  .theme-selector #bd-theme,
+  form.search-form,
+  #search-button-nav,
+  #search-button-sidebar,
+  .search-icon-sm,
+  .search-icon-md,
+  .desktop-search,
+  .tablet-search,
+  .tablet-search-button,
+  .searchbox,
+  nav.lesson-content,
+  .bottom-pagination,
+  .chapter-link,
+  #to-top,
+  #expand-code,
+  a.anchor,
+  div.callout-square,
+  .callout-square,
+  .spoiler-accordion .note-square,
+  .instructor-note .note-square,
+  footer,
+  .footer,
+  footer.row {
+    display: none !important;
+  }
+
+  /* ========================================================================
+     4. Base typography, prose measure reset, and pure black-on-white rules
+     ======================================================================== */
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  body,
+  [data-bs-theme=dark] body {
+    font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-size: 10.5pt !important;
+    line-height: 1.45 !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  h1, .h1,
+  h2, .h2,
+  h3, .h3,
+  h4, .h4 {
+    font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    color: #000000 !important;
+    background: transparent !important;
+    letter-spacing: 0 !important;
+    font-weight: 700 !important;
+  }
+
+  [data-bs-theme=dark] h1, [data-bs-theme=dark] .h1,
+  [data-bs-theme=dark] h2, [data-bs-theme=dark] .h2,
+  [data-bs-theme=dark] h3, [data-bs-theme=dark] .h3,
+  [data-bs-theme=dark] h4, [data-bs-theme=dark] .h4 {
+    color: #000000 !important;
+  }
+
+  h1, .h1 {
+    font-size: 18pt !important;
+    line-height: 1.2 !important;
+    margin: 0 0 8pt 0 !important;
+  }
+
+  h2, .h2 {
+    font-size: 14pt !important;
+    line-height: 1.25 !important;
+    margin: 14pt 0 6pt 0 !important;
+    break-before: auto;
+    page-break-before: auto;
+  }
+
+  h3, .h3 {
+    font-size: 12pt !important;
+    line-height: 1.3 !important;
+    margin: 11pt 0 5pt 0 !important;
+  }
+
+  h4, .h4 {
+    font-size: 10.5pt !important;
+    line-height: 1.35 !important;
+    margin: 9pt 0 4pt 0 !important;
+  }
+
+  .section-heading {
+    margin-top: 14pt !important;
+  }
+
+  .schedule-heading {
+    margin-top: 14pt !important;
+    margin-bottom: 8pt !important;
+  }
+
+  p,
+  li,
+  blockquote {
+    max-width: none !important;
+    orphans: 3;
+    widows: 3;
+  }
+
+  p,
+  [data-bs-theme=dark] p,
+  li,
+  [data-bs-theme=dark] li {
+    color: #000000 !important;
+    background: transparent !important;
+    font-size: 10.5pt !important;
+    line-height: 1.45 !important;
+  }
+
+  p {
+    margin-top: 0;
+    margin-bottom: 6pt;
+  }
+
+  blockquote,
+  [data-bs-theme=dark] blockquote {
+    color: #000000 !important;
+    background: #ffffff !important;
+    border: 0 !important;
+    border-left: 3pt solid #000000 !important;
+    margin: 8pt 0 8pt 8pt !important;
+    padding: 4pt 0 4pt 10pt !important;
+  }
+
+  blockquote p {
+    font-size: 10.5pt !important;
+    line-height: 1.45 !important;
+    color: #000000 !important;
+    margin-bottom: 0 !important;
+  }
+
+  a,
+  a:hover,
+  a:visited,
+  [data-bs-theme=dark] a,
+  code a:any-link,
+  pre code a:any-link {
+    color: #000000 !important;
+    text-decoration: underline !important;
+    text-decoration-color: #000000 !important;
+  }
+
+  hr,
+  .half-width {
+    color: #000000 !important;
+    border-color: #000000 !important;
+    opacity: 1 !important;
+  }
+
+  /* ========================================================================
+     5. External link URLs in print
+     ======================================================================== */
+
+  a[href^="http://"]::after,
+  a[href^="https://"]::after,
+  a.external-link[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-family: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 8.5pt;
+    font-weight: 400;
+    color: #000000;
+    text-decoration: none;
+    word-break: break-all;
+    overflow-wrap: anywhere;
+  }
+
+  a.anchor::after,
+  a[href^="#"]::after,
+  a[href^="javascript:"]::after,
+  code a::after,
+  code a:link::after,
+  code a:visited::after,
+  pre a::after,
+  pre code a::after {
+    content: none !important;
+  }
+
+  /* ========================================================================
+     6. Overview card (cleanly stacked, crisp black borders)
+     ======================================================================== */
+
+  .overview,
+  [data-bs-theme=dark] .overview {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+    border-left: 3pt solid #000000 !important;
+    border-radius: 0 !important;
+    margin: 10pt 0 !important;
+    padding: 0 !important;
+  }
+
+  .overview .card-header,
+  [data-bs-theme=dark] .overview .card-header {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #000000 !important;
+    border-radius: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 4pt 10pt !important;
+    font-size: 11pt !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+  }
+
+  .overview .row {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .overview .col-md-4,
+  .overview .col-md-8 {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .overview .card-body {
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .overview .inner {
+    margin: 0 !important;
+    padding: 8pt 10pt !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .overview .bordered,
+  [data-bs-theme=dark] .overview .bordered {
+    border: 0 !important;
+    border-top: 1px solid #000000 !important;
+    margin: 0 !important;
+    padding: 8pt 10pt !important;
+  }
+
+  .overview .card-title,
+  .card-title {
+    margin: 0 0 5pt 0 !important;
+    padding: 0 !important;
+    font-size: 10.5pt !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    color: #000000 !important;
+    text-decoration: none !important;
+    text-underline-offset: auto !important;
+  }
+
+  .overview ul {
+    margin: 0 0 0 14pt !important;
+    padding: 0 !important;
+  }
+
+  .overview li {
+    margin: 3pt 0 !important;
+  }
+
+  /* ========================================================================
+     7. Callouts and all variants (pure black on white, crisp borders)
+     ======================================================================== */
+
+  .callout,
+  .prereq,
+  .keypoints,
+  .checklist,
+  .testimonial,
+  .discussion,
+  .challenge,
+  .caution,
+  [data-bs-theme=dark] .callout,
+  [data-bs-theme=dark] .prereq,
+  [data-bs-theme=dark] .keypoints,
+  [data-bs-theme=dark] .checklist,
+  [data-bs-theme=dark] .testimonial,
+  [data-bs-theme=dark] .discussion,
+  [data-bs-theme=dark] .challenge,
+  [data-bs-theme=dark] .caution {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+    border-left: 3pt solid #000000 !important;
+    border-radius: 0 !important;
+    margin: 10pt 0 !important;
+    margin-left: 0 !important;
+    padding: 0 !important;
+  }
+
+  .callout-header,
+  .prereq .callout-header,
+  .keypoints .callout-header,
+  .checklist .callout-header,
+  .testimonial .callout-header,
+  .discussion .callout-header,
+  .challenge .callout-header,
+  .caution .callout-header,
+  [data-bs-theme=dark] .callout-header,
+  [data-bs-theme=dark] .prereq .callout-header,
+  [data-bs-theme=dark] .keypoints .callout-header,
+  [data-bs-theme=dark] .checklist .callout-header,
+  [data-bs-theme=dark] .testimonial .callout-header,
+  [data-bs-theme=dark] .discussion .callout-header,
+  [data-bs-theme=dark] .challenge .callout-header,
+  [data-bs-theme=dark] .caution .callout-header {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #000000 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 4pt 10pt !important;
+    font-size: 10pt !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    letter-spacing: 0.06em !important;
+  }
+
+  .callout-inner,
+  [data-bs-theme=dark] .callout-inner {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 8pt 10pt !important;
+    margin: 0 !important;
+  }
+
+  .callout-title {
+    color: #000000 !important;
+    background: transparent !important;
+    font-size: 11pt !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    margin: 0 0 4pt 0 !important;
+    padding: 0 !important;
+  }
+
+  .callout-content {
+    background: transparent !important;
+    color: #000000 !important;
+    padding: 4pt 0 0 0 !important;
+    margin: 0 !important;
+  }
+
+  .callout-content p,
+  [data-bs-theme=dark] .callout-content p {
+    color: #000000 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+
+  .callout-content a,
+  [data-bs-theme=dark] .callout-content a {
+    color: #000000 !important;
+  }
+
+  [data-bs-theme=dark] .challenge h4,
+  [data-bs-theme=dark] .challenge .h4,
+  [data-bs-theme=dark] .caution h4,
+  [data-bs-theme=dark] .caution .h4 {
+    color: #000000 !important;
+  }
+
+  /* ========================================================================
+     8. Expand accordions, solutions, spoilers, instructor notes, and tabs
+     ======================================================================== */
+
+  .accordion-collapse,
+  .collapse:not(.show),
+  .accordion-flush .accordion-collapse,
+  [data-bs-theme=dark] .accordion-collapse {
+    display: block !important;
+    height: auto !important;
+    visibility: visible !important;
+    overflow: visible !important;
+  }
+
+  .challenge-accordion,
+  .spoiler-accordion,
+  .learner-accordion,
+  .instructor-note {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+    border-left: 3pt solid #000000 !important;
+    border-radius: 0 !important;
+    margin: 8pt 0 10pt 0 !important;
+    margin-left: 0 !important;
+    padding: 0 !important;
+  }
+
+  .challenge-accordion::before,
+  .instructor-note::before {
+    content: none !important;
+    display: none !important;
+  }
+
+  .accordion-item,
+  .learner-accordion .accordion-item,
+  .spoiler-accordion .accordion-item,
+  .challenge-accordion .accordion-item,
+  [data-bs-theme=dark] .learner-accordion .accordion-item,
+  [data-bs-theme=dark] .spoiler-accordion .accordion-item,
+  [data-bs-theme=dark] .challenge-accordion .accordion-item {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .challenge-accordion .accordion-button,
+  .spoiler-accordion .accordion-button,
+  .spoiler-accordion .spoiler-button,
+  .spoiler-accordion .spoiler-button.collapsed,
+  .learner-accordion .accordion-button,
+  .instructor-note .accordion-button,
+  .instructor-note .accordion-button.collapsed,
+  [data-bs-theme=dark] .challenge-accordion .accordion-button,
+  [data-bs-theme=dark] .spoiler-accordion .accordion-button,
+  [data-bs-theme=dark] .spoiler-accordion .spoiler-button,
+  [data-bs-theme=dark] .learner-accordion .accordion-button,
+  [data-bs-theme=dark] .instructor-note .accordion-button,
+  [data-bs-theme=dark] .instructor-note .accordion-button.collapsed {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    padding: 4pt 10pt !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 0 !important;
+    border-bottom: 1px solid #000000 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    text-align: left !important;
+    font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-size: 10.5pt !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    text-transform: none !important;
+    text-decoration: none !important;
+  }
+
+  .accordion-button::after,
+  .spoiler-button::after,
+  [data-bs-theme=dark] .accordion-button.collapsed::after,
+  [data-bs-theme=dark] .accordion-button:not(.collapsed)::after {
+    display: none !important;
+    content: none !important;
+    background-image: none !important;
+  }
+
+  .spoiler-accordion .spoiler-button h3,
+  .spoiler-accordion .spoiler-button .h3,
+  .spoiler-accordion .spoiler-button.collapsed h3,
+  .spoiler-accordion .spoiler-button.collapsed .h3,
+  [data-bs-theme=dark] .spoiler-accordion .spoiler-button h3.collapsed,
+  [data-bs-theme=dark] .spoiler-accordion .spoiler-button .collapsed.h3,
+  .instructor-note .accordion-button h3,
+  .instructor-note .accordion-button .h3,
+  .instructor-note .accordion-button.collapsed h3,
+  .instructor-note .accordion-button.collapsed .h3,
+  .instructor-note .accordion-button h2,
+  .instructor-note .accordion-button .h2,
+  .challenge-accordion .accordion-header,
+  .learner-accordion .accordion-header,
+  .spoiler-accordion .accordion-header,
+  .learner-accordion h2,
+  .spoiler-accordion h2,
+  .challenge-accordion h2,
+  .learner-accordion .h2,
+  .spoiler-accordion .h2,
+  .challenge-accordion .h2,
+  [data-bs-theme=dark] .learner-accordion h2,
+  [data-bs-theme=dark] .spoiler-accordion h2,
+  [data-bs-theme=dark] .challenge-accordion h2,
+  [data-bs-theme=dark] .learner-accordion .h2,
+  [data-bs-theme=dark] .spoiler-accordion .h2,
+  [data-bs-theme=dark] .challenge-accordion .h2,
+  [data-bs-theme=dark] .learner-accordion h4,
+  [data-bs-theme=dark] .spoiler-accordion h4,
+  [data-bs-theme=dark] .challenge-accordion h4,
+  [data-bs-theme=dark] .learner-accordion .h4,
+  [data-bs-theme=dark] .spoiler-accordion .h4,
+  [data-bs-theme=dark] .challenge-accordion .h4 {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-left: 0 !important;
+    color: #000000 !important;
+    background: transparent !important;
+    font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-size: 10.5pt !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    text-transform: none !important;
+    text-decoration: none !important;
+    text-underline-offset: auto !important;
+  }
+
+  .accordion-body,
+  .learner-accordion .accordion-body,
+  .spoiler-accordion .accordion-body,
+  .challenge-accordion .accordion-body,
+  .instructor-note .accordion-body,
+  [data-bs-theme=dark] .learner-accordion .accordion-body,
+  [data-bs-theme=dark] .spoiler-accordion .accordion-body,
+  [data-bs-theme=dark] .challenge-accordion .accordion-body,
+  [data-bs-theme=dark] .instructor-note .accordion-body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 8pt 10pt !important;
+    margin: 0 !important;
+  }
+
+  .tab-content > .tab-pane {
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  div.tab-content,
+  [data-bs-theme=dark] div.tab-content {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+    border-radius: 0 !important;
+    padding: 8pt 10pt !important;
+  }
+
+  .nav-tabs .nav-link,
+  .nav-tabs .nav-link.active,
+  [data-bs-theme=dark] .nav-tabs .nav-link.active {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
+  }
+
+  /* ========================================================================
+     9. Code blocks, inline code, .code-label, wrapping, and syntax reset
+     ======================================================================== */
+
+  code,
+  [data-bs-theme=dark] code {
+    font-family: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    border: 0.5pt solid #000000 !important;
+    border-radius: 0 !important;
+    padding: 0 2pt !important;
+    font-size: 9pt !important;
+  }
+
+  .codewrapper,
+  div.sourceCode {
+    position: static !important;
+    margin: 8pt 0 !important;
+    padding: 0 !important;
+  }
+
+  .code-label,
+  [data-bs-theme=dark] .code-label {
+    position: static !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 3pt 8pt !important;
+    font-family: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+    font-size: 8pt !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    letter-spacing: 0.05em !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+    border-bottom: 0 !important;
+  }
+
+  .code-label svg,
+  .code-label i {
+    display: none !important;
+  }
+
+  pre code::before,
+  pre.output > code::before {
+    content: none !important;
+  }
+
+  pre {
+    margin: 8pt 0 !important;
+  }
+
+  pre,
+  [data-bs-theme=dark] pre,
+  pre.input,
+  pre.sourceCode,
+  pre.error,
+  pre.warning,
+  pre.output,
+  pre.citation,
+  [data-bs-theme=dark] pre.input,
+  [data-bs-theme=dark] pre.sourceCode,
+  [data-bs-theme=dark] pre.error,
+  [data-bs-theme=dark] pre.warning,
+  [data-bs-theme=dark] pre.output,
+  [data-bs-theme=dark] pre.citation,
+  .callout pre,
+  .accordion pre,
+  [data-bs-theme=dark] .callout pre,
+  [data-bs-theme=dark] .accordion pre {
+    font-family: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+    font-size: 8.5pt !important;
+    line-height: 1.45 !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
+    tab-size: 4;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+    border-top: 2pt solid #000000 !important;
+    border-radius: 0 !important;
+    padding: 6pt 8pt !important;
+    margin-right: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .codewrapper pre,
+  div.sourceCode pre {
+    margin: 0 !important;
+  }
+
+  pre code,
+  [data-bs-theme=dark] pre code,
+  pre code .sourceCode,
+  pre.citation > code {
+    font-family: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+    font-size: 8.5pt !important;
+    line-height: 1.45 !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    word-wrap: break-word !important;
+    overflow: visible !important;
+    tab-size: 4;
+    background: transparent !important;
+    background-color: transparent !important;
+    color: #000000 !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  pre code span,
+  pre code span.al, pre code span.an, pre code span.at, pre code span.bn,
+  pre code span.bu, pre code span.cf, pre code span.ch, pre code span.cn,
+  pre code span.co, pre code span.cv, pre code span.do, pre code span.dt,
+  pre code span.dv, pre code span.er, pre code span.ex, pre code span.fl,
+  pre code span.fu, pre code span.im, pre code span.in, pre code span.kw,
+  pre code span.op, pre code span.ot, pre code span.pp, pre code span.re,
+  pre code span.sc, pre code span.ss, pre code span.st, pre code span.va,
+  pre code span.vs, pre code span.wa,
+  [data-bs-theme=dark] pre code span.al, [data-bs-theme=dark] pre code span.an,
+  [data-bs-theme=dark] pre code span.at, [data-bs-theme=dark] pre code span.bn,
+  [data-bs-theme=dark] pre code span.bu, [data-bs-theme=dark] pre code span.cf,
+  [data-bs-theme=dark] pre code span.ch, [data-bs-theme=dark] pre code span.cn,
+  [data-bs-theme=dark] pre code span.co, [data-bs-theme=dark] pre code span.cv,
+  [data-bs-theme=dark] pre code span.do, [data-bs-theme=dark] pre code span.dt,
+  [data-bs-theme=dark] pre code span.dv, [data-bs-theme=dark] pre code span.er,
+  [data-bs-theme=dark] pre code span.ex, [data-bs-theme=dark] pre code span.fl,
+  [data-bs-theme=dark] pre code span.fu, [data-bs-theme=dark] pre code span.im,
+  [data-bs-theme=dark] pre code span.in, [data-bs-theme=dark] pre code span.kw,
+  [data-bs-theme=dark] pre code span.op, [data-bs-theme=dark] pre code span.ot,
+  [data-bs-theme=dark] pre code span.pp, [data-bs-theme=dark] pre code span.re,
+  [data-bs-theme=dark] pre code span.sc, [data-bs-theme=dark] pre code span.ss,
+  [data-bs-theme=dark] pre code span.st, [data-bs-theme=dark] pre code span.va,
+  [data-bs-theme=dark] pre code span.vs, [data-bs-theme=dark] pre code span.wa {
+    color: #000000 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+
+  kbd {
+    font-family: "Atkinson Hyperlegible Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    border: 1px solid #000000 !important;
+    border-radius: 0 !important;
+    padding: 0 3pt !important;
+  }
+
+  /* ========================================================================
+     10. Tables, figures, images, and Mermaid diagrams
+     ======================================================================== */
+
+  table,
+  .table {
+    --bs-table-bg: #ffffff;
+    --bs-table-color: #000000;
+    --bs-table-border-color: #000000;
+    --bs-table-striped-bg: #ffffff;
+    --bs-table-striped-color: #000000;
+    --bs-table-accent-bg: transparent;
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+    margin: 8pt 0 !important;
+    overflow: visible !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  thead > tr > th,
+  th,
+  td,
+  .table > :not(caption) > * > *,
+  .table-striped > tbody > tr:nth-of-type(odd) > *,
+  .table-striped > tbody > tr:nth-of-type(even) > *,
+  tbody > tr:nth-of-type(odd) > *,
+  tbody > tr:nth-of-type(even) > *,
+  [data-bs-theme=dark] .table-striped > tbody > tr:nth-of-type(even) > *,
+  [data-bs-theme=dark] tbody > tr:nth-of-type(even) > * {
+    color: #000000 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    border: 1px solid #000000 !important;
+    box-shadow: none !important;
+    padding: 4pt 6pt !important;
+  }
+
+  thead > tr > th,
+  th {
+    font-weight: 700 !important;
+    border-bottom: 1.5pt solid #000000 !important;
+  }
+
+  figure,
+  .figure {
+    background: #ffffff !important;
+    color: #000000 !important;
+    max-width: 100% !important;
+    margin: 8pt auto !important;
+  }
+
+  figcaption,
+  [data-bs-theme=dark] figcaption,
+  .mermaid-img-wrapper figcaption,
+  [data-bs-theme=dark] .mermaid-img-wrapper figcaption {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-top: 1px solid #000000 !important;
+    padding: 6pt 8pt !important;
+    margin: 0 !important;
+    font-size: 9pt !important;
+  }
+
+  .mermaid-img-wrapper {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+    margin: 10pt 0 !important;
+  }
+
+  .mermaid-img-wrapper figure {
+    margin: 0 !important;
+  }
+
+  .mermaid-img-wrapper details,
+  [data-bs-theme=dark] .mermaid-img-wrapper details {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-top: 1px solid #000000 !important;
+    padding: 6pt 8pt !important;
+  }
+
+  .mermaid-img-wrapper details pre,
+  [data-bs-theme=dark] .mermaid-img-wrapper details pre {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+  }
+
+  img,
+  svg {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  [data-bs-theme=dark] img.dark-filter {
+    filter: none !important;
+  }
+
+  pre .img img,
+  pre .r-plt img,
+  [data-bs-theme=dark] pre .img img,
+  [data-bs-theme=dark] pre .r-plt img {
+    background-color: #ffffff !important;
+  }
+
+  .mermaid svg {
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+
+  /* ========================================================================
+     11. Page-break control
+     ======================================================================== */
+
+  .codewrapper,
+  div.sourceCode,
+  pre,
+  pre.input,
+  pre.sourceCode,
+  pre.error,
+  pre.warning,
+  pre.output,
+  pre.citation,
+  .callout,
+  .overview,
+  .challenge-accordion,
+  .spoiler-accordion,
+  .learner-accordion,
+  .instructor-note,
+  .accordion-item,
+  figure,
+  .figure,
+  .mermaid-img-wrapper,
+  img,
+  svg,
+  blockquote,
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  h1, .h1,
+  h2, .h2,
+  h3, .h3,
+  h4, .h4,
+  .section-heading,
+  .schedule-heading,
+  .callout-header,
+  .callout-title,
+  .code-label,
+  .overview .card-header,
+  .accordion-button {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+}

@@ -1,188 +1,21 @@
 /*
  * supersurf-theme.css
- * Override stylesheet loaded after Carpentries varnish-styles.css.
- * Applies the supersurf.rgoswami.me home-page identity (teal palette,
- * Atkinson Hyperlegible + Atkinson Hyperlegible Mono typography, light and
- * dark themes via [data-bs-theme=dark], readable measure, visible WCAG 2.2 AA
- * focus rings) without touching the Antics script or its footer credit.
+ * Override stylesheet loaded after Carpentries varnish-styles.css (Bootstrap
+ * 5.3.2 + Carpentries Varnish 1.1.3) and /assets/fonts.css.
  *
- * Strictly overrides ONLY selectors and CSS custom properties present in
- * design/varnish-styles.css (verified 1:1 against varnish-styles.css).
- *
- * Relied-upon selectors from design/varnish-styles.css:
- *   Root / theme variables:
- *     :root, [data-bs-theme=light], [data-bs-theme=dark]
- *   Typography, prose measure, links, tables, code:
- *     body, [data-bs-theme=dark] body,
- *     h1, .h1, h2, .h2, h3, .h3, h4, .h4,
- *     [data-bs-theme=dark] h1, [data-bs-theme=dark] .h1,
- *     [data-bs-theme=dark] h2, [data-bs-theme=dark] .h2,
- *     [data-bs-theme=dark] h3, [data-bs-theme=dark] .h3,
- *     [data-bs-theme=dark] h4, [data-bs-theme=dark] .h4,
- *     p, [data-bs-theme=dark] p, li, [data-bs-theme=dark] li,
- *     blockquote, blockquote p, [data-bs-theme=dark] blockquote,
- *     .section-heading, .schedule-heading, nav.lesson-content,
- *     .bottom-pagination, [data-bs-theme=dark] .bottom-pagination,
- *     a, a:hover, [data-bs-theme=dark] a, [data-bs-theme=dark] a.anchor,
- *     .chapter-link, .chapter-link:hover,
- *     #expand-code, [data-bs-theme=dark] #expand-code,
- *     #to-top, #to-top i, [data-bs-theme=dark] #to-top, [data-bs-theme=dark] #to-top i,
- *     code, [data-bs-theme=dark] code, code a:any-link, pre code a:any-link,
- *     pre, pre code, [data-bs-theme=dark] pre, [data-bs-theme=dark] pre code,
- *     pre.input, pre.sourceCode, pre.error, pre.warning, pre.output, pre.citation,
- *     [data-bs-theme=dark] pre.input, [data-bs-theme=dark] pre.sourceCode,
- *     [data-bs-theme=dark] pre.error, [data-bs-theme=dark] pre.warning,
- *     [data-bs-theme=dark] pre.output, [data-bs-theme=dark] pre.citation,
- *     .callout pre, .accordion pre,
- *     [data-bs-theme=dark] .callout pre, [data-bs-theme=dark] .accordion pre,
- *     .code-label, [data-bs-theme=dark] .code-label,
- *     pre code span.{al,an,bn,cf,ch,cn,co,cv,do,dt,dv,er,fl,fu,in,kw,op,ot,pp,sc,ss,st,va,vs,wa},
- *     [data-bs-theme=dark] pre code span.{al,an,at,bn,bu,cf,ch,cn,co,cv,do,dt,dv,er,ex,fl,fu,im,in,kw,op,ot,pp,re,sc,ss,st,va,vs,wa},
- *     kbd, table, thead>tr>th,
- *     .table-striped>tbody>tr:nth-of-type(even)>*, tbody>tr:nth-of-type(even)>*,
- *     [data-bs-theme=dark] .table-striped>tbody>tr:nth-of-type(even)>*,
- *     [data-bs-theme=dark] tbody>tr:nth-of-type(even)>*,
- *     figcaption, [data-bs-theme=dark] figcaption,
- *     .mermaid-img-wrapper, .mermaid-img-wrapper figcaption, .mermaid-img-wrapper details,
- *     [data-bs-theme=dark] .mermaid-img-wrapper figcaption,
- *     [data-bs-theme=dark] .mermaid-img-wrapper details,
- *     [data-bs-theme=dark] .mermaid-img-wrapper details pre,
- *     .footer, .footer p
- *   Header, navigation, badges, buttons, dropdowns, tabs, progress:
- *     .top-nav, [data-bs-theme=dark] .top-nav, .top-nav hr, [data-bs-theme=dark] .top-nav hr,
- *     .top-nav .dropdown button, .top-nav .dropdown .bordered-button,
- *     [data-bs-theme=dark] .top-nav .dropdown button,
- *     [data-bs-theme=dark] .top-nav .dropdown .bordered-button,
- *     .top-nav .text-bg-danger .alert-link,
- *     [data-bs-theme=dark] .text-bg-danger, [data-bs-theme=dark] .text-bg-danger a.alert-link,
- *     .peer-reviewed, .peer-reviewed a.alert-link, .top-nav .peer-reviewed,
- *     [data-bs-theme=dark] .peer-reviewed, [data-bs-theme=dark] .peer-reviewed a.alert-link,
- *     [data-bs-theme=dark] .top-nav .peer-reviewed,
- *     .bottom-nav, [data-bs-theme=dark] .bottom-nav,
- *     .nav-container, [data-bs-theme=dark] .nav-container,
- *     .navbar-toggler, [data-bs-theme=dark] .navbar-toggler,
- *     .mobile-title, .lesson-title, .lesson-title-md,
- *     .nav-link, [data-bs-theme=dark] .nav-link, .nav-link:hover,
- *     .dropdown-menu, .dropdown-item, [data-bs-theme=dark] .dropdown-item,
- *     .theme-button-list .bi, [data-bs-theme=dark] .theme-button-list .bi,
- *     .theme-button-list .dropdown-menu .dropdown-item.active,
- *     .theme-button-list .dropdown-menu .dropdown-item.active .bi,
- *     [data-bs-theme=dark] .theme-button-list .dropdown-menu .dropdown-item.active,
- *     [data-bs-theme=dark] .theme-button-list .dropdown-menu .dropdown-item.active .bi,
- *     .theme-selector button#bd-theme:hover, .theme-selector button#bd-theme:hover .bi,
- *     [data-bs-theme=dark] .theme-selector button#bd-theme:hover,
- *     [data-bs-theme=dark] .theme-selector button#bd-theme:hover .bi,
- *     .btn-primary, .btn-secondary, .btn-link,
- *     [data-bs-theme=dark] #search-button-nav, [data-bs-theme=dark] #search-button-sidebar,
- *     .btn-primary-outline, .btn-primary-outline:hover, .btn-primary-outline:active,
- *     [data-bs-theme=dark] .btn-primary-outline,
- *     [data-bs-theme=dark] .btn-primary-outline:hover,
- *     [data-bs-theme=dark] .btn-primary-outline:active,
- *     .nav-tabs .nav-link.active, [data-bs-theme=dark] .nav-tabs .nav-link.active,
- *     .nav-link[role=tab][aria-selected=false]:hover,
- *     [data-bs-theme=dark] .nav-link[role=tab][aria-selected=false]:hover,
- *     .tab-header, div.tab-content, [data-bs-theme=dark] div.tab-content,
- *     .progress, .progress-bar, .percentage,
- *     [data-bs-theme=dark] .progress, [data-bs-theme=dark] .progress-bar,
- *     [data-bs-theme=dark] .percentage, [data-bs-theme=dark] .lesson-progress
- *   Sidebar:
- *     .sidebar, .sidebar a, .sidebar a:hover, .sidebar li,
- *     .sidebar .accordion-body, .sidebar .accordion-item,
- *     .sidebar .accordion-button, .sidebar .accordion-button:hover,
- *     .sidebar .accordion-button:not(.collapsed),
- *     .sidebar .accordion-button.collapsed::after,
- *     .sidebar .accordion-button:not(.collapsed)::after,
- *     .sidebar-collapsed, .collapse-toggle,
- *     [data-bs-theme=dark] .sidebar, [data-bs-theme=dark] .sidebar a,
- *     [data-bs-theme=dark] .sidebar a:hover,
- *     [data-bs-theme=dark] .sidebar .accordion-body,
- *     [data-bs-theme=dark] .sidebar .accordion-item,
- *     [data-bs-theme=dark] .sidebar .accordion-button,
- *     [data-bs-theme=dark] .sidebar .accordion-button:hover,
- *     [data-bs-theme=dark] .sidebar .accordion-button:not(.collapsed),
- *     [data-bs-theme=dark] .sidebar .accordion-button.collapsed::after,
- *     [data-bs-theme=dark] .sidebar .accordion-button:not(.collapsed)::after,
- *     [data-bs-theme=dark] .sidebar .collapsed::after,
- *     [data-bs-theme=dark] .sidebar-collapsed
- *   Callouts, accordions, overview:
- *     .callout, .callout-square, .callout-header, .callout-inner, .callout-title, .callout-content,
- *     [data-bs-theme=dark] .callout, [data-bs-theme=dark] .callout-square,
- *     [data-bs-theme=dark] .callout-header, [data-bs-theme=dark] .callout-inner,
- *     [data-bs-theme=dark] .callout-content p, [data-bs-theme=dark] .callout-content a,
- *     .prereq, .prereq .callout-square, .prereq .callout-header,
- *     [data-bs-theme=dark] .prereq, [data-bs-theme=dark] .prereq .callout-square, [data-bs-theme=dark] .prereq .callout-header,
- *     .keypoints, .keypoints .callout-square, .keypoints .callout-header,
- *     [data-bs-theme=dark] .keypoints, [data-bs-theme=dark] .keypoints .callout-square, [data-bs-theme=dark] .keypoints .callout-header,
- *     .checklist, .checklist .callout-square, .checklist .callout-header,
- *     [data-bs-theme=dark] .checklist, [data-bs-theme=dark] .checklist .callout-square, [data-bs-theme=dark] .checklist .callout-header,
- *     .testimonial, .testimonial .callout-square, .testimonial .callout-header,
- *     [data-bs-theme=dark] .testimonial, [data-bs-theme=dark] .testimonial .callout-square, [data-bs-theme=dark] .testimonial .callout-header,
- *     .discussion, .discussion .callout-square, .discussion .callout-header,
- *     [data-bs-theme=dark] .discussion, [data-bs-theme=dark] .discussion .callout-square, [data-bs-theme=dark] .discussion .callout-header,
- *     .challenge, .challenge .callout-square, .challenge .callout-header,
- *     [data-bs-theme=dark] .challenge, [data-bs-theme=dark] .challenge .callout-square, [data-bs-theme=dark] .challenge .callout-header,
- *     [data-bs-theme=dark] .challenge h4, [data-bs-theme=dark] .challenge .h4,
- *     .caution, .caution .callout-square, .caution .callout-header,
- *     [data-bs-theme=dark] .caution, [data-bs-theme=dark] .caution .callout-square, [data-bs-theme=dark] .caution .callout-header,
- *     [data-bs-theme=dark] .caution h4, [data-bs-theme=dark] .caution .h4,
- *     .learner-accordion .accordion-button, .spoiler-accordion .accordion-button, .challenge-accordion .accordion-button,
- *     .learner-accordion .accordion-item, .spoiler-accordion .accordion-item, .challenge-accordion .accordion-item,
- *     .learner-accordion .accordion-header, .spoiler-accordion .accordion-header, .challenge-accordion .accordion-header,
- *     .learner-accordion .accordion-body, .spoiler-accordion .accordion-body, .challenge-accordion .accordion-body,
- *     .learner-accordion h2, .spoiler-accordion h2, .challenge-accordion h2,
- *     .learner-accordion .h2, .spoiler-accordion .h2, .challenge-accordion .h2,
- *     [data-bs-theme=dark] .learner-accordion .accordion-button,
- *     [data-bs-theme=dark] .spoiler-accordion .accordion-button,
- *     [data-bs-theme=dark] .challenge-accordion .accordion-button,
- *     [data-bs-theme=dark] .learner-accordion .accordion-item,
- *     [data-bs-theme=dark] .spoiler-accordion .accordion-item,
- *     [data-bs-theme=dark] .challenge-accordion .accordion-item,
- *     [data-bs-theme=dark] .learner-accordion .accordion-body,
- *     [data-bs-theme=dark] .spoiler-accordion .accordion-body,
- *     [data-bs-theme=dark] .challenge-accordion .accordion-body,
- *     [data-bs-theme=dark] .learner-accordion h2, [data-bs-theme=dark] .spoiler-accordion h2,
- *     [data-bs-theme=dark] .challenge-accordion h2, [data-bs-theme=dark] .learner-accordion .h2,
- *     [data-bs-theme=dark] .spoiler-accordion .h2, [data-bs-theme=dark] .challenge-accordion .h2,
- *     .spoiler-accordion .spoiler-button, .spoiler-accordion .spoiler-button h3,
- *     .spoiler-accordion .spoiler-button .h3, .spoiler-accordion .spoiler-button.collapsed,
- *     .spoiler-accordion .note-square,
- *     [data-bs-theme=dark] .spoiler-accordion .spoiler-button,
- *     [data-bs-theme=dark] .spoiler-accordion .spoiler-button h3.collapsed,
- *     [data-bs-theme=dark] .spoiler-accordion .spoiler-button .collapsed.h3,
- *     [data-bs-theme=dark] .spoiler-accordion .note-square,
- *     .instructor-note .note-square, .instructor-note .accordion-body,
- *     .instructor-note .accordion-button, .instructor-note .accordion-button h3,
- *     .instructor-note .accordion-button .h3, .instructor-note .accordion-button.collapsed,
- *     [data-bs-theme=dark] .instructor-note .note-square,
- *     [data-bs-theme=dark] .instructor-note .accordion-body,
- *     [data-bs-theme=dark] .instructor-note .accordion-button,
- *     [data-bs-theme=dark] .instructor-note .accordion-button.collapsed,
- *     .overview, .overview .card-header, .overview .bordered,
- *     [data-bs-theme=dark] .overview, [data-bs-theme=dark] .overview .card-header,
- *     [data-bs-theme=dark] .overview .bordered
- *   Focus rings:
- *     .skip-link, .skip-link:focus, [data-bs-theme=dark] .skip-link, [data-bs-theme=dark] .skip-link:focus,
- *     .btn:focus-visible, .btn-link:focus-visible, .nav-link:focus-visible,
- *     .nav-link:focus, .nav-tabs .nav-link:focus, .navbar-toggler:focus,
- *     .dropdown-item:focus, .accordion-button:focus, .focus-ring:focus,
- *     .theme-selector button:focus-visible, [data-bs-theme=dark] .theme-selector button:focus-visible,
- *     .sidebar a:focus, [data-bs-theme=dark] .sidebar a:focus,
- *     .sidebar .accordion-button:focus, [data-bs-theme=dark] .sidebar .accordion-button:focus-visible,
- *     .learner-accordion .accordion-button:focus, .spoiler-accordion .accordion-button:focus,
- *     .challenge-accordion .accordion-button:focus, .spoiler-accordion .spoiler-button:focus,
- *     .instructor-note .accordion-button:focus,
- *     [data-bs-theme=dark] .learner-accordion .accordion-button:focus-visible,
- *     [data-bs-theme=dark] .spoiler-accordion .accordion-button:focus-visible,
- *     [data-bs-theme=dark] .challenge-accordion .accordion-button:focus-visible,
- *     [data-bs-theme=dark] .spoiler-accordion .spoiler-button:focus-visible,
- *     [data-bs-theme=dark] .instructor-note .accordion-button:focus-visible,
- *     [data-bs-theme=dark] .codewrapper>pre:focus,
- *     [data-bs-theme=dark] .codewrapper>pre:focus-visible
+ * Applies the supersurf.rgoswami.me identity:
+ *   - Light and dark teal palette via [data-bs-theme=light|dark]
+ *   - Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono typography
+ *   - Comfortable reading measure scoped to narrative prose (not boxed UI)
+ *   - Balanced 50/50 Overview card, responsive mobile header & sidebar at
+ *     390px, scrollable tables, dark-mode-safe figures, clean accordions and
+ *     instructor notes, and visible WCAG 2.2 AA focus rings
+ *   - Preserves the Antics analytics script and footer credit (.antics-credit)
  */
 
 /* ==========================================================================
-   1. Typography: the @font-face rules live in /assets/fonts.css, which
-      tooling/inject_theme.py links just before this file.
+   1. Typography: @font-face rules live in /assets/fonts.css, loaded before
+      this file.
    ========================================================================== */
 
 /* ==========================================================================
@@ -222,7 +55,7 @@
   --bs-secondary-rgb: 70, 96, 113;
   --bs-secondary-text-emphasis: #102838;
   --bs-secondary-bg-subtle: #eef5f5;
-  --bs-secondary-border-subtle: #d2dee4;
+  --bs-secondary-border-subtle: #b8cbd4;
 
   --bs-info: #0d5b73;
   --bs-info-rgb: 13, 91, 115;
@@ -242,8 +75,8 @@
   --bs-link-decoration: underline;
 
   --bs-code-color: #0f2a3c;
-  --bs-border-color: #d2dee4;
-  --bs-border-color-translucent: rgba(16, 40, 56, 0.16);
+  --bs-border-color: #c2d3dc;
+  --bs-border-color-translucent: rgba(16, 40, 56, 0.18);
   --bs-border-radius: 0.5rem;
 
   --bs-focus-ring-width: 0.1875rem;
@@ -278,7 +111,7 @@
   --bs-secondary-rgb: 22, 41, 51;
   --bs-secondary-text-emphasis: #e8f1f6;
   --bs-secondary-bg-subtle: #162933;
-  --bs-secondary-border-subtle: #25384a;
+  --bs-secondary-border-subtle: #2c4357;
 
   --bs-info: #38b2ac;
   --bs-info-rgb: 56, 178, 172;
@@ -293,22 +126,22 @@
   --bs-danger-text-emphasis: #f5fafd;
 
   --bs-heading-color: #e8f1f6;
-  --bs-link-color: #38b2ac;
-  --bs-link-color-rgb: 56, 178, 172;
-  --bs-link-hover-color: #4fd1c5;
-  --bs-link-hover-color-rgb: 79, 209, 197;
+  --bs-link-color: #45c4bd;
+  --bs-link-color-rgb: 69, 196, 189;
+  --bs-link-hover-color: #6fe0d6;
+  --bs-link-hover-color-rgb: 111, 224, 214;
 
   --bs-code-color: #d7ebf5;
-  --bs-border-color: #25384a;
-  --bs-border-color-translucent: rgba(232, 241, 246, 0.16);
+  --bs-border-color: #2c4357;
+  --bs-border-color-translucent: rgba(232, 241, 246, 0.18);
 
   --bs-focus-ring-width: 0.1875rem;
   --bs-focus-ring-opacity: 1;
-  --bs-focus-ring-color: #4fd1c5;
+  --bs-focus-ring-color: #6fe0d6;
 }
 
 /* ==========================================================================
-   3. Base typography, comfortable measure, vertical rhythm, and links
+   3. Base typography, scoped prose measure, vertical rhythm, and links
    ========================================================================== */
 
 body {
@@ -338,25 +171,43 @@ h1, .h1 {
   line-height: 1.2;
 }
 
+.lesson-content > h1:first-child {
+  margin-top: 1.25rem;
+}
+
 h2, .h2 {
   font-weight: 700;
   line-height: 1.28;
-  margin-top: 2.25rem;
-  margin-bottom: 0.85rem;
 }
 
 h3, .h3 {
   font-weight: 700;
   line-height: 1.32;
-  margin-top: 1.6rem;
-  margin-bottom: 0.6rem;
 }
 
 h4, .h4 {
   font-weight: 700;
   line-height: 1.38;
+}
+
+/* Apply generous section margins only to narrative headings inside main,
+   not to component chrome (.card-header, .accordion-header, .tab-header). */
+main h2,
+main .h2 {
+  margin-top: 2.25rem;
+  margin-bottom: 0.75rem;
+}
+
+main h3,
+main .h3 {
+  margin-top: 1.6rem;
+  margin-bottom: 0.55rem;
+}
+
+main h4,
+main .h4 {
   margin-top: 1.25rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.45rem;
 }
 
 [data-bs-theme=dark] h1, [data-bs-theme=dark] .h1,
@@ -367,18 +218,24 @@ h4, .h4 {
 }
 
 .schedule-heading {
-  margin-top: 2.5rem;
-  margin-bottom: 1.5rem;
+  margin-top: 2rem;
+  margin-bottom: 1.25rem;
 }
 
 .section-heading {
-  margin-top: 3rem;
+  margin-top: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+hr.half-width {
+  margin: 0.35rem 0 1.25rem;
+  border-top: 1px solid var(--bs-border-color);
+  opacity: 1;
 }
 
 p {
   font-size: 1.0625rem;
   line-height: 1.65;
-  max-width: 68ch;
   margin-bottom: 1.05rem;
   color: var(--bs-body-color);
 }
@@ -388,9 +245,6 @@ p {
 }
 
 li {
-  font-size: 1.0625rem;
-  line-height: 1.65;
-  max-width: 68ch;
   color: var(--bs-body-color);
 }
 
@@ -398,21 +252,100 @@ li {
   color: var(--bs-body-color);
 }
 
+/* Reading measure applies to free-flowing narrative prose in main only. */
+main p,
+main li {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  max-width: 70ch;
+}
+
+main li > ul,
+main li > ol {
+  margin-top: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+/* Boxed UI components already bound line width; never double-constrain text
+   inside cards, callouts, accordions, instructor notes, tables, tabs, or
+   captions. */
+.overview p,
+.overview li,
+.card p,
+.card li,
+.callout p,
+.callout li,
+.accordion p,
+.accordion li,
+.instructor-note p,
+.instructor-note li,
+.tab-content p,
+.tab-content li,
+table p,
+table li,
+figcaption p,
+figcaption li,
+.mermaid-img-wrapper p,
+.mermaid-img-wrapper li,
+.sidebar p,
+.sidebar li,
+header li,
+nav li,
+.dropdown-menu li,
+.footer p,
+.footer li {
+  max-width: none;
+}
+
+dl {
+  max-width: 70ch;
+  margin: 1.25rem 0;
+}
+
+dt {
+  font-weight: 700;
+  color: var(--bs-heading-color);
+  margin-top: 0.9rem;
+}
+
+dd {
+  margin-left: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
 blockquote {
-  max-width: 66ch;
-  margin: 1.25rem 0 1.25rem 1.25rem;
+  max-width: 68ch;
+  margin: 1.25rem 0 1.25rem 1rem;
   padding: 0.5rem 0 0.5rem 1rem;
   border-left-width: 4px;
   border-left-color: var(--bs-primary);
 }
 
 blockquote p {
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
+  max-width: none;
   margin-bottom: 0;
+}
+
+blockquote p + p {
+  margin-top: 0.65rem;
 }
 
 [data-bs-theme=dark] blockquote {
   border-left-color: var(--bs-primary);
+}
+
+/* Primary content container: prevent long unbroken URLs or tokens from
+   causing horizontal scroll at 390px. */
+.primary-content {
+  min-width: 0;
+}
+
+main .lesson-content > p .feather,
+main > p .feather {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
 }
 
 a {
@@ -425,7 +358,6 @@ a {
 
 [data-bs-theme=dark] a {
   color: var(--bs-btn-color, var(--bs-link-color));
-  text-decoration: underline;
 }
 
 a:hover {
@@ -433,8 +365,13 @@ a:hover {
   text-decoration: underline;
 }
 
+main a.uri,
+main a.external-link {
+  overflow-wrap: anywhere;
+}
+
 [data-bs-theme=dark] a.anchor {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='rgb(56, 178, 172)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='feather feather-link'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'%3E%3C/path%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'%3E%3C/path%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='rgb(69, 196, 189)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='feather feather-link'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'%3E%3C/path%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'%3E%3C/path%3E%3C/svg%3E");
 }
 
 .chapter-link {
@@ -449,6 +386,9 @@ a:hover {
 
 #expand-code {
   color: var(--bs-link-color);
+  font-weight: 600;
+  padding: 0.35rem 0.5rem;
+  min-height: 36px;
 }
 
 [data-bs-theme=dark] #expand-code {
@@ -461,8 +401,8 @@ nav.lesson-content {
 }
 
 .bottom-pagination {
-  padding-top: 2.5rem;
-  padding-bottom: 2rem;
+  padding-top: 2rem;
+  padding-bottom: 1.75rem;
   border-top: 1px solid var(--bs-border-color);
 }
 
@@ -470,8 +410,28 @@ nav.lesson-content {
   border-top: 1px solid var(--bs-border-color);
 }
 
+/* Mobile #to-top renders in normal flow below the footer; center it cleanly. */
+#to-top {
+  text-align: center;
+  padding: 0.5rem 1rem 1.75rem;
+}
+
+#to-top a {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.35rem 0.75rem;
+  color: var(--bs-link-color);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
 @media (min-width: 768px) {
   #to-top {
+    padding: 0;
     color: var(--bs-link-color);
     filter: drop-shadow(0px 0px 4px #f7fafb);
   }
@@ -491,7 +451,7 @@ nav.lesson-content {
 }
 
 /* ==========================================================================
-   4. Header, navigation bars, theme switcher, and badges
+   4. Header, navigation bars, responsive 390px layout, theme switcher, badges
    ========================================================================== */
 
 .top-nav {
@@ -501,9 +461,9 @@ nav.lesson-content {
 
 .bottom-nav {
   background-color: #ffffff;
-  border-top: 12px solid #0b6e6a;
+  border-top: 8px solid #0b6e6a;
   border-bottom: 1px solid var(--bs-border-color);
-  padding-bottom: 6px;
+  padding: 0;
 }
 
 [data-bs-theme=dark] .top-nav {
@@ -518,8 +478,87 @@ nav.lesson-content {
 
 @media (max-width: 767.98px) {
   [data-bs-theme=dark] .bottom-nav {
-    border-top: 12px solid #38b2ac;
+    border-top: 8px solid #38b2ac;
     border-bottom: 1px solid var(--bs-border-color);
+  }
+}
+
+/* Keep the supersurf SVG mark intact in dark mode instead of Varnish's
+   brightness(0) invert(100%) filter turning it into a white rectangle. */
+[data-bs-theme=dark] .small-logo,
+[data-bs-theme=dark] .large-logo > img,
+[data-bs-theme=dark] .large-logo img {
+  filter: none;
+}
+
+/* Mobile and tablet (< 1200px): replace Varnish's absolute-positioned logo
+   and lesson-title-md with normal flex flow so long titles wrap safely at
+   390px without colliding with the top bar, toggler, or search button. */
+.nav-container {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+[data-bs-theme=dark] .nav-container {
+  border-bottom: none;
+}
+
+.search-icon-sm {
+  display: none;
+}
+
+@media (max-width: 1199.98px) {
+  .bottom-nav .nav-container {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 0.625rem;
+    min-height: 56px;
+    padding: 0.45rem 0.75rem;
+  }
+
+  .navbar-toggler {
+    position: static;
+    float: none;
+    margin: 0;
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.375rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--bs-body-color);
+  }
+
+  .nav-logo {
+    position: static;
+    top: auto;
+    bottom: auto;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .small-logo {
+    height: 32px;
+    width: auto;
+    display: block;
+  }
+
+  .lesson-title-md {
+    position: static;
+    margin: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--bs-body-font-family);
+    font-weight: 700;
+    font-size: 1.05rem;
+    line-height: 1.25;
+    color: var(--bs-heading-color);
+    overflow-wrap: break-word;
   }
 }
 
@@ -534,7 +573,22 @@ nav.lesson-content {
 
   .bottom-nav {
     border-top: none;
+    margin-top: 0;
+    padding: 0.5rem 1rem;
     box-shadow: 0 2px 10px rgba(16, 40, 56, 0.06);
+  }
+
+  [data-bs-theme=dark] .bottom-nav {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+  }
+
+  .nav-logo {
+    display: none;
+  }
+
+  .lesson-title-md {
+    font-size: 1.25rem;
+    line-height: 1.3;
   }
 }
 
@@ -542,14 +596,18 @@ nav.lesson-content {
   .top-nav {
     border-top: 8px solid #0b6e6a;
   }
-}
 
-.nav-container {
-  border-bottom: 1px solid var(--bs-border-color);
-}
+  [data-bs-theme=dark] .top-nav {
+    border-top: 8px solid #38b2ac;
+  }
 
-[data-bs-theme=dark] .nav-container {
-  border-bottom: none;
+  .bottom-nav {
+    padding: 0.55rem 2.5rem 0.55rem 1rem;
+  }
+
+  .lesson-title-md {
+    display: none;
+  }
 }
 
 .top-nav hr {
@@ -568,26 +626,17 @@ nav.lesson-content {
   color: var(--bs-heading-color);
 }
 
-@media (min-width: 768px) {
-  .lesson-title-md {
-    font-family: var(--bs-body-font-family);
-    font-weight: 700;
-  }
-}
-
-@media (min-width: 1200px) {
-  .lesson-title-md {
-    font-family: var(--bs-body-font-family);
-    font-weight: 700;
-  }
-}
-
 .navbar-toggler {
   color: var(--bs-body-color);
 }
 
 [data-bs-theme=dark] .navbar-toggler {
   color: var(--bs-body-color);
+  border-color: var(--bs-border-color);
+}
+
+[data-bs-theme=dark] .navbar-toggler-icon {
+  --bs-navbar-toggler-icon-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='%23e8f1f6' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2.25' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
 }
 
 .nav-link {
@@ -600,8 +649,16 @@ nav.lesson-content {
   text-decoration: underline;
 }
 
-[data-bs-theme=dark] .nav-link {
+[data-bs-theme=dark] .nav-link,
+[data-bs-theme=dark] a.nav-link {
   color: var(--bs-body-color);
+  text-decoration: none;
+}
+
+[data-bs-theme=dark] .nav-link:hover,
+[data-bs-theme=dark] a.nav-link:hover {
+  color: var(--bs-link-hover-color);
+  text-decoration: underline;
 }
 
 .top-nav .dropdown button {
@@ -637,21 +694,35 @@ nav.lesson-content {
   --bs-dropdown-link-active-bg: var(--bs-primary);
 }
 
-.dropdown-item {
-  color: var(--bs-body-color);
+.dropdown-menu hr {
+  margin: 0.35rem 0;
+  border-top: 1px solid var(--bs-border-color);
+  opacity: 1;
 }
 
-[data-bs-theme=dark] .dropdown-item {
+.dropdown-item,
+a.dropdown-item,
+[data-bs-theme=dark] .dropdown-item,
+[data-bs-theme=dark] a.dropdown-item {
   color: var(--bs-body-color);
+  text-decoration: none;
+}
+
+.dropdown-item:hover,
+a.dropdown-item:hover,
+[data-bs-theme=dark] .dropdown-item:hover,
+[data-bs-theme=dark] a.dropdown-item:hover {
+  color: var(--bs-link-hover-color);
+  text-decoration: underline;
 }
 
 .theme-button-list .bi {
-  opacity: 100%;
+  opacity: 1;
   fill: var(--bs-body-color);
 }
 
 [data-bs-theme=dark] .theme-button-list .bi {
-  opacity: 100%;
+  opacity: 1;
   fill: var(--bs-body-color);
 }
 
@@ -691,16 +762,23 @@ nav.lesson-content {
   }
 }
 
-.top-nav .text-bg-danger .alert-link {
+.badge abbr[title] {
+  text-decoration: none;
+}
+
+.top-nav .text-bg-danger .alert-link,
+[data-bs-theme=dark] .text-bg-danger a.alert-link {
   color: #ffffff;
+  text-decoration: none;
+}
+
+.top-nav .text-bg-danger .alert-link:hover,
+[data-bs-theme=dark] .text-bg-danger a.alert-link:hover {
+  text-decoration: underline;
 }
 
 [data-bs-theme=dark] .text-bg-danger {
   background-color: #8c241c !important;
-}
-
-[data-bs-theme=dark] .text-bg-danger a.alert-link {
-  color: #f5fafd;
 }
 
 .peer-reviewed,
@@ -711,6 +789,11 @@ nav.lesson-content {
 
 .peer-reviewed a.alert-link {
   color: #085552;
+  text-decoration: none;
+}
+
+.peer-reviewed a.alert-link:hover {
+  text-decoration: underline;
 }
 
 [data-bs-theme=dark] .peer-reviewed,
@@ -721,6 +804,11 @@ nav.lesson-content {
 
 [data-bs-theme=dark] .peer-reviewed a.alert-link {
   color: #e8f1f6;
+  text-decoration: none;
+}
+
+[data-bs-theme=dark] .peer-reviewed a.alert-link:hover {
+  text-decoration: underline;
 }
 
 .progress {
@@ -753,30 +841,69 @@ nav.lesson-content {
 }
 
 /* ==========================================================================
-   5. Buttons and tabs
+   5. Buttons and site tabs
    ========================================================================== */
 
+.btn,
+a.btn,
+[data-bs-theme=dark] a.btn {
+  text-decoration: none;
+}
+
 .btn-primary {
-  --bs-btn-color: var(--bs-body-bg);
-  --bs-btn-bg: var(--bs-primary);
-  --bs-btn-border-color: var(--bs-primary);
-  --bs-btn-hover-color: var(--bs-body-bg);
-  --bs-btn-hover-bg: var(--bs-link-hover-color);
-  --bs-btn-hover-border-color: var(--bs-link-hover-color);
-  --bs-btn-focus-shadow-rgb: var(--bs-primary-rgb);
-  --bs-btn-active-color: var(--bs-body-bg);
-  --bs-btn-active-bg: var(--bs-link-hover-color);
-  --bs-btn-active-border-color: var(--bs-link-hover-color);
-  --bs-btn-disabled-color: var(--bs-body-bg);
-  --bs-btn-disabled-bg: var(--bs-primary);
-  --bs-btn-disabled-border-color: var(--bs-primary);
+  --bs-btn-color: #f7fafb;
+  --bs-btn-bg: #0b6e6a;
+  --bs-btn-border-color: #0b6e6a;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #053c3a;
+  --bs-btn-hover-border-color: #053c3a;
+  --bs-btn-focus-shadow-rgb: 11, 110, 106;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #053c3a;
+  --bs-btn-active-border-color: #053c3a;
+  --bs-btn-disabled-color: #f7fafb;
+  --bs-btn-disabled-bg: #0b6e6a;
+  --bs-btn-disabled-border-color: #0b6e6a;
   font-weight: 700;
   text-decoration: none;
 }
 
-[data-bs-theme=dark] #search-button-nav,
-[data-bs-theme=dark] #search-button-sidebar {
+[data-bs-theme=dark] .btn-primary {
+  --bs-btn-color: #0c141c;
+  --bs-btn-bg: #38b2ac;
+  --bs-btn-border-color: #38b2ac;
+  --bs-btn-hover-color: #0c141c;
+  --bs-btn-hover-bg: #6fe0d6;
+  --bs-btn-hover-border-color: #6fe0d6;
+  --bs-btn-active-color: #0c141c;
+  --bs-btn-active-bg: #6fe0d6;
+  --bs-btn-active-border-color: #6fe0d6;
+  --bs-btn-disabled-color: #0c141c;
+  --bs-btn-disabled-bg: #38b2ac;
+  --bs-btn-disabled-border-color: #38b2ac;
   color: #0c141c;
+  text-decoration: none;
+}
+
+#search-button-nav,
+#search-button-sidebar {
+  color: #f7fafb;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+#search-button-nav:hover,
+#search-button-sidebar:hover {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+[data-bs-theme=dark] #search-button-nav,
+[data-bs-theme=dark] #search-button-sidebar,
+[data-bs-theme=dark] #search-button-nav:hover,
+[data-bs-theme=dark] #search-button-sidebar:hover {
+  color: #0c141c;
+  text-decoration: none;
 }
 
 .btn-secondary {
@@ -796,6 +923,11 @@ nav.lesson-content {
   text-decoration: none;
 }
 
+[data-bs-theme=dark] .btn-secondary {
+  color: var(--bs-body-color);
+  text-decoration: none;
+}
+
 .btn-link {
   --bs-btn-color: var(--bs-link-color);
   --bs-btn-hover-color: var(--bs-link-hover-color);
@@ -804,13 +936,18 @@ nav.lesson-content {
 }
 
 .btn-primary-outline {
-  border: 1px solid #0b6e6a;
-  color: #0b6e6a;
+  border: 1.5px solid #0b6e6a;
+  color: #085552;
+  background: transparent;
+  padding: 0.45rem 1rem;
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .btn-primary-outline:hover {
-  color: #085552;
+  color: #053c3a;
   background: #e3f3f2;
+  text-decoration: none;
 }
 
 .btn-primary-outline:active {
@@ -819,13 +956,16 @@ nav.lesson-content {
 }
 
 [data-bs-theme=dark] .btn-primary-outline {
-  border: 1px solid #38b2ac;
-  color: #38b2ac;
+  border: 1.5px solid #38b2ac;
+  color: #45c4bd;
+  background: transparent;
+  text-decoration: none;
 }
 
 [data-bs-theme=dark] .btn-primary-outline:hover {
-  color: #4fd1c5;
+  color: #6fe0d6;
   background: #123134;
+  text-decoration: none;
 }
 
 [data-bs-theme=dark] .btn-primary-outline:active {
@@ -833,14 +973,59 @@ nav.lesson-content {
   background: #38b2ac;
 }
 
-.tab-header {
-  text-decoration-color: var(--bs-border-color);
+/* Site tabs: clear Varnish's 40px .nav-item right margin and heading margins
+   so 3 site tabs fit cleanly at 390px and sit flush against tab-content. */
+.nav-tabs {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.nav-tabs .nav-item {
+  margin-right: 0;
+}
+
+.nav-tabs .nav-link {
+  margin-top: 0;
+  padding: 0.55rem 0.9rem;
+}
+
+.tab-header,
+h3.tab-header,
+.tab-header.h3,
+main h3.tab-header {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+@media (max-width: 767.98px) {
+  .nav-tabs .nav-link {
+    padding: 0.45rem 0.65rem;
+  }
+
+  .nav-tabs .nav-link.active {
+    padding: 0.3rem 0.65rem 0.5rem;
+  }
+
+  .tab-header,
+  h3.tab-header,
+  .tab-header.h3,
+  main h3.tab-header {
+    font-size: 0.9rem;
+  }
 }
 
 .nav-tabs .nav-link.active {
+  margin-bottom: -1px;
+  padding: 0.35rem 0.85rem 0.6rem;
+  border-top-width: 4px;
   border-top-color: #0b6e6a;
   border-right-color: var(--bs-border-color);
   border-left-color: var(--bs-border-color);
+  background-color: var(--bs-body-bg);
   color: var(--bs-body-color);
 }
 
@@ -853,12 +1038,18 @@ div.tab-content {
   border-left-color: var(--bs-border-color);
   border-bottom-color: var(--bs-border-color);
   background-color: var(--bs-body-bg);
+  padding: 1.15rem 1.25rem;
+}
+
+div.tab-content > .tab-pane > :last-child {
+  margin-bottom: 0;
 }
 
 [data-bs-theme=dark] .nav-tabs .nav-link.active {
   border-top-color: #38b2ac;
   border-right-color: var(--bs-border-color);
   border-left-color: var(--bs-border-color);
+  background-color: var(--bs-body-bg);
   color: var(--bs-body-color);
 }
 
@@ -874,30 +1065,52 @@ div.tab-content {
 }
 
 /* ==========================================================================
-   6. Sidebar navigation
+   6. Sidebar navigation (mobile drawer + desktop rail)
    ========================================================================== */
 
 .sidebar {
   background: #eef5f5;
   color: var(--bs-body-color);
   font-size: 1rem;
-  border-right: 1px solid var(--bs-border-color);
+  margin-left: 0;
 }
 
-.sidebar a {
+/* Exclude .btn so #search-button-sidebar keeps primary button contrast. */
+.sidebar a:not(.btn) {
   color: var(--bs-body-color);
   text-decoration: none;
 }
 
-.sidebar a:hover {
+.sidebar a:not(.btn):hover {
   color: #085552;
   text-decoration: underline;
 }
 
 .sidebar li {
-  margin-top: 0.75rem;
+  margin-top: 0.65rem;
   font-size: 1rem;
   line-height: 1.5;
+}
+
+.sidebar h2,
+.sidebar .accordion-header {
+  margin: 0;
+}
+
+.sidebar ul hr {
+  margin: 0.6rem 0;
+  width: 50%;
+  border-top: 1px solid var(--bs-border-color);
+  opacity: 1;
+}
+
+/* Instructor-view sidebar renders Knowledge Base with .dropdown-item inside
+   a plain <ul>; remove dropdown horizontal padding so items align flush. */
+.sidebar .dropdown-item {
+  padding: 0;
+  background: transparent;
+  white-space: normal;
+  width: auto;
 }
 
 .sidebar .accordion-body,
@@ -905,6 +1118,10 @@ div.tab-content {
 .sidebar .accordion-button,
 .sidebar-collapsed {
   background: #eef5f5;
+}
+
+.sidebar .accordion-item {
+  margin-top: 0.85rem;
 }
 
 .sidebar .accordion-button {
@@ -920,40 +1137,120 @@ div.tab-content {
   color: var(--bs-body-color);
 }
 
-.sidebar .accordion-button.collapsed::after {
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%230b6e6a'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
-}
-
+.sidebar .accordion-button.collapsed::after,
 .sidebar .accordion-button:not(.collapsed)::after {
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%230b6e6a'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
 }
 
-@media (min-width: 1200px) {
-  .sidebar .accordion-button.collapsed::after {
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%230b6e6a'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
+.collapse-toggle {
+  color: var(--bs-body-color);
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0.3rem 0.6rem;
+  margin-top: -0.25rem;
+  margin-right: 0.75rem;
+}
+
+/* Mobile & tablet drawer (< 1200px): anchor flush beneath .bottom-nav,
+   eliminate -30px left overflow, reclaim 145px wasted side margins, and
+   remove Varnish's max-height: 2em clip on #theme-row-mobile. */
+@media (max-width: 1199.98px) {
+  #sidebar-col {
+    position: relative;
+    flex: 0 0 100%;
+    max-width: 100%;
+    padding-left: 0;
+    padding-right: 0;
   }
 
+  .sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    margin-left: 0;
+    padding-top: 0.75rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--bs-border-color);
+    box-shadow: 0 12px 28px rgba(16, 40, 56, 0.18);
+    z-index: 1020;
+  }
+
+  [data-bs-theme=dark] .sidebar {
+    border-right: 0;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+  }
+
+  .sidebar-inner {
+    clear: both;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0.5rem 1.25rem 2rem;
+  }
+
+  .mobile-row,
+  #theme-row-mobile {
+    max-height: none;
+    margin: 0 0 0.75rem 0;
+  }
+
+  .mobile-row > :not(.btn),
+  #theme-row-mobile > :not(.btn) {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .sidebar .btn {
+    margin-top: 0;
+  }
+
+  .theme-selector {
+    width: auto;
+    float: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .collapse-toggle {
+    margin-top: 0;
+    margin-right: 1rem;
+    margin-bottom: 0.25rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  .sidebar {
+    margin-left: 0;
+    border-right: 1px solid var(--bs-border-color);
+    box-shadow: none;
+  }
+
+  [data-bs-theme=dark] .sidebar {
+    border-right: 1px solid var(--bs-border-color);
+  }
+
+  .sidebar .accordion-button.collapsed::after,
   .sidebar .accordion-button:not(.collapsed)::after {
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%230b6e6a'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
   }
 }
 
-.collapse-toggle {
-  color: var(--bs-body-color);
-}
-
 [data-bs-theme=dark] .sidebar {
   background: #131f2b;
   color: var(--bs-body-color);
-  border-right: 1px solid var(--bs-border-color);
 }
 
-[data-bs-theme=dark] .sidebar a {
+[data-bs-theme=dark] .sidebar a:not(.btn) {
   color: var(--bs-body-color);
+  text-decoration: none;
 }
 
-[data-bs-theme=dark] .sidebar a:hover {
-  color: #4fd1c5;
+[data-bs-theme=dark] .sidebar a:not(.btn):hover {
+  color: var(--bs-link-hover-color);
+  text-decoration: underline;
 }
 
 [data-bs-theme=dark] .sidebar .accordion-body,
@@ -968,7 +1265,7 @@ div.tab-content {
 }
 
 [data-bs-theme=dark] .sidebar .accordion-button:hover {
-  color: #4fd1c5;
+  color: var(--bs-link-hover-color);
 }
 
 [data-bs-theme=dark] .sidebar .accordion-button:not(.collapsed) {
@@ -978,16 +1275,142 @@ div.tab-content {
 [data-bs-theme=dark] .sidebar .collapsed::after,
 [data-bs-theme=dark] .sidebar .accordion-button.collapsed::after,
 [data-bs-theme=dark] .sidebar .accordion-button:not(.collapsed)::after {
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%2338b2ac'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%2345c4bd'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
 }
 
 /* ==========================================================================
-   7. Callouts, overview card, and accordions (light and dark)
+   7. Overview card, callouts, accordions, and instructor notes (light & dark)
    ========================================================================== */
 
+/* --- Overview card --- */
+.overview {
+  background: #eef5f5;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  overflow: hidden;
+  padding-bottom: 0;
+  margin: 1.5rem 0 2rem;
+}
+
+.overview .card-header,
+main .overview h2.card-header {
+  margin: 0;
+  height: auto;
+  padding: 0.85rem 1.5rem;
+  color: #ffffff;
+  background: #102838;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+}
+
+.overview .card-body {
+  height: 100%;
+}
+
+.overview .inner {
+  margin: 0;
+  padding: 1.15rem 1.25rem;
+  height: 100%;
+}
+
+.overview .bordered {
+  margin: 0;
+  padding: 1.15rem 1.25rem;
+  border-top: 1px solid var(--bs-border-color);
+  border-left: 0;
+}
+
+.overview .card-title,
+main .overview h3.card-title {
+  margin: 0 0 0.85rem 0;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--bs-border-color);
+  text-decoration: none;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.overview ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.overview li {
+  margin: 0.55rem 0;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.overview li:first-child {
+  margin-top: 0;
+}
+
+.overview li:last-child {
+  margin-bottom: 0;
+}
+
+/* Balance Questions and Objectives 50/50 from tablet upward so Questions
+   never collapses into a 3-word-wide column. */
+@media (min-width: 768px) {
+  .overview .row > .col-md-4,
+  .overview .row > .col-md-8 {
+    flex: 0 0 50%;
+    width: 50%;
+    max-width: 50%;
+  }
+
+  .overview .inner {
+    margin: 0;
+    padding: 1.35rem 1.5rem;
+  }
+
+  .overview .bordered {
+    margin: 0;
+    padding: 1.35rem 1.5rem;
+    border-top: 0;
+    border-left: 1px solid var(--bs-border-color);
+  }
+}
+
+[data-bs-theme=dark] .overview {
+  background: #131f2b;
+  border-color: var(--bs-border-color);
+}
+
+[data-bs-theme=dark] .overview .card-header,
+[data-bs-theme=dark] main .overview h2.card-header {
+  color: #e8f1f6;
+  background: #123b40;
+}
+
+[data-bs-theme=dark] .overview .bordered {
+  border-top-color: var(--bs-border-color);
+}
+
+@media (min-width: 768px) {
+  [data-bs-theme=dark] .overview .bordered {
+    border-top: 0;
+    border-left: 1px solid var(--bs-border-color);
+  }
+}
+
+/* --- Callouts --- */
 .callout {
   border-left: 10px solid #265563;
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.callout-square {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.callout-icon {
+  margin: 0;
 }
 
 .callout-square,
@@ -996,22 +1419,78 @@ div.tab-content {
   background: #265563;
 }
 
-.callout-inner {
-  background: #eef5f5;
+.callout-header {
+  height: auto;
+  min-height: 53px;
+  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  line-height: 1.4;
 }
 
-.callout-title {
+.callout-inner {
+  background: #eef5f5;
+  padding: 0 1.5rem 1.35rem;
+}
+
+.callout-title,
+main .callout h3.callout-title {
+  margin: 0;
+  padding: 1.25rem 0 0 0;
   font-family: var(--bs-body-font-family);
   font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1.35;
   color: var(--bs-heading-color);
 }
 
 .callout-content {
-  padding-top: 1.25rem;
+  padding-top: 1rem;
+  padding-left: 0;
+}
+
+.callout-content > :last-child {
+  margin-bottom: 0;
+}
+
+/* On mobile (< 768px), float the icon square inline with .callout-header
+   instead of letting it stack as an L-shaped chimney above the header bar. */
+@media (max-width: 767.98px) {
+  .callout {
+    margin-left: 0;
+    border-left-width: 6px;
+  }
+
+  .callout-square {
+    float: left;
+    width: 44px;
+    height: 44px;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .callout-header {
+    min-height: 44px;
+    padding: 0.6rem 0.85rem 0.6rem 3.4rem;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  .callout-inner {
+    padding: 0 1rem 1.15rem;
+  }
+}
+
+.task-list {
+  padding-left: 0.25rem;
+  margin-bottom: 0;
+}
+
+.task-list input[type=checkbox] {
+  accent-color: var(--bs-primary);
+  vertical-align: middle;
 }
 
 .prereq {
-  border-left: 10px solid #0b6e6a;
+  border-left-color: #0b6e6a;
 }
 
 .prereq .callout-square,
@@ -1021,7 +1500,7 @@ div.tab-content {
 }
 
 .keypoints {
-  border-left: 10px solid #085552;
+  border-left-color: #085552;
 }
 
 .keypoints .callout-square,
@@ -1031,7 +1510,7 @@ div.tab-content {
 }
 
 .checklist {
-  border-left: 10px solid #0d5b73;
+  border-left-color: #0d5b73;
 }
 
 .checklist .callout-square,
@@ -1041,7 +1520,7 @@ div.tab-content {
 }
 
 .testimonial {
-  border-left: 10px solid #1f4e5f;
+  border-left-color: #1f4e5f;
 }
 
 .testimonial .callout-square,
@@ -1052,7 +1531,7 @@ div.tab-content {
 
 .discussion,
 .challenge {
-  border-left: 10px solid #ebd48a;
+  border-left-color: #ebd48a;
 }
 
 .discussion .callout-square,
@@ -1064,7 +1543,7 @@ div.tab-content {
 }
 
 .caution {
-  border-left: 10px solid #a62b21;
+  border-left-color: #a62b21;
 }
 
 .caution .callout-square,
@@ -1073,32 +1552,72 @@ div.tab-content {
   color: #ffffff;
 }
 
+/* --- Challenge, learner, and spoiler accordions --- */
+.challenge-accordion {
+  margin: 1.5rem 0;
+}
+
+/* Dock solution accordion seamlessly to its preceding challenge callout. */
+.callout + .challenge-accordion {
+  margin-top: -1.5rem;
+}
+
+@media (min-width: 768px) {
+  .challenge-accordion {
+    margin-left: 42px;
+  }
+}
+
 .learner-accordion .accordion-button,
 .spoiler-accordion .accordion-button,
 .challenge-accordion .accordion-button {
   background: #ebd48a;
   color: #102838;
+  height: auto;
+  min-height: 46px;
+  padding: 0.65rem 1.25rem;
   font-family: var(--bs-body-font-family);
   font-weight: 700;
+  line-height: 1.35;
+}
+
+.learner-accordion .accordion-button::after,
+.challenge-accordion .accordion-button::after {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23102838'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
 }
 
 .learner-accordion .accordion-item,
 .spoiler-accordion .accordion-item,
 .challenge-accordion .accordion-item {
-  border-color: var(--bs-border-color);
+  border: 1px solid var(--bs-border-color);
   font-family: var(--bs-body-font-family);
 }
 
 .learner-accordion .accordion-header,
 .spoiler-accordion .accordion-header,
-.challenge-accordion .accordion-header {
+.challenge-accordion .accordion-header,
+main .learner-accordion .accordion-header,
+main .spoiler-accordion .accordion-header,
+main .challenge-accordion .accordion-header {
+  margin: 0;
   font-family: var(--bs-body-font-family);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: inherit;
 }
 
 .learner-accordion .accordion-body,
 .spoiler-accordion .accordion-body,
 .challenge-accordion .accordion-body {
   background: #eef5f5;
+  padding: 1.25rem 1.5rem;
+}
+
+.learner-accordion .accordion-body > :last-child,
+.spoiler-accordion .accordion-body > :last-child,
+.challenge-accordion .accordion-body > :last-child {
+  margin-bottom: 0;
 }
 
 .learner-accordion h2,
@@ -1114,12 +1633,22 @@ div.tab-content {
   background: #eef5f5;
   border-color: var(--bs-border-color);
   color: #102838;
+  height: auto;
+  min-height: 53px;
+  padding: 0.75rem 1rem 0.75rem 4.15rem;
 }
 
 .spoiler-accordion .spoiler-button,
 .spoiler-accordion .spoiler-button h3,
-.spoiler-accordion .spoiler-button .h3 {
+.spoiler-accordion .spoiler-button .h3,
+main .spoiler-accordion .spoiler-button h3 {
+  margin: 0;
   font-family: var(--bs-body-font-family);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  color: inherit;
 }
 
 .spoiler-accordion .spoiler-button.collapsed {
@@ -1129,51 +1658,91 @@ div.tab-content {
 .spoiler-accordion .note-square {
   color: #063f3d;
   background: #e3f3f2;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --- Instructor notes --- */
+.instructor-note .accordion-item {
+  border: 1px solid var(--bs-border-color);
 }
 
 .instructor-note .note-square {
   color: #ffffff;
   background: #7a2858;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.instructor-note .accordion-body,
 .instructor-note .accordion-button {
   background: #eef5f5;
   border-color: var(--bs-border-color);
   color: #102838;
+  height: auto;
+  min-height: 53px;
+  padding: 0.75rem 1rem 0.75rem 4.15rem;
 }
 
-.instructor-note .accordion-button,
+.instructor-note .accordion-body {
+  background: #f7fafb;
+  border-top: 1px solid var(--bs-border-color);
+  color: var(--bs-body-color);
+  padding: 1.25rem 1.5rem;
+}
+
+.instructor-note .accordion-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* Remove Varnish's broken text-underline-offset: 25px and margin-left: 65px
+   so multi-line instructor-note titles never collide with body text. */
+.instructor-note .accordion-button h2,
+.instructor-note .accordion-button .h2,
 .instructor-note .accordion-button h3,
-.instructor-note .accordion-button .h3 {
+.instructor-note .accordion-button .h3,
+main .instructor-note .accordion-button h2,
+main .instructor-note .accordion-button h3 {
+  margin: 0;
   font-family: var(--bs-body-font-family);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-underline-offset: auto;
+  color: inherit;
 }
 
 .instructor-note .accordion-button.collapsed {
   color: #102838;
 }
 
-.overview {
-  background: #eef5f5;
-}
+@media (max-width: 767.98px) {
+  .learner-accordion .accordion-body,
+  .spoiler-accordion .accordion-body,
+  .challenge-accordion .accordion-body,
+  .instructor-note .accordion-body {
+    padding: 1rem;
+  }
 
-.overview .card-header {
-  color: #ffffff;
-  background: #102838;
-}
+  .learner-accordion .accordion-button,
+  .challenge-accordion .accordion-button {
+    padding: 0.65rem 1rem;
+  }
 
-.overview .bordered {
-  border-top-color: var(--bs-border-color);
-}
-
-@media (min-width: 768px) {
-  .overview .bordered {
-    border-left-color: var(--bs-border-color);
+  .spoiler-accordion .spoiler-button,
+  .instructor-note .accordion-button {
+    padding: 0.65rem 0.85rem 0.65rem 3.9rem;
   }
 }
 
+/* --- Dark mode callouts, accordions, instructor notes --- */
 [data-bs-theme=dark] .callout {
-  border-left: 10px solid #1e4b59;
+  border-left-color: #1e4b59;
 }
 
 [data-bs-theme=dark] .callout-square,
@@ -1192,11 +1761,15 @@ div.tab-content {
 }
 
 [data-bs-theme=dark] .callout-content a {
-  color: #38b2ac;
+  color: var(--bs-link-color);
+}
+
+[data-bs-theme=dark] .callout-content a:hover {
+  color: var(--bs-link-hover-color);
 }
 
 [data-bs-theme=dark] .prereq {
-  border-left: 10px solid #0e5c58;
+  border-left-color: #0e5c58;
 }
 
 [data-bs-theme=dark] .prereq .callout-square,
@@ -1206,7 +1779,7 @@ div.tab-content {
 }
 
 [data-bs-theme=dark] .keypoints {
-  border-left: 10px solid #38b2ac;
+  border-left-color: #38b2ac;
 }
 
 [data-bs-theme=dark] .keypoints .callout-square,
@@ -1216,7 +1789,7 @@ div.tab-content {
 }
 
 [data-bs-theme=dark] .checklist {
-  border-left: 10px solid #125269;
+  border-left-color: #125269;
 }
 
 [data-bs-theme=dark] .checklist .callout-square,
@@ -1226,7 +1799,7 @@ div.tab-content {
 }
 
 [data-bs-theme=dark] .testimonial {
-  border-left: 10px solid #1f475c;
+  border-left-color: #1f475c;
 }
 
 [data-bs-theme=dark] .testimonial .callout-square,
@@ -1237,7 +1810,7 @@ div.tab-content {
 
 [data-bs-theme=dark] .discussion,
 [data-bs-theme=dark] .challenge {
-  border-left: 10px solid #6e510e;
+  border-left-color: #6e510e;
 }
 
 [data-bs-theme=dark] .discussion .callout-square,
@@ -1254,7 +1827,7 @@ div.tab-content {
 }
 
 [data-bs-theme=dark] .caution {
-  border-left: 10px solid #8c241c;
+  border-left-color: #8c241c;
 }
 
 [data-bs-theme=dark] .caution .callout-square,
@@ -1273,6 +1846,11 @@ div.tab-content {
 [data-bs-theme=dark] .challenge-accordion .accordion-button {
   background: #6e510e;
   color: #f5fafd;
+}
+
+[data-bs-theme=dark] .learner-accordion .accordion-button::after,
+[data-bs-theme=dark] .challenge-accordion .accordion-button::after {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23f5fafd'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
 }
 
 [data-bs-theme=dark] .learner-accordion .accordion-item,
@@ -1317,7 +1895,6 @@ div.tab-content {
   background: #7a2356;
 }
 
-[data-bs-theme=dark] .instructor-note .accordion-body,
 [data-bs-theme=dark] .instructor-note .accordion-button,
 [data-bs-theme=dark] .instructor-note .accordion-button.collapsed {
   background: #162933;
@@ -1325,19 +1902,10 @@ div.tab-content {
   color: #e8f1f6;
 }
 
-[data-bs-theme=dark] .overview {
+[data-bs-theme=dark] .instructor-note .accordion-body {
   background: #131f2b;
-}
-
-[data-bs-theme=dark] .overview .card-header {
+  border-top-color: var(--bs-border-color);
   color: #e8f1f6;
-  background: #123b40;
-}
-
-@media (min-width: 768px) {
-  [data-bs-theme=dark] .overview .bordered {
-    border-left: 1px solid var(--bs-border-color);
-  }
 }
 
 /* ==========================================================================
@@ -1348,14 +1916,22 @@ code {
   font-family: var(--bs-font-monospace);
   color: #0f2a3c;
   background-color: #eef3f6;
+  border: 1px solid rgba(16, 40, 56, 0.12);
   border-radius: 5px;
-  padding: 0.12rem 0.36rem;
+  padding: 0.1rem 0.34rem;
+  overflow-wrap: anywhere;
 }
 
 code a:any-link {
   font-family: var(--bs-font-monospace);
   color: var(--bs-link-color);
   text-decoration-color: var(--bs-border-color);
+}
+
+.codewrapper {
+  position: relative;
+  margin: 1rem 0 1.25rem;
+  max-width: 100%;
 }
 
 pre {
@@ -1365,12 +1941,31 @@ pre {
   background: #eef3f6;
   color: #0f2a3c;
   border: 1px solid var(--bs-border-color);
-  border-radius: 0.5rem;
+  border-radius: var(--bs-border-radius);
+  padding: 2.25rem 1.25rem 1.1rem;
+  margin-bottom: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  tab-size: 4;
 }
 
-pre code {
+/* Drop Varnish's injected blank top line; padding-top reserves clean space
+   for .code-label without adding a leading newline. */
+pre code::before,
+pre.output > code::before {
+  content: none;
+}
+
+pre code,
+.callout pre code,
+.accordion pre code {
   color: inherit;
-  background: transparent;
+  background-color: transparent;
+  border: 0;
+  padding: 0;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 pre code a:any-link {
@@ -1401,11 +1996,44 @@ pre.citation {
 .callout pre,
 .accordion pre {
   background: #ffffff;
+  margin-right: 0;
 }
 
-.code-label {
+.code-label,
+main h3.code-label {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.95rem;
+  margin: 0;
+  padding: 0 0 0.15rem 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
   border-bottom: 1px solid var(--bs-border-color);
   color: var(--bs-secondary-color);
+  pointer-events: none;
+}
+
+.code-label .feather {
+  width: 0.95em;
+  height: 0.95em;
+  vertical-align: -0.1em;
+}
+
+@media (max-width: 767.98px) {
+  pre {
+    font-size: 0.875rem;
+    padding: 2rem 0.85rem 0.95rem;
+  }
+
+  .code-label,
+  main h3.code-label {
+    top: 0.5rem;
+    right: 0.75rem;
+    font-size: 0.7rem;
+  }
 }
 
 pre code span.al,
@@ -1456,7 +2084,16 @@ pre code span.va {
 
 [data-bs-theme=dark] code {
   color: #d7ebf5;
-  background-color: #0e1923;
+  background-color: #162933;
+  border-color: #2c4357;
+}
+
+[data-bs-theme=dark] .callout code,
+[data-bs-theme=dark] .accordion code,
+[data-bs-theme=dark] .overview code,
+[data-bs-theme=dark] .instructor-note code {
+  background-color: #1b2f3c;
+  border-color: #355066;
 }
 
 [data-bs-theme=dark] pre {
@@ -1465,8 +2102,14 @@ pre code span.va {
   border: 1px solid var(--bs-border-color);
 }
 
-[data-bs-theme=dark] pre code {
+[data-bs-theme=dark] pre code,
+[data-bs-theme=dark] .callout pre code,
+[data-bs-theme=dark] .accordion pre code,
+[data-bs-theme=dark] .instructor-note pre code {
   color: #d7ebf5;
+  background-color: transparent;
+  border: 0;
+  padding: 0;
 }
 
 [data-bs-theme=dark] pre.input,
@@ -1493,6 +2136,7 @@ pre code span.va {
 [data-bs-theme=dark] .callout pre,
 [data-bs-theme=dark] .accordion pre {
   background: #0e1923;
+  margin-right: 0;
 }
 
 [data-bs-theme=dark] .code-label {
@@ -1566,43 +2210,124 @@ kbd {
   font-family: var(--bs-font-monospace);
   color: var(--bs-body-bg);
   background-color: var(--bs-body-color);
+  padding: 0.12rem 0.36rem;
+  border-radius: 4px;
 }
 
+/* --- Tables: horizontally scrollable inside the column, never overflowing
+   the 390px viewport --- */
 table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-collapse: collapse;
   border-color: var(--bs-border-color);
+  margin: 1.25rem 0;
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--bs-body-color);
+  --bs-table-border-color: var(--bs-border-color);
 }
 
-thead>tr>th {
+thead > tr > th {
   color: var(--bs-heading-color);
+  background-color: var(--bs-secondary-bg);
   font-weight: 700;
+  border-bottom: 2px solid var(--bs-border-color);
+  padding: 0.65rem 0.85rem;
+  vertical-align: bottom;
 }
 
-.table-striped>tbody>tr:nth-of-type(even)>*,
-tbody>tr:nth-of-type(even)>* {
+tbody > tr > td,
+tbody > tr > th {
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--bs-border-color);
+  vertical-align: top;
+}
+
+table p,
+table li {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin-bottom: 0;
+}
+
+table p + p {
+  margin-top: 0.45rem;
+}
+
+table code {
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: nowrap;
+}
+
+.table-striped > tbody > tr:nth-of-type(even) > *,
+tbody > tr:nth-of-type(even) > * {
   background: #eef5f5;
 }
 
-[data-bs-theme=dark] .table-striped>tbody>tr:nth-of-type(even)>*,
-[data-bs-theme=dark] tbody>tr:nth-of-type(even)>* {
+[data-bs-theme=dark] .table-striped > tbody > tr:nth-of-type(even) > *,
+[data-bs-theme=dark] tbody > tr:nth-of-type(even) > * {
   background: #162933;
+}
+
+/* --- Figures and captions --- */
+figure {
+  margin: 1.5rem 0;
+}
+
+figure img,
+img.figure {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--bs-border-radius);
+}
+
+/* Transparent-background diagrams with dark strokes/labels remain legible on
+   dark pages unless the image explicitly opts into .dark-filter. */
+[data-bs-theme=dark] figure img:not(.dark-filter),
+[data-bs-theme=dark] img.figure:not(.dark-filter) {
+  background-color: #f7fafb;
+  padding: 0.75rem;
+  border: 1px solid var(--bs-border-color);
 }
 
 figcaption,
 .mermaid-img-wrapper figcaption,
 .mermaid-img-wrapper details {
+  border: 1px solid var(--bs-border-color);
   border-top-color: var(--bs-border-color);
+  border-radius: 0 0 var(--bs-border-radius) var(--bs-border-radius);
   background: #eef5f5;
   color: var(--bs-body-color);
+  padding: 0.85rem 1.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+figcaption p,
+.mermaid-img-wrapper figcaption p {
+  font-size: inherit;
+  line-height: inherit;
+  margin-bottom: 0;
+}
+
+figcaption p + p {
+  margin-top: 0.5rem;
 }
 
 .mermaid-img-wrapper {
   border-color: var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  overflow: hidden;
 }
 
 [data-bs-theme=dark] figcaption,
 [data-bs-theme=dark] .mermaid-img-wrapper figcaption,
 [data-bs-theme=dark] .mermaid-img-wrapper details {
-  border-top-color: var(--bs-border-color);
+  border-color: var(--bs-border-color);
   background: #131f2b;
   color: var(--bs-body-color);
 }
@@ -1611,19 +2336,38 @@ figcaption,
   color: #d7ebf5;
 }
 
+/* --- Footer and Antics credit --- */
 .footer {
   font-family: var(--bs-body-font-family);
   font-weight: 400;
-  font-size: 0.9rem;
-  line-height: 1.5;
+  font-size: 0.9375rem;
+  line-height: 1.55;
   color: var(--bs-body-color);
+  padding-bottom: 4.5rem;
 }
 
 .footer p {
-  font-size: 0.9rem;
-  line-height: 1.5;
-  max-width: none;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  padding-left: 0;
   margin-bottom: 0.5rem;
+}
+
+/* Keep the Antics footer credit always visible, aligned with the footer
+   columns, and comfortably above WCAG 2.2 AA contrast at its inline
+   opacity: 0.8. */
+.footer .antics-credit {
+  padding-left: calc(var(--bs-gutter-x) * 0.5);
+  padding-right: calc(var(--bs-gutter-x) * 0.5);
+  color: var(--bs-body-color);
+}
+
+.footer .antics-credit a {
+  color: #064543;
+}
+
+[data-bs-theme=dark] .footer .antics-credit a {
+  color: #4fd1c5;
 }
 
 /* ==========================================================================
@@ -1635,9 +2379,11 @@ figcaption,
   background: #ffffff;
   color: #085552;
   font-weight: 700;
+  text-decoration: none;
 }
 
-.skip-link:focus {
+.skip-link:focus,
+.skip-link:focus-visible {
   outline: 3px solid #085552;
   outline-offset: 2px;
 }
@@ -1645,47 +2391,83 @@ figcaption,
 [data-bs-theme=dark] .skip-link {
   border: 2px solid #38b2ac;
   background: #0c141c;
-  color: #38b2ac;
+  color: #45c4bd;
 }
 
-[data-bs-theme=dark] .skip-link:focus {
-  outline: 3px solid #4fd1c5;
+[data-bs-theme=dark] .skip-link:focus,
+[data-bs-theme=dark] .skip-link:focus-visible {
+  outline: 3px solid #6fe0d6;
   outline-offset: 2px;
 }
 
+/* Suppress mouse-click focus noise where Varnish sets :focus box-shadow,
+   while guaranteeing a high-contrast 3px :focus-visible ring for keyboard
+   navigation on every interactive control and scrollable code block. */
+.navbar-toggler:focus:not(:focus-visible),
+.accordion-button:focus:not(:focus-visible),
+.sidebar a:focus:not(:focus-visible),
+.sidebar .accordion-button:focus:not(:focus-visible),
+.spoiler-accordion .spoiler-button:focus:not(:focus-visible),
+.instructor-note .accordion-button:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible,
 .btn:focus-visible,
 .btn-link:focus-visible,
 .nav-link:focus-visible,
-.nav-link:focus,
-.nav-tabs .nav-link:focus,
-.navbar-toggler:focus,
-.dropdown-item:focus,
-.accordion-button:focus,
-.focus-ring:focus,
+.nav-tabs .nav-link:focus-visible,
+.navbar-toggler:focus-visible,
+.dropdown-item:focus-visible,
+.accordion-button:focus-visible,
+.focus-ring:focus-visible,
 .theme-selector button:focus-visible,
-.sidebar a:focus,
-.sidebar .accordion-button:focus,
-.learner-accordion .accordion-button:focus,
-.spoiler-accordion .accordion-button:focus,
-.challenge-accordion .accordion-button:focus,
-.spoiler-accordion .spoiler-button:focus,
-.instructor-note .accordion-button:focus {
+.sidebar a:focus-visible,
+.sidebar .accordion-button:focus-visible,
+.collapse-toggle:focus-visible,
+#expand-code:focus-visible,
+#to-top a:focus-visible,
+.learner-accordion .accordion-button:focus-visible,
+.spoiler-accordion .accordion-button:focus-visible,
+.challenge-accordion .accordion-button:focus-visible,
+.spoiler-accordion .spoiler-button:focus-visible,
+.instructor-note .accordion-button:focus-visible,
+.codewrapper > pre:focus-visible {
   outline: 3px solid var(--bs-focus-ring-color);
   outline-offset: 2px;
   box-shadow: none;
 }
 
+[data-bs-theme=dark] a:focus-visible,
+[data-bs-theme=dark] button:focus-visible,
+[data-bs-theme=dark] summary:focus-visible,
+[data-bs-theme=dark] input:focus-visible,
+[data-bs-theme=dark] [tabindex]:focus-visible,
 [data-bs-theme=dark] .theme-selector button:focus-visible,
-[data-bs-theme=dark] .sidebar a:focus,
+[data-bs-theme=dark] .sidebar a:focus-visible,
 [data-bs-theme=dark] .sidebar .accordion-button:focus-visible,
 [data-bs-theme=dark] .learner-accordion .accordion-button:focus-visible,
 [data-bs-theme=dark] .spoiler-accordion .accordion-button:focus-visible,
 [data-bs-theme=dark] .challenge-accordion .accordion-button:focus-visible,
 [data-bs-theme=dark] .spoiler-accordion .spoiler-button:focus-visible,
 [data-bs-theme=dark] .instructor-note .accordion-button:focus-visible,
-[data-bs-theme=dark] .codewrapper>pre:focus,
-[data-bs-theme=dark] .codewrapper>pre:focus-visible {
+[data-bs-theme=dark] .codewrapper > pre:focus-visible {
   outline: 3px solid var(--bs-focus-ring-color);
   outline-offset: 2px;
   box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

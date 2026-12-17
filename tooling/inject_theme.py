@@ -17,8 +17,11 @@ THEME_MARKER = "/assets/supersurf-theme.css"
 THEME_LINKS = (
     '\n<link rel="stylesheet" type="text/css" href="/assets/fonts.css">'
     '\n<link rel="stylesheet" type="text/css" href="/assets/supersurf-theme.css">'
+    '\n<link rel="stylesheet" type="text/css" href="/assets/supersurf-print.css" media="print">'
 )
-VARNISH_LINK_RE = re.compile(r'<link[^>]*href="assets/styles\.css"[^>]*>', re.IGNORECASE)
+# Learner pages link assets/styles.css; instructor pages, one level down,
+# link ../assets/styles.css. Both are lesson pages.
+VARNISH_LINK_RE = re.compile(r'<link[^>]*href="(?:\.\./)*assets/styles\.css"[^>]*>', re.IGNORECASE)
 
 
 def inject_html(text: str) -> str:
@@ -45,7 +48,7 @@ def process_tree(root: Path, *, check_only: bool = False) -> int:
         if THEME_MARKER not in text:
             missing.append(page.relative_to(root))
 
-    for asset in ("assets/fonts.css", "assets/supersurf-theme.css"):
+    for asset in ("assets/fonts.css", "assets/supersurf-theme.css", "assets/supersurf-print.css"):
         if not (root / asset).is_file():
             print(f"missing {asset}", file=sys.stderr)
             return 1
