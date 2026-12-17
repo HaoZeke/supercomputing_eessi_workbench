@@ -52,8 +52,13 @@ EOF
 fi
 
 printf '%s\n' 'supersurf.rgoswami.me' > "$OUT/CNAME"
+# Shared fonts and the lesson theme. Lesson pages link them from /assets.
+install -d "$OUT/assets/fonts"
+install -m644 "$ROOT"/site_assets/assets/fonts/* "$OUT/assets/fonts/"
+install -m644 "$ROOT/site_assets/assets/fonts.css" "$ROOT/site_assets/assets/supersurf-theme.css" "$OUT/assets/"
 python3 "$ROOT/tooling/fix_lesson_links.py" "$OUT" "$ROOT/lessons"
 python3 "$ROOT/tooling/inject_antics.py" "$OUT"
+python3 "$ROOT/tooling/inject_theme.py" "$OUT"
 python3 "$ROOT/tooling/inject_seo.py" "$OUT" "$ROOT/lessons"
 python3 "$ROOT/tooling/check_links.py" "$OUT"
 echo "assembled $found lessons in $OUT"
