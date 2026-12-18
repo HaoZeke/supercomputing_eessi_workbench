@@ -38,7 +38,7 @@ A collapsed block under it shows the same step done by hand, so you can check wh
 - A directory on project or scratch storage for the checkout, with room for the install prefix.
 - The partition names and the local-disk feature of your site, for `YOUR_PARTITION`, `YOUR_SERVICE_PARTITION` and `YOUR_LOCAL_DISK_FEATURE`.
 - The stackhands tools.
-  Step 0 installs the releases pinned in `tools.yaml` into the checkout (`eb-local` 3.15.0, `eb-stack` 0.14.1, `eb-staged-rebuild` 3.4.0, `eb-keep-logs` 0.6.0, and `eessi-arch-guard` 0.6.0; the recorded output below is from an earlier run).
+  Step 0 installs the releases pinned in `tools.yaml` into the checkout (`eb-local` 3.17.2, `eb-stack` 0.17.1, `eb-staged-rebuild` 3.6.1, `eb-keep-logs` 0.7.1, and `eessi-arch-guard` 0.7.1; the recorded output below is from an earlier run).
 - For Step 7, an Ed25519 key pair for the [ledger](../learners/reference.md#glossary); the two `openssl` lines in [the rebuild episode](05-safe-rebuilds-logs-and-provenance.md) make one.
   For Step 8, an existing setgid (`chmod g+s`) project directory your group can write.
 - No result of an earlier episode.
@@ -133,7 +133,7 @@ eessi-arch-guard 0.5.1 (x86_64-linux-musl, safe, zig 0.17.1, 003e460)
 tools: /home/you/eon-stack/.tools/bin
 ```
 
-`tools.yaml`, which [Setup](../learners/setup.md) shows in full, pins five tools: `eb-local` 3.15.0, `eessi-arch-guard` 0.6.0, `eb-keep-logs` 0.6.0, `eb-staged-rebuild` 3.4.0 and `eb-stack` 0.14.1 (the output above was recorded against an earlier `tools.yaml` pin).
+`tools.yaml`, which [Setup](../learners/setup.md) shows in full, pins five tools: `eb-local` 3.17.2, `eessi-arch-guard` 0.7.1, `eb-keep-logs` 0.7.1, `eb-staged-rebuild` 3.6.1 and `eb-stack` 0.17.1 (the output above was recorded against an earlier `tools.yaml` pin).
 `eb-pipeline` is not in that file, and no rule of the workflow runs it.
 Step 9 is the one step that names it; to try it there, install its release file by hand as Setup describes.
 The workflow puts `.tools/bin` first on `PATH` inside each job, so a different `eb-local` in your login environment does not change what a run uses.
@@ -145,11 +145,11 @@ The workflow puts `.tools/bin` first on `PATH` inside each job, so a different `
 Download each release binary from its GitHub release page, compare it with the published `SHA256SUMS`, and place it on `PATH`:
 
 ```bash
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.15.0/eb-local-3.15.0-x86_64-linux-musl
-curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.15.0/SHA256SUMS
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.17.2/eb-local-3.17.2-x86_64-linux-musl
+curl -sSfLO https://github.com/stackhands/eb-local/releases/download/v3.17.2/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
 mkdir -p ~/.local/bin
-install -m 755 eb-local-3.15.0-x86_64-linux-musl ~/.local/bin/eb-local
+install -m 755 eb-local-3.17.2-x86_64-linux-musl ~/.local/bin/eb-local
 ```
 
 Repeat for the other tools; [Setup](../learners/setup.md) lists each file name and release.
