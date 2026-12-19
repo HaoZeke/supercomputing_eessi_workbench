@@ -10,7 +10,7 @@ from pathlib import Path
 ANTICS_MARKER = "https://antics-api.turtletech.us/antics.js"
 ANTICS_HEAD = (
     '<!-- Antics analytics (TurtleTech) -->\n'
-    '<script defer src="https://antics-api.turtletech.us/antics.js"></script>\n'
+    '<script defer src="https://antics-api.turtletech.us/antics.js" data-errors="true"></script>\n'
     '<script>window.antics=window.antics||{event:function(){}};'
     "document.addEventListener('click',function(e){var a=e.target.closest('a');"
     "if(a&&a.hostname&&a.hostname!==location.hostname)antics.event('Outbound Link',{url:a.href});});</script>\n"
