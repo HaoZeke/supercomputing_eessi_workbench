@@ -17,6 +17,8 @@ def load_alt() -> dict[str, str]:
             continue
         name, alt = line.split("\t", 1)
         mapping[Path(name).stem] = alt
+    # Varnish writes this badge into citation.html with no alt text.
+    mapping.setdefault("orcid_icon", "ORCID iD")
     return mapping
 
 

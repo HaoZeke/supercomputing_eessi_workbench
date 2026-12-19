@@ -5,6 +5,9 @@ description: "Update workflow files from the carpentries/sandpaper repository"
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   update_workflow:
     name: "Update Workflow"

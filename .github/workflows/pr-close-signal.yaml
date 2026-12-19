@@ -5,12 +5,16 @@ name: "Bot: Send Close Pull Request Signal"
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   send-close-signal:
     name: "Send closing signal"
     runs-on: ubuntu-22.04
     if: ${{ github.event.action == 'closed' }}
     permissions:
+      actions: write
       contents: read
     steps:
       - name: "Create PRtifact"
