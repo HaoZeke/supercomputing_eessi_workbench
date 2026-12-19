@@ -4,6 +4,10 @@ on:
     workflows: ["01 Maintain: Build and Deploy Site"]
     types:
       - completed
+
+permissions:
+  contents: read
+
 concurrency:
   group: pages-publish
   cancel-in-progress: false

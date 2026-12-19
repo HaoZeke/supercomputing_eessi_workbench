@@ -5,6 +5,11 @@ description: "Comment on the pull request with the results of the markdown gener
 on:
   workflow_dispatch:
 
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
 jobs:
   # Pull requests are valid if:
   #  - they match the sha of the workflow run head commit
@@ -119,6 +124,7 @@ jobs:
     env:
       NR: ${{ needs.test-pr.outputs.number }}
     permissions:
+      actions: read
       contents: write
     steps:
       - name: "Checkout md outputs"
@@ -169,6 +175,7 @@ jobs:
     env:
       NR: ${{ needs.test-pr.outputs.number }}
     permissions:
+      actions: read
       pull-requests: write
     steps:
       - name: "Download comment artifact"
@@ -202,6 +209,7 @@ jobs:
       NR: ${{ needs.test-pr.outputs.number }}
       body: ${{ needs.test-pr.outputs.msg }}
     permissions:
+      actions: read
       pull-requests: write
     steps:
       - name: "Check for spoofing"

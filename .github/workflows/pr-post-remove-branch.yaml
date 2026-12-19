@@ -5,6 +5,9 @@ name: "Bot: Remove Temporary PR Branch"
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   delete:
     name: "Delete branch from Pull Request"
@@ -13,6 +16,7 @@ jobs:
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion == 'success'
     permissions:
+      actions: read
       contents: write
     steps:
       - name: 'Download artifact'

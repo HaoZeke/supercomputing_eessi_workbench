@@ -5,6 +5,9 @@ description: "Generate the package cache for the lesson after a pull request has
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: docker-apply-cache
   cancel-in-progress: false
@@ -204,6 +207,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [check-renv, update-renv-cache]
     if: always()
+    permissions:
+      actions: write
     steps:
       - name: "Record cache result"
 
