@@ -10,13 +10,18 @@ jobs:
     name: "Send closing signal"
     runs-on: ubuntu-22.04
     if: ${{ github.event.action == 'closed' }}
+    permissions:
+      contents: read
     steps:
       - name: "Create PRtifact"
+        env:
+          PR_NUMBER: ${{ github.event.number }}
         run: |
           mkdir -p ./pr
-          printf ${{ github.event.number }} > ./pr/NUM
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]
+          printf '%s\n' "$PR_NUMBER" > ./pr/NUM
       - name: Upload Diff
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pr
           path: ./pr

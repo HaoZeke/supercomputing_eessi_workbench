@@ -31,7 +31,9 @@ jobs:
         id: get-pr
         run: |
           unzip pr.zip
-          echo "NUM=$(<./NR)" >> $GITHUB_OUTPUT
+          num=$(tr -d '[:space:]' < ./NR)
+          [[ "$num" =~ ^[0-9]+$ ]]
+          printf 'NUM=%s\n' "$num" >> "$GITHUB_OUTPUT"
 
       - name: "Fail if PR number was not present"
         id: bad-pr
@@ -41,24 +43,29 @@ jobs:
           exit 1
 
       - name: "Checkout Lesson"
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: "Verify committed files"
         id: changed-files
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUM: ${{ steps.get-pr.outputs.NUM }}
         run: |
           ## Get list of changed files in the PR ##
-          ONLY_VERSION=$(gh pr view ${{ steps.get-pr.outputs.NUM }} --json files --jq '
+          if [[ ! "$PR_NUM" =~ ^[0-9]+$ ]]; then
+            echo "refusing non-numeric pull request number" >&2
+            exit 1
+          fi
+          ONLY_VERSION=$(gh pr view "$PR_NUM" --json files --jq '
             .files |
             length == 1 and
             .[0].path == ".github/workbench-docker-version.txt"
           ')
 
           if [[ "$ONLY_VERSION" == "true" ]]; then
-            echo "only_version_file=true" >> $GITHUB_OUTPUT
+            echo "only_version_file=true" >> "$GITHUB_OUTPUT"
           else
-            echo "only_version_file=false" >> $GITHUB_OUTPUT
+            echo "only_version_file=false" >> "$GITHUB_OUTPUT"
           fi
         shell: bash
 
@@ -73,9 +80,13 @@ jobs:
       - name: "Get Invalid Hashes File"
         id: hash
         run: |
-          echo "json<<EOF
-          $(curl -sL https://files.carpentries.org/invalid-hashes.json)
-          EOF" >> $GITHUB_OUTPUT
+          tmp="$RUNNER_TEMP/invalid-hashes.json"
+          curl -fsSL -o "$tmp" https://files.carpentries.org/invalid-hashes.json
+          {
+            echo 'json<<EOF'
+            cat "$tmp"
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
 
       - name: "Check PR"
         id: check-pr
@@ -111,7 +122,7 @@ jobs:
       contents: write
     steps:
       - name: "Checkout md outputs"
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: md-outputs
           path: built
@@ -130,20 +141,24 @@ jobs:
       - name: "Create orphan and push"
         if: steps.dl.outputs.success == 'true'
         run: |
+          if [[ ! "$NR" =~ ^[0-9]+$ ]]; then
+            echo "refusing non-numeric pull request number" >&2
+            exit 1
+          fi
           cd built/
           git config --local user.email "actions@github.com"
           git config --local user.name "GitHub Actions"
           CURR_HEAD=$(git rev-parse HEAD)
-          git checkout --orphan md-outputs-PR-${NR}
+          git checkout --orphan "md-outputs-PR-${NR}"
           git add -A
           git commit -m "source commit: ${CURR_HEAD}"
-          ls -A | grep -v '^.git$' | xargs -I _ rm -r '_'
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
           cd ..
           unzip -o -d built built.zip
           cd built
           git add -A
           git commit --allow-empty -m "differences for PR #${NR}"
-          git push -u --force --set-upstream origin md-outputs-PR-${NR}
+          git push -u --force --set-upstream origin "md-outputs-PR-${NR}"
 
   # Comment on the Pull Request with a link to the branch and the diff
   comment-pr:
@@ -164,7 +179,7 @@ jobs:
           name: 'diff'
 
       - if: steps.dl.outputs.success == 'true'
-        run: unzip ${{ github.workspace }}/diff.zip
+        run: unzip "${GITHUB_WORKSPACE}/diff.zip"
 
       - name: "Comment on PR"
         id: comment-diff

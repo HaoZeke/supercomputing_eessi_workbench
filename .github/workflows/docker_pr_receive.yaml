@@ -21,7 +21,7 @@ jobs:
       branch-exists: ${{ steps.check.outputs.exists }}
     steps:
       - name: "Checkout Lesson"
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: "Check if md-outputs branch exists"
         id: check
@@ -56,22 +56,31 @@ jobs:
       - name: "Grab PR"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_NUMBER: ${{ github.event.number }}
+          INPUT_PR: ${{ inputs.pr_number }}
         run: |
-          if [[ "${{ github.event_name }}" == "pull_request" ]] ; then
-            PR_NUMBER=${{ github.event.number }}
-          elif [[ "${{ github.event_name }}" == "workflow_dispatch" ]] ; then
-            PR_NUMBER=${{ inputs.pr_number }}
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            PR_NUMBER=$EVENT_NUMBER
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            PR_NUMBER=$INPUT_PR
+          else
+            PR_NUMBER=
           fi
-
-          echo $PR_NUMBER > ${{ github.workspace }}/NR
-          echo "NR=$PR_NUMBER" >> $GITHUB_ENV
-          echo "PR_BRANCH=$(gh -R ${{ github.repository }} pr view $PR_NUMBER --json headRefName --jq '.headRefName')" >> $GITHUB_ENV
+          if [[ ! "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "refusing non-numeric pull request number" >&2
+            exit 1
+          fi
+          printf '%s\n' "$PR_NUMBER" > "$GITHUB_WORKSPACE/NR"
+          printf 'NR=%s\n' "$PR_NUMBER" >> "$GITHUB_ENV"
+          head_ref=$(gh -R "$GITHUB_REPOSITORY" pr view "$PR_NUMBER" --json headRefName --jq '.headRefName')
+          printf 'PR_BRANCH=%s\n' "$head_ref" >> "$GITHUB_ENV"
         shell: bash
 
       - name: "Upload PR number"
         id: upload
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pr
           path: ${{ github.workspace }}/NR
@@ -79,14 +88,13 @@ jobs:
       - name: "Get Invalid Hashes File"
         id: hash
         run: |
-          echo "json<<EOF
-          $(curl -sL https://files.carpentries.org/invalid-hashes.json)
-          EOF" >> $GITHUB_OUTPUT
-        shell: bash
-
-      - name: "Debug Hashes Output"
-        run: |
-          echo "${{ steps.hash.outputs.json }}"
+          tmp="$RUNNER_TEMP/invalid-hashes.json"
+          curl -fsSL -o "$tmp" https://files.carpentries.org/invalid-hashes.json
+          {
+            echo 'json<<EOF'
+            cat "$tmp"
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
         shell: bash
 
       - name: "Check PR"
@@ -104,7 +112,7 @@ jobs:
       renv-cache-hashsum: ${{ steps.renv-check.outputs.renv-cache-hashsum }}
     steps:
       - name: "Checkout Lesson"
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: "Is renv required?"
         id: renv-check
@@ -130,7 +138,6 @@ jobs:
     permissions:
       checks: write
       contents: write
-      pages: write
       id-token: write
     container:
       image: ghcr.io/carpentries/workbench-docker:${{ vars.WORKBENCH_TAG || 'latest' }}
@@ -148,17 +155,17 @@ jobs:
       workbench-update: ${{ steps.wb-vers.outputs.workbench-update }}
       build-site: ${{ steps.build-site.outcome }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: "Check Out Staging Branch"
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: md-outputs
           path: ${{ env.GHWMD }}
 
       - name: Mark Repository as Safe
         run: |
-          git config --global --add safe.directory $(pwd)
+          git config --global --add safe.directory "$PWD"
           git config --global --add safe.directory /home/rstudio/lesson
         shell: bash
 
@@ -241,10 +248,15 @@ jobs:
 
       - name: "Generate Artifacts"
         id: generate-artifacts
+        env:
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ env.PR_NUMBER }}
         run: |
+          pr <- Sys.getenv("PR_NUMBER")
+          if (!grepl("^[0-9]+$", pr)) stop("refusing non-numeric pull request number")
           sandpaper:::ci_bundle_pr_artifacts(
-            repo         = '${{ github.repository }}',
-            pr_number    = '${{ env.PR_NUMBER }}',
+            repo         = Sys.getenv("REPO"),
+            pr_number    = pr,
             path_md      = '/home/rstudio/lesson/site/built',
             path_pr      = '/home/rstudio/lesson/site/pr',
             path_archive = '/home/rstudio/lesson/site/chive',
@@ -253,21 +265,21 @@ jobs:
         shell: Rscript {0}
 
       - name: "Upload PR"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pr
           path: ${{ env.PR }}
           overwrite: true
 
       - name: "Upload Diff"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: diff
           path: ${{ env.CHIVE }}
           retention-days: 1
 
       - name: "Upload Build"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: built
           path: ${{ env.GHWMD }}
