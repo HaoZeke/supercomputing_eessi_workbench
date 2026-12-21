@@ -91,9 +91,11 @@ src=$EBROOTGROMACS/easybuild
 mkdir gmx-plumed && cd gmx-plumed
 cp "$src"/*.patch .
 cp "$src"/GROMACS-2026.4-foss-2026.1.eb GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb
+chmod u+w GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb
 ```
 
-The five commands print nothing.
+The six commands print nothing.
+The `chmod` is needed because `cp` keeps the mode of the installed recipe, which was `-r--r-----` on this cluster; without it your editor refuses to save the edit that follows.
 `ls` afterwards lists the copied recipe and the patch files.
 
 The copied recipe is EasyBuild's own [easyconfig](../learners/reference.md#glossary) for GROMACS 2026.4.
@@ -517,8 +519,16 @@ eval "$(eb-local --project /project/mygroup/eb-overlay env)"
 module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 ```
 
-The GROMACS build was not repeated on a second partition for this lesson.
-What was recorded is the middle line on each partition, in a one-core job with `eb-local` 3.17.2 and a project directory that has no builds in it yet, followed by two lines that show what it set:
+The build was repeated for this lesson on a `zen4` node with 192 tasks, `eb-local` 3.17.2 and the project directory on the node's own disk.
+`eb-local` named the target in its second line and exited 0 after 3876 seconds (`JOBID` stands for the job number):
+
+```output
+eb-local: installing into /project/mygroup/eb-overlay (project)
+eb-local: target x86_64/amd/zen4, build space /scratch-node/alice.JOBID/eb-local-78851/work/eb-local.NE80hz39
+```
+
+The job script stopped on an error of its own right after the build, so the lesson has no `gmx_mpi --version` output from that node.
+Also recorded is the middle line on each partition, in a one-core job with `eb-local` 3.17.2 and a project directory that has no builds in it yet, followed by two lines that show what it set:
 
 ```bash
 eval "$(eb-local --project /project/mygroup/eb-overlay env)"
