@@ -38,7 +38,7 @@ A collapsed block under it shows the same step done by hand, so you can check wh
 - A directory on project or scratch storage for the checkout, with room for the install prefix.
 - The partition names and the local-disk feature of your site, for `YOUR_PARTITION`, `YOUR_SERVICE_PARTITION` and `YOUR_LOCAL_DISK_FEATURE`.
 - The stackhands tools.
-  Step 0 installs the releases pinned in `tools.yaml` into the checkout (`eb-local` 3.17.2, `eb-stack` 0.17.1, `eb-staged-rebuild` 3.6.1, `eb-keep-logs` 0.7.1, and `eessi-arch-guard` 0.7.1; the recorded output below is from an earlier run).
+  Step 0 installs the releases pinned in `tools.yaml` into the checkout (`eb-local` 3.17.2, `eb-stack` 0.17.1, `eb-staged-rebuild` 3.6.1, `eb-keep-logs` 0.7.1, and `eessi-arch-guard` 0.7.1; the recorded output in that step is from an earlier run).
 - For Step 7, an Ed25519 key pair for the [ledger](../learners/reference.md#glossary); the two `openssl` lines in [the rebuild episode](05-safe-rebuilds-logs-and-provenance.md) make one.
   For Step 8, an existing setgid (`chmod g+s`) project directory your group can write.
 - No result of an earlier episode.
@@ -1174,7 +1174,16 @@ The command wrote three files.
 `build-order.txt` is the list just shown: one easyconfig on a line, in dependency order.
 `eon.hashes` is shown next.
 `eon.yml` is an easystack, the YAML file that `eb --easystack` reads: one `easyconfigs` list with the same five file names in the same order.
-This lesson has no recorded copy of `eon.yml`.
+Written again with `eb-stack` 0.17.1 for this lesson, it is:
+
+```yaml
+easyconfigs:
+- quill-11.1.0-foss-2026.1.eb
+- inih-62-GCCcore-15.2.0.eb
+- Highway-1.4.0-GCCcore-15.2.0.eb
+- CapnProto-1.4.0-GCCcore-15.2.0.eb
+- eOn-3.7.1-foss-2026.1.eb
+```
 
 Two of the five, inih and Highway, are stock EasyBuild recipes absent from the EESSI tree.
 `eon.hashes` has one [digest](../learners/reference.md#glossary) per build (five lines total; two shown here), computed over the recipe and the digests of everything it depends on:
@@ -2156,7 +2165,9 @@ eb-local audit-isa: 122561 instruction(s) beyond x86_64/amd/zen2 in 6 file(s)
 eb-local: the ISA audit of .../software/eOn/3.7.1-foss-2026.1 for x86_64/amd/zen2 failed
 ```
 
-After a `--cpu-target` build, `eb-local` disassembles what was installed and looks for instructions the target CPU does not have. A zen2 core has no AVX-512, and a program that reaches one of these instructions there dies with an illegal instruction. That is the failure the audit exists to catch: a build that picked up `-march=native` on a newer node, or a bundled library that ignored the compiler flags.
+After a `--cpu-target` build, `eb-local` disassembles what was installed and looks for instructions the target CPU does not have.
+A zen2 core has no AVX-512, and a program that reaches one of these instructions there dies with an illegal instruction.
+That is the failure the audit exists to catch: a build that picked up `-march=native` on a newer node, or a bundled library that ignored the compiler flags.
 
 This is not that failure, and the way to tell is to ask which function each address lies in:
 
@@ -2168,7 +2179,8 @@ nm -C --defined-only -n lib/libeonclib.so | less    # the last symbol at or belo
 0000000000466e80 T eonc::pbc::N_AVX3::wrapMinimumImage(double*, unsigned long)
 ```
 
-`N_AVX3` is one of the per-CPU copies that Highway's dynamic dispatch compiles of the same function; the library picks one after a CPU check when it starts. The other reported addresses lie in `rgpot::simd::exp_fixed_n.avx512f` (a GCC `target_clones` copy), `minimage::fixed::avx512::fixed_many`, `linkcell::pairs::avx512_scan` and the `simd512` kernels of a Rust matrix library, all chosen the same way. eOn carries AVX-512 code on purpose and runs it only where it exists.
+`N_AVX3` is one of the per-CPU copies that Highway's dynamic dispatch compiles of the same function; the library picks one after a CPU check when it starts.
+The other reported addresses lie in `rgpot::simd::exp_fixed_n.avx512f` (a GCC `target_clones` copy), `minimage::fixed::avx512::fixed_many`, `linkcell::pairs::avx512_scan` and the `simd512` kernels of a Rust matrix library, all chosen the same way. eOn carries AVX-512 code on purpose and runs it where the CPU has it and nowhere else.
 
 The audit cannot know that from the instructions alone, so the recipe's owner says it, in a file with the reason:
 
@@ -2184,7 +2196,10 @@ and the variant layer names the file:
 audit_allow: examples/eon/dispatch-allow.txt
 ```
 
-The workflow passes it to `eb-local --audit-allow` (release 3.14.0 and later), which adds the entry to the list of packages `eb-local` already knows to dispatch at run time. The audit then prints these findings as `dispatch` and passes. It still fails on a feature the file does not list, and on the same instructions in any other package the build installs, which `--no-audit` would not. The file is part of the prefix identity, so adding it builds into a new prefix.
+The workflow passes it to `eb-local --audit-allow` (release 3.14.0 and later), which adds the entry to the list of packages `eb-local` already knows to dispatch at run time.
+The audit then prints these findings as `dispatch` and passes.
+It still fails on a feature the file does not list, and on the same instructions in any other package the build installs, which `--no-audit` would not.
+The file is part of the prefix identity, so adding it sends the build into a new prefix.
 
 ::: callout
 
@@ -2353,7 +2368,16 @@ eb-local closure import eon.tar.zst \
     --ledger-proof eon.tar.zst.ledger-proof.json --ledger-pubkey ledger.pub
 ```
 
-This lesson has no recorded output of these two commands; Step 8 of [episode 12](12-user-request-lammps.md) shows `closure verify` and `closure import` with a signature in place of the proof.
+```output
+OK: eon.tar.zst closure_id=91f135b27d95a5b5 modules=5 entries=848 expect=none sig=unsigned ledger=verified manifest=ledger
+imported closure 91f135b27d95a5b5 into /home/alice/eessi (mode=rewrite, imported=5, skipped=0, relocated=73, pycache_removed=53, elfs_checked=27)
+```
+
+Recorded with `eb-local` 3.17.2 on a compute node, on the archive and proof that the `ledger` rule wrote above, copied to the names shown.
+`ledger=verified` says the proof and the key agree on this archive.
+No `--project` was given, so the five modules went into the personal prefix `~/eessi`.
+`relocated=73` counts the files and symbolic links in which the import rewrote the sender's prefix to that one.
+Step 8 of [episode 12](12-user-request-lammps.md) shows `closure verify` and `closure import` with a signature in place of the proof.
 
 ::: spoiler
 
@@ -2413,7 +2437,9 @@ The rule runs `eb-local closure publish`.
 The first time, the module is not in the project tree yet, and `publish` copies the verified build there as `eb-local closure promote` does.
 Nothing is rebuilt.
 
-On a GPFS file system, use `eb-local` 3.9.0 or later. EasyBuild leaves each install directory read-only, and older releases stopped `promote` with `AccessDenied` while moving one into the project tree. They also forced every rewritten file to disk one at a time, which GPFS answers in about a second each.
+On a GPFS file system, use `eb-local` 3.9.0 or later.
+EasyBuild leaves each install directory write-protected, and older releases stopped `promote` with `AccessDenied` while moving one into the project tree.
+They also forced every rewritten file to disk one at a time, which GPFS answers in about a second each.
 
 The first attempt at this step stopped before copying anything:
 
@@ -2591,7 +2617,9 @@ To see a library's run path yourself:
 readelf -d $PREFIX/software/eOn/3.7.1-foss-2026.1/lib/libeonclib.so | grep -E 'RPATH|RUNPATH'
 ```
 
-This lesson has no recorded output of this command.
+For the eOn build of this episode the command prints one `RPATH` line of 12425 characters, too long to show here.
+It has 136 entries: 45 start with `$ORIGIN`, 81 are under `/cvmfs/software.eessi.io`, and 10 are under the install prefix (the `lib` and `lib64` directories of eOn, quill, inih, Highway and CapnProto).
+No entry names a build directory.
 
 The rule keeps what `promote` reported in `.work/<identity>/published.json`:
 
@@ -2631,7 +2659,7 @@ eb-staged-rebuild: run 20261212-161823-866675 published 1 module(s)
 
 The build ran in a hidden generation directory beside the live one.
 `verify` then checked the stage before anything users see changed: that every library in it finds what it needs, that nothing in it names the build directory, that the module file loads, and that publishing would not change who may use the installation.
-Only then were the directories swapped.
+The directories were swapped after that.
 `rename-fallback` says how: this run was on GPFS, which has no atomic exchange, as described below.
 
 The first attempt at this replacement failed that last check, and nothing was swapped:
@@ -2642,9 +2670,9 @@ eb-staged-rebuild: verify failed; the live directory was not swapped. Fix the st
 ```
 
 That output is from release 3.3.1.
-From release 3.4.0 `--force` does not publish past this check: a tree more open than the live one is published only with `--prepare`, so the fix is the stage, as below.
+From release 3.4.0 `--force` does not publish past this check: a tree more open than the live one is published with `--prepare` and not otherwise, so the fix is the stage, as the next block shows.
 
-The first publication had copied a build whose files only the owner and the group could read.
+The first publication had copied a build whose files the owner and the group could read and nobody else.
 The rebuild ran under the project install's default umask, 002, and produced a tree anyone on the system could read.
 Whether that matters depends on the site and the licence of what is installed; the point is that a replacement should not decide it by accident.
 From release 3.14.1, `eb-local closure publish` reads the mode of the published installation and gives the rebuild the `--umask` that reproduces it, 027 here, and says so.

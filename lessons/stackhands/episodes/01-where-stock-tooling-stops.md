@@ -95,7 +95,7 @@ Across the `stackhands` tools and `eb-stack`, operations that talk to the kernel
 - **No `eval` in PID 1 and no secrets on disk**: KVM guest init runs `eb-local` itself as PID 1 without shell `eval`, and `eb-pipeline` captures probed module environments (`env -0`) in memory over a pipe so webhook URLs and tokens never touch disk.
 - **Immutable pins**: Zig package dependencies stay pinned to immutable git URLs and content hashes rather than fragile relative filesystem paths.
 
-Shell code remains only at genuine shell boundaries: sourcing Lmod/EESSI's own init files, executing user-authored shell hooks, or probing remote SSH/Slurm/container targets.
+Shell code remains at genuine shell boundaries and nowhere else: sourcing Lmod/EESSI's own init files, executing user-authored shell hooks, or probing remote SSH/Slurm/container targets.
 
 :::
 

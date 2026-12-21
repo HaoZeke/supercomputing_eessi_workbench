@@ -21,7 +21,10 @@ exercises: 15
 
 :::
 
-Every episode so far built on the node that runs the software. [The eb-local episode](02-user-builds-with-eb-local.md) makes that the rule: the build runs in a job, on the partition the jobs run on. This episode is the build that cannot run there. The partition is full for a week, or the machines of the new CPU type have not arrived, or one build service has to serve five CPU types.
+Every episode so far built on the node that runs the software.
+[The eb-local episode](02-user-builds-with-eb-local.md) makes that the rule: the build runs in a job, on the partition the jobs run on.
+This episode is the build that cannot run there.
+The partition is full for a week, or the machines of the new CPU type have not arrived, or one build service has to serve five CPU types.
 
 ## What you need
 
@@ -43,7 +46,7 @@ Every episode so far built on the node that runs the software. [The eb-local epi
 - **Use the target EESSI already has.** EESSI has a tree per CPU type.
   A package that is in EESSI for `zen4` needs no build from you.
 - **Build generic.** `x86_64/generic` runs everywhere.
-  For a tool that spends no time in vector code, that is the whole answer, and it needs no mask.
+  For a tool that spends no time in vector code, that is the full answer, and it needs no mask.
 - **Use the EESSI build bot.** If the package belongs in EESSI, the bot has builders for each target.
 
 What remains is a site or project build tuned for one CPU type and compiled on another.
@@ -73,7 +76,10 @@ x86_64/amd/zen2
 znver4
 ```
 
-EESSI now reports Zen 2, and its detection script follows the override. The compiler reports `znver4`. The label and the object code have come apart. Compile a five-line loop both ways and count the 512-bit register uses.
+EESSI now reports Zen 2, and its detection script follows the override.
+The compiler reports `znver4`.
+The label and the object code have come apart.
+Compile a five-line loop both ways and count the 512-bit register uses.
 
 `saxpy.c` is a file you write.
 The one behind the recorded counts is not in a repository.
@@ -87,7 +93,8 @@ void saxpy(long n, float a, const float *x, float *y)
 }
 ```
 
-With another loop the first count changes. The second is 0 for any source: Zen 2 has no 512-bit registers for the compiler to use.
+With another loop the first count changes.
+The second is 0 for any source: Zen 2 has no 512-bit registers for the compiler to use.
 
 ```bash
 gcc -O3 -march=native -mprefer-vector-width=512 -c saxpy.c -o native.o
@@ -101,9 +108,14 @@ objdump -d znver2.o | grep -c '%zmm'
 0
 ```
 
-The directory the software installs into now names one CPU. The compiler, asked for `-march=native`, still reads the CPU it is running on and builds for that CPU. archspec, which several EasyBuild [easyblocks](../learners/reference.md#glossary) consult, does the same, and so does every `configure` script that reads `/proc/cpuinfo`. A [toolchain](../learners/reference.md#glossary) that passes an explicit `-march=znver2` is safe from the compiler and not from archspec or from `configure`. The tree is labelled for the old CPU and contains instructions the old CPU lacks. A job on the old CPU loads it and dies with `Illegal instruction` inside a hot loop.
+The directory the software installs into now names one CPU.
+The compiler, asked for `-march=native`, still reads the CPU it is running on and builds for that CPU. archspec, which several EasyBuild [easyblocks](../learners/reference.md#glossary) consult, does the same, and so does every `configure` script that reads `/proc/cpuinfo`.
+A [toolchain](../learners/reference.md#glossary) that passes an explicit `-march=znver2` is safe from the compiler and not from archspec or from `configure`.
+The tree is labelled for the old CPU and contains instructions the old CPU lacks.
+A job on the old CPU loads it and dies with `Illegal instruction` inside a hot loop.
 
-The override changes where the build is filed. Changing what the build contains requires every detector of the CPU to see the target.
+The override changes where the build is filed.
+Changing what the build contains requires every detector of the CPU to see the target.
 
 ## What a machine can and cannot present
 
@@ -112,7 +124,9 @@ One rule decides the rest, and no tool gets around it:
 > A build can be shown a CPU with fewer instructions than the machine has.
 > It cannot be shown one with more and stay fast.
 
-A newer machine can present an older CPU because the older instruction set is a subset of its own. An older machine cannot run AVX-512 however it is asked. An instruction the hardware lacks has to come from a full emulator, at 16 to 28 times the compile time, and QEMU's emulator has no AVX-512 at all.
+A newer machine can present an older CPU because the older instruction set is a subset of its own.
+An older machine cannot run AVX-512 however it is asked.
+An instruction the hardware lacks has to come from a full emulator, at 16 to 28 times the compile time, and QEMU's emulator has no AVX-512 at all.
 
 `eb-local` has three ways to present a target, and it calls them routes:
 
@@ -153,9 +167,17 @@ ok   --mask auto builds x86_64/amd/zen4 by the kvm route
 Nothing above stops a build.
 ```
 
-The kernel string on the first line is cut after its version number, here and in the next `doctor` output. Read the report against the rule above. The first three `info` lines are right: this is a Zen 2 machine, and its kernel is too old to fault `CPUID` on AMD. The last `ok` line is wrong. A Zen 2 CPU has no AVX-512, and a KVM guest runs on the host CPU, so no Zen 4 guest can start here. Release 3.8.0 chose the `kvm` route from `/dev/kvm` alone. QEMU would have refused the build after the job had queued.
+The kernel string on the first line is cut after its version number, here and in the next `doctor` output.
+Read the report against the rule above.
+The first three `info` lines are right: this is a Zen 2 machine, and its kernel is too old to fault `CPUID` on AMD.
+The last `ok` line is wrong.
+A Zen 2 CPU has no AVX-512, and a KVM guest runs on the host CPU, so no Zen 4 guest can start here.
+Release 3.8.0 chose the `kvm` route from `/dev/kvm` alone.
+QEMU would have refused the build after the job had queued.
 
-From 3.8.2 the `kvm` route checks the target's instructions against the host, which the `cpuid` route already did. The setup above asks for 3.15.1, which includes that check. The same command on 3.8.2 ends:
+From 3.8.2 the `kvm` route checks the target's instructions against the host, which the `cpuid` route already did.
+The setup above asks for 3.15.1, which includes that check.
+The same command on 3.8.2 ends:
 
 ```output
 info qemu-system-x86_64 is not on PATH; the kvm route on a host of that architecture needs it, there or in EB_LOCAL_QEMU_DIR
@@ -164,7 +186,8 @@ ok   a mask profile exists for x86_64/amd/zen4
 warn x86_64/amd/zen4 cannot be built here: cannot present x86_64/amd/zen4 here: this CPU lacks avx512f, which x86_64/amd/zen4 has; a KVM guest runs on this CPU and cannot add it, so build on a machine that has it
 ```
 
-A tool's `ok` is a claim about the machine, and the rule above is the check. A refusal before the job costs less than a refusal after the job has queued.
+A tool's `ok` is a claim about the machine, and the rule above is the check.
+A refusal before the job costs less than a refusal after the job has queued.
 
 The "mask profile" of the last lines is an entry in `share/eb-local/mask/profiles.conf`, a file in the `eb-local` repository that a script generates and that you do not edit.
 The start of the entry for Zen 2:
@@ -207,7 +230,9 @@ ok   a mask profile exists for x86_64/amd/zen2
 ok   --mask auto builds x86_64/amd/zen2 by the kvm route
 ```
 
-Zen 4 has every instruction Zen 2 has, so this is the direction the rule allows. The `ok` is still a claim. Run the helper the route would call, on a command that does nothing:
+Zen 4 has every instruction Zen 2 has, so this is the direction the rule allows.
+The `ok` is still a claim.
+Run the helper the route would call, on a command that does nothing:
 
 ```bash
 eb-local __vm-run --mode kvm --cpu-target x86_64/amd/zen2 -- true; echo "status $?"
@@ -322,7 +347,9 @@ eb-local: preflight ok: CPUID vendor is AuthenticAMD
 eb-local: preflight ok: CPUID faulting is active
 ```
 
-Each line is one detector named in the trap above. The first has failed in practice. EESSI's detection script uses `/dev/fd`, and where that node is missing the script exits without a message and EESSI selects the generic target.
+Each line is one detector named in the trap above.
+The first has failed in practice.
+EESSI's detection script uses `/dev/fd`, and where that node is missing the script exits without a message and EESSI selects the generic target.
 
 After the build, each installed directory gets a record of how it was made:
 
@@ -381,9 +408,11 @@ eb-local audit-isa: no instruction beyond x86_64/amd/zen2
 Nine million instructions in three libraries, none beyond the target.
 The first run took 16.4 seconds for the 34 files of that tree.
 
-The third violation names `vpternlogq xmm4,xmm0,...`, an AVX-512 instruction on a 128-bit `xmm` register. The hand count below misses it.
+The third violation names `vpternlogq xmm4,xmm0,...`, an AVX-512 instruction on a 128-bit `xmm` register.
+The hand count below misses it.
 
-`audit-isa` needs no mask, no virtual machine and no special kernel. It answers the question in a crash report, including for a tree built by hand.
+`audit-isa` needs no mask, no virtual machine and no special kernel.
+It answers the question in a crash report, including for a tree built by hand.
 
 ::: spoiler
 
@@ -397,7 +426,12 @@ objdump -d lib/libopenblas.so | grep -c '%zmm'
 
 On the same two libraries this prints `39016` for the Zen 4 build and `0` for the Zen 2 build.
 
-A count above zero means 512-bit registers, which Zen 2 and Zen 3 do not have. On these two libraries the count gives the right verdict, and it still misses the 256-bit and 128-bit forms of AVX-512, which never name `zmm`. The `vpternlogq xmm4,xmm0,...` above is one of them: a library built from those forms alone would count zero and still crash on Zen 2. Other extensions have no register of their own to grep for. Some libraries carry code for several CPUs and pick at run time, so a hit there is not a bug. `audit-isa` decodes each instruction against the flags the target has, and it keeps a list of packages that dispatch at run time.
+A count above zero means 512-bit registers, which Zen 2 and Zen 3 do not have.
+On these two libraries the count gives the right verdict, and it still misses the 256-bit and 128-bit forms of AVX-512, which never name `zmm`.
+The `vpternlogq xmm4,xmm0,...` above is one of them: a library built from those forms alone would count zero and still crash on Zen 2.
+Other extensions have no register of their own to grep for.
+Some libraries carry code for several CPUs and pick at run time, so a hit there is not a bug.
+`audit-isa` decodes each instruction against the flags the target has, and it keeps a list of packages that dispatch at run time.
 
 The build by hand is a virtual machine you start yourself:
 
@@ -410,7 +444,8 @@ qemu-system-x86_64 -accel kvm -machine q35 -display none -nodefaults \
     ...   # a virtiofsd and a vhost-user-fs-pci device for the root, CernVM-FS, the build and install directories
 ```
 
-The devices on the last line differ from machine to machine, so the line is a sketch of the virtiofs setup rather than a command timed for this episode. Inside the guest, before any build:
+The devices on the last line differ from machine to machine, so the line is a sketch of the virtiofs setup rather than a command timed for this episode.
+Inside the guest, before any build:
 
 ```bash
 grep -m1 'model name' /proc/cpuinfo
@@ -420,7 +455,9 @@ python3 -c 'import archspec.cpu; print(archspec.cpu.host().name)'
 export EESSI_SOFTWARE_SUBDIR_OVERRIDE=x86_64/amd/zen2
 ```
 
-Each of the four has to name the target. The command was not timed here. What the hand version still has to get right:
+Each of the four has to name the target.
+The command was not timed here.
+What the hand version still has to get right:
 
 - `enforce` is the word that matters on the `-cpu` line.
   Without it QEMU drops the features it cannot provide and starts anyway, and you have a guest that is not the CPU you asked for.
@@ -480,7 +517,8 @@ hello from 14.3.1 20260604
 hello: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, ...
 ```
 
-The laptop compiled an Arm binary with the Arm GCC from the EESSI compatibility layer and ran it. The command took 23 seconds, checks included; the compile alone took 4.9 seconds against 0.19 seconds natively, a factor of 26.
+The laptop compiled an Arm binary with the Arm GCC from the EESSI compatibility layer and ran it.
+The command took 23 seconds, checks included; the compile alone took 4.9 seconds against 0.19 seconds natively, a factor of 26.
 
 Read the first line too.
 Without `--allow-archspec-mismatch` the helper refuses:
@@ -489,7 +527,9 @@ Without `--allow-archspec-mismatch` the helper refuses:
 eb-local: vm-run: refused: archspec reads 'aarch64', aarch64/neoverse_n1 needs 'neoverse_n1'
 ```
 
-QEMU's user mode writes a `/proc/cpuinfo` that EESSI and GCC read as Neoverse N1. archspec does not: one feature flag it requires is absent, so it reports a generic `aarch64`. `--allow-archspec-mismatch` accepts that for a command which does not consult archspec. An easyblock that does consult it would see a generic Arm CPU, so read the easyblock before trusting a package build made this way.
+QEMU's user mode writes a `/proc/cpuinfo` that EESSI and GCC read as Neoverse N1. archspec does not: one feature flag it requires is absent, so it reports a generic `aarch64`.
+`--allow-archspec-mismatch` accepts that for a command which does not consult archspec.
+An easyblock that does consult it would see a generic Arm CPU, so read the easyblock before trusting a package build made this way.
 
 A full build is the same route through the front door:
 
@@ -498,11 +538,14 @@ eb-local --project /project/mygroup/eb-overlay --cpu-target aarch64/neoverse_n1 
     --mask-allow-archspec-mismatch RECIPE.eb
 ```
 
-On a cluster, run it inside a Slurm job (on Snellius: `--constraint=scratch-node`, `module load 2026`, `module load eb-local/3.15.1`, and a setgid `--project` directory you made). On a machine without Slurm, eb-local builds on local storage by itself.
+On a cluster, run it inside a Slurm job (on Snellius: `--constraint=scratch-node`, `module load 2026`, `module load eb-local/3.15.1`, and a setgid `--project` directory you made).
+On a machine without Slurm, eb-local builds on local storage by itself.
 
-No timed output of a package build on this route is recorded here. The eb-local documentation measures bzip2 builds this way at 191 to 283 seconds, against 66 to 71 seconds in a KVM guest.
+No timed output of a package build on this route is recorded here.
+The eb-local documentation measures bzip2 builds this way at 191 to 283 seconds, against 66 to 71 seconds in a KVM guest.
 
-The run above used `eb-local` 3.8.2. Older releases look only for `qemu-aarch64`, while Arch Linux, Debian and Fedora package the static build as `qemu-aarch64-static`, and their `doctor` judges the route by `qemu-system-aarch64`, a program the route never starts.
+The run above used `eb-local` 3.8.2.
+Older releases look for `qemu-aarch64` and no other name, while Arch Linux, Debian and Fedora package the static build as `qemu-aarch64-static`, and their `doctor` judges the route by `qemu-system-aarch64`, a program the route never starts.
 
 Limits specific to emulation:
 
@@ -556,7 +599,8 @@ Measured on a production cluster, unless a row says otherwise:
 | One compile of a C file as an Arm Neoverse N1 on an Intel laptop | 4.9 s against 0.19 s native, a factor of 26; 23 s for the full command with its checks |
 | Finding out that neither route runs on these compute nodes | two commands; the compute-node job ran 53 seconds |
 
-The last row is the result that changes the plan: two commands, a job of 53 seconds, and no build. The other way to learn the same fact is a queued build that fails at its first step.
+The last row is the result that changes the plan: two commands, a job of 53 seconds, and no build.
+The other way to learn the same fact is a queued build that fails at its first step.
 
 :::: challenge
 ## Which direction works?

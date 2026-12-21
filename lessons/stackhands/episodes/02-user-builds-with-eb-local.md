@@ -24,7 +24,9 @@ exercises: 15
   `ls /cvmfs/software.eessi.io/versions/2026.06` lists it.
 - `eb-local` 3.15.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
   The outputs here were recorded with 3.8.0, which the first line of the `doctor` output names.
-- A project directory that your group can write, with the setgid bit set. Every command uses `/project/mygroup/eb-overlay` in its place. `eb-local --project` refuses a directory that does not exist or is not setgid, so make it once: `mkdir -p /project/mygroup/eb-overlay`, `chgrp mygroup /project/mygroup/eb-overlay`, `chmod 2770 /project/mygroup/eb-overlay` (on Snellius, inside your project space under `/projects/`).
+- A project directory that your group can write, with the setgid bit set.
+  Every command uses `/project/mygroup/eb-overlay` in its place.
+  `eb-local --project` refuses a directory that does not exist or is not setgid, so make it once: `mkdir -p /project/mygroup/eb-overlay`, `chgrp mygroup /project/mygroup/eb-overlay`, `chmod 2770 /project/mygroup/eb-overlay` (on Snellius, inside your project space under `/projects/`).
 - A site file for your cluster, which says where Slurm mounts a job's own disk.
   The site writes it once.
   This episode shows one, and [the eOn episode](07-from-scratch-eon.md) writes one with `eb-local site install`.

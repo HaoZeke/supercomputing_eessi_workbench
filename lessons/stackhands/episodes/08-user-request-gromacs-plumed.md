@@ -97,7 +97,97 @@ The five commands print nothing.
 `ls` afterwards lists the copied recipe and the patch files.
 
 The copied recipe is EasyBuild's own [easyconfig](../learners/reference.md#glossary) for GROMACS 2026.4.
-`less GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb` shows it; this lesson has no recorded copy of the file itself, and the difference shown next is everything the variant changes.
+`less GROMACS-2026.4-foss-2026.1-PLUMED-2.10.0-native.eb` shows it: 93 lines, of which the first 15 are a comment header with the copyright and the authors.
+The other 78 are in the box that follows, and the difference shown after it is everything the variant changes.
+
+::: spoiler
+
+### The recipe as installed, without its comment header
+
+```python
+name = 'GROMACS'
+version = '2026.4'
+
+homepage = 'https://www.gromacs.org'
+description = """
+GROMACS is a versatile package to perform molecular dynamics, i.e. simulate the
+Newtonian equations of motion for systems with hundreds to millions of
+particles.
+
+This is a CPU only build, containing both MPI and threadMPI binaries
+for both single and double precision.
+
+It also contains the gmxapi extension for the single precision MPI build.
+"""
+
+toolchain = {'name': 'foss', 'version': '2026.1'}
+toolchainopts = {'openmp': True, 'usempi': True}
+
+source_urls = [
+    'https://ftp.gromacs.org/pub/gromacs/',
+    'ftp://ftp.gromacs.org/pub/gromacs/',
+]
+sources = [SOURCELOWER_TAR_GZ]
+patches = [
+    'GROMACS-2023.1_set_omp_num_threads_env_for_ntomp_tests.patch',
+    'GROMACS-2023.1_fix_tests_for_gmx_thread_mpi.patch',
+    'GROMACS-2026.4_fix-PositionRestraintsTwoCOMs-ld-seed.patch',
+]
+checksums = [
+    {'gromacs-2026.4.tar.gz': '58eda60979b124fcf9dff8b1b63cedfbc72fdb36d99e921dc1bdc310571098b6'},
+    {'GROMACS-2023.1_set_omp_num_threads_env_for_ntomp_tests.patch':
+     '7f41bda16c9c2837624265dda4be252f655d1288ddc4486b1a2422af30d5d199'},
+    {'GROMACS-2023.1_fix_tests_for_gmx_thread_mpi.patch':
+     '6df844bb3bbc51180446a3595c61a4ef195e5f975533a04cef76841aa763aec1'},
+    {'GROMACS-2026.4_fix-PositionRestraintsTwoCOMs-ld-seed.patch':
+     '37532ca1588b7287075c4bb470efbbfdb18e24a2923bfb432452446eaa9eecc7'},
+]
+
+builddependencies = [
+    ('CMake', '4.2.1'),
+    ('scikit-build-core', '0.12.2'),
+    ('pybind11', '3.0.4'),
+]
+
+dependencies = [
+    ('Python', '3.14.2'),
+    ('SciPy-bundle', '2026.05'),
+    ('networkx', '3.6.1'),
+    ('mpi4py', '4.1.2'),
+    ('HDF5', '2.1.1'),
+]
+
+# be a bit more forgiving w.r.t. timeouts for GROMACS test suite,
+# see also https://gitlab.com/gromacs/gromacs/-/issues/5062
+configopts = "-DGMX_TEST_TIMEOUT_FACTOR=3"
+
+exts_defaultclass = 'PythonPackage'
+
+_gmxapi_source_version = version
+
+exts_list = [
+    # gmxapi version can be found in python_packaging/gmxapi/src/gmxapi/version.py
+    ('gmxapi', '0.5.0a1', {
+        'patches': ['GROMACS-2024.1-fix-gmxapi-version.patch'],
+        'preinstallopts': 'export CMAKE_ARGS="-Dgmxapi_ROOT=%(installdir)s ' +
+                          '-C %(installdir)s/share/cmake/gromacs_mpi/gromacs-hints_mpi.cmake" && ',
+        'source_tmpl': 'gromacs-%s.tar.gz' % _gmxapi_source_version,
+        'start_dir': 'python_packaging/gmxapi',
+        'checksums': [
+            {'gromacs-2026.4.tar.gz': '58eda60979b124fcf9dff8b1b63cedfbc72fdb36d99e921dc1bdc310571098b6'},
+            {'GROMACS-2024.1-fix-gmxapi-version.patch':
+                'df30b21352a26d8e01d693e2822db0ea45015c23f900a6ceb68522d44e6e790c'},
+        ],
+    }),
+]
+
+moduleclass = 'bio'
+```
+
+Copied from `$EBROOTGROMACS/easybuild/GROMACS-2026.4-foss-2026.1.eb` on the cluster of this episode.
+The `patches` list names three of the four patch files that `cp "$src"/*.patch .` copied; the fourth, `GROMACS-2024.1-fix-gmxapi-version.patch`, belongs to the `gmxapi` extension in `exts_list`.
+
+:::
 
 Then make the edit.
 The full difference:
@@ -174,7 +264,8 @@ eb-local --project /project/mygroup/eb-overlay \
 
 The job script has one command in it.
 Save it as `build.sh`.
-For your site, change the partition, the constraint (`scratch-node` on Snellius), `--ntasks-per-node` to the core count of your nodes, and the project path (an existing setgid directory under `/projects/...` on Snellius). If your site provides `eb-local` as a module rather than in `~/.local/bin`, load it after `module purge` (on Snellius: `module load 2026` then `module load eb-local/3.15.1`).
+For your site, change the partition, the constraint (`scratch-node` on Snellius), `--ntasks-per-node` to the core count of your nodes, and the project path (an existing setgid directory under `/projects/...` on Snellius).
+If your site provides `eb-local` as a module rather than in `~/.local/bin`, load it after `module purge` (on Snellius: `module load 2026` then `module load eb-local/3.15.1`).
 Submit it with `sbatch build.sh`, which prints one `Submitted batch job` line with the job number and returns.
 The build writes to `build-JOBID.out`.
 The start of that log:
@@ -426,7 +517,31 @@ eval "$(eb-local --project /project/mygroup/eb-overlay env)"
 module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 ```
 
-This lesson has no recording of a build on a second partition.
+The GROMACS build was not repeated on a second partition for this lesson.
+What was recorded is the middle line on each partition, in a one-core job with `eb-local` 3.17.2 and a project directory that has no builds in it yet, followed by two lines that show what it set:
+
+```bash
+eval "$(eb-local --project /project/mygroup/eb-overlay env)"
+echo "EESSI_SOFTWARE_SUBDIR=$EESSI_SOFTWARE_SUBDIR"
+echo "$MODULEPATH" | tr ':' '\n' | grep -n eb-overlay
+```
+
+On a node of the partition with the older CPU (`AMD EPYC 7H12`):
+
+```output
+EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen2
+1:/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen2/modules/all
+```
+
+On a node of the partition with the newer CPU (`AMD EPYC 9654`):
+
+```output
+EESSI_SOFTWARE_SUBDIR=x86_64/amd/zen4
+1:/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen4/modules/all
+```
+
+The `1:` is the line number `grep -n` prints: the project's module directory for that node's CPU is the first entry of `MODULEPATH`.
+The output of `eval` itself, about ten lines from the EESSI and EESSI-extend modules, is left out here.
 `eb-local env` loads EESSI on the node the job runs on, so `MODULEPATH` gets the tree for that node's CPU.
 Without `eb-local`: `export EESSI_PROJECT_INSTALL=/project/mygroup/eb-overlay`, `module load EESSI/2026.06`, and `module load EESSI-extend/2026.06-easybuild`, also inside the job and after `module purge`.
 
