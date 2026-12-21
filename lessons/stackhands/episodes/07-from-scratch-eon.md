@@ -1408,7 +1408,49 @@ On a workstation or a single build machine with EESSI mounted, set `workstation:
 pixi run build --configfile config.local.yaml examples/eon/core.yaml
 ```
 
-This lesson has no recorded output of this form.
+Run for this lesson inside one 32-core batch job on a `zen2` node, with the checkout and `install_root` on the node's own disk.
+The build took 1430 seconds.
+Snakemake's report, with the long `input` lines and the host line left out:
+
+```output
+Provided cores: 32
+Rules claiming more threads will be scaled down.
+Job stats:
+job        count
+-------  -------
+all            1
+install        1
+smoke          1
+total          3
+
+localrule install:
+    output: /home/alice/eessi-workflow-installs/cea9f5bf463d4cbbd25a/.workflow-installed
+    log: .work/cea9f5bf463d4cbbd25a/install.log
+    threads: 16
+Finished job 2.
+1 of 3 steps (33%) done
+
+localrule smoke:
+    output: .work/cea9f5bf463d4cbbd25a/verified.txt
+    log: .work/cea9f5bf463d4cbbd25a/verify.log
+Finished job 1.
+2 of 3 steps (67%) done
+
+Finished job 0.
+3 of 3 steps (100%) done
+```
+
+Each rule is a `localrule` here: no `sbatch` call is made.
+`install.log` ends with the same lines as a scheduled build:
+
+```output
+eb-local audit-isa: 97198 zmm instructions
+eb-local audit-isa: no instruction beyond x86_64/amd/zen2
+
+eb-local: done. To use the modules in a new shell or job:
+  eval "$(eb-local env)"
+```
+
 `pixi run build` is the task `build = "snakemake --configfile config.local.yaml --profile profiles/slurm"`: every rule runs in this process, on the cores it may use.
 
 The prefix identity, the build and the check are the same.
