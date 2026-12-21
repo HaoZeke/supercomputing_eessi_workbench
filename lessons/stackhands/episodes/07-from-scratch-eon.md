@@ -1986,7 +1986,7 @@ The fix is a patch on the eOn sources, made by running the same steps on an unpa
 cd eOn-3.7.1/subprojects
 for w in rgpot readcon-core; do
     for p in $(sed -n 's/^diff_files *= *//p' $w.wrap | tr -d ' ' | tr ',' ' '); do
-        patch --batch -p1 -d $w -i "$PWD/packagefiles/$p"
+        patch --batch --no-backup-if-mismatch -p1 -d $w -i "$PWD/packagefiles/$p"
     done
 done
 for o in readcon-core minimage linkcell rginstanton; do cp -R packagefiles/$o/. $o/; done
@@ -1994,7 +1994,32 @@ sed -i 's/^directory = rginstanton-0.1.0$/directory = rginstanton/' rginstanton.
 # then: diff -ruN original copy > eOn-3.7.1_expand-subprojects.patch
 ```
 
-This lesson has no recorded output of these lines; their result is the patch file.
+Run for this lesson on the seven archives of the recipe's `sources` list, unpacked as its `extract_cmd` lines say:
+
+```output
+patching file CppCore/meson.build
+Hunk #1 succeeded at 1405 (offset 554 lines).
+patching file CppCore/rgpot/LennardJones/LJPot.cc
+patching file CppCore/meson.build
+patching file meson.build
+patching file CppCore/rgpot/PotentialCache.hpp
+Hunk #1 succeeded at 127 (offset 4 lines).
+patching file CppCore/rgpot/Potential.hpp
+Hunk #2 succeeded at 375 (offset 15 lines).
+patching file CppCore/rgpot/PotentialCache.hpp
+Hunk #2 succeeded at 52 (offset 1 line).
+patching file CppCore/rgpot/PotentialCache.cc
+Hunk #4 succeeded at 107 (offset 1 line).
+Hunk #5 succeeded at 210 (offset 5 lines).
+Hunk #6 succeeded at 226 (offset 6 lines).
+patching file engines/meson.build
+patching file include/readcon-core.hpp
+```
+
+The `cp` and `sed` lines print nothing.
+The `diff` of the two trees then names 15 files, and its hunks are the same as those of the patch in the repository, line for line.
+`--no-backup-if-mismatch` matters: several hunks apply at an offset, and without the option `patch` leaves a `.orig` copy beside each such file.
+A run without it put four `.orig` files into the diff and made it four times as long.
 The package config names it, with its checksum, and the plan copies it beside the generated recipe:
 
 ```toml
