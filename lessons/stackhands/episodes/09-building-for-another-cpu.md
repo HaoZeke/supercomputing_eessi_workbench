@@ -43,7 +43,7 @@ Every episode so far built on the node that runs the software. [The eb-local epi
 - **Use the target EESSI already has.** EESSI has a tree per CPU type.
   A package that is in EESSI for `zen4` needs no build from you.
 - **Build generic.** `x86_64/generic` runs everywhere.
-  For a tool that spends no time in vector code, that is the whole answer, and it needs no mask.
+  For a tool that spends no time in vector code, that is the full answer, and it needs no mask.
 - **Use the EESSI build bot.** If the package belongs in EESSI, the bot has builders for each target.
 
 What remains is a site or project build tuned for one CPU type and compiled on another.
@@ -502,7 +502,7 @@ On a cluster, run it inside a Slurm job (on Snellius: `--constraint=scratch-node
 
 No timed output of a package build on this route is recorded here. The eb-local documentation measures bzip2 builds this way at 191 to 283 seconds, against 66 to 71 seconds in a KVM guest.
 
-The run above used `eb-local` 3.8.2. Older releases look only for `qemu-aarch64`, while Arch Linux, Debian and Fedora package the static build as `qemu-aarch64-static`, and their `doctor` judges the route by `qemu-system-aarch64`, a program the route never starts.
+The run above used `eb-local` 3.8.2. Older releases look for `qemu-aarch64` and no other name, while Arch Linux, Debian and Fedora package the static build as `qemu-aarch64-static`, and their `doctor` judges the route by `qemu-system-aarch64`, a program the route never starts.
 
 Limits specific to emulation:
 
