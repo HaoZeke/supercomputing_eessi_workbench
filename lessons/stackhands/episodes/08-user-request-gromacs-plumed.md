@@ -520,14 +520,35 @@ module load GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 ```
 
 The build was repeated for this lesson on a `zen4` node with 192 tasks, `eb-local` 3.17.2 and the project directory on the node's own disk.
-`eb-local` named the target in its second line and exited 0 after 3876 seconds (`JOBID` stands for the job number):
+`eb-local` named the target in its second line, and EasyBuild's summary came 1 hour 4 minutes later (`JOBID` stands for the job number):
 
 ```output
 eb-local: installing into /project/mygroup/eb-overlay (project)
-eb-local: target x86_64/amd/zen4, build space /scratch-node/alice.JOBID/eb-local-78851/work/eb-local.NE80hz39
+eb-local: target x86_64/amd/zen4, build space /scratch-node/alice.JOBID/eb-local-78851/work/eb-local.tdJB5GWQ
+== COMPLETED: Installation ended successfully (took 1 hour 4 mins 5 secs)
+== Build succeeded for 1 out of 1 (total: 1 hour 4 mins 5 secs)
+== Summary:
+   * [SUCCESS] GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native
 ```
 
-The job script stopped on an error of its own right after the build, so the lesson has no `gmx_mpi --version` output from that node.
+The same job then ran the checks of Step 5:
+
+```output
+/project/mygroup/eb-overlay: 1 module(s) for 1 CPU target(s)
+MODULE                                           zen4
+GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native  x
+/project/mygroup/eb-overlay/versions/2026.06/software/linux/x86_64/amd/zen4/software/GROMACS/2026.4-foss-2026.1-PLUMED-2.10.0-native/bin/gmx_mpi
+GROMACS version:     2026.4-EasyBuild_5.4.2
+Precision:           mixed
+MPI library:         MPI
+SIMD instructions:   AVX_512
+Plumed support:      enabled
+eb-local check: no problems
+```
+
+The install path has `zen4` where the first build has `zen2`.
+The `SIMD instructions` line reads `AVX_512` on this node and `AVX2_256` on the first: the same recipe, built for each CPU.
+
 Also recorded is the middle line on each partition, in a one-core job with `eb-local` 3.17.2 and a project directory that has no builds in it yet, followed by two lines that show what it set:
 
 ```bash
