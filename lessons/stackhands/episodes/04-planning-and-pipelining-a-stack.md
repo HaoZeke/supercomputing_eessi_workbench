@@ -344,7 +344,7 @@ Replace `stack-2026a.yaml` with your build list or easystack.
 The `[closure]` and `[attest]` tables that the comments above mention are not in this file; [the site file reference](https://stackhands.github.io/eb-pipeline/reference/site-file.html) lists their keys.
 
 `plan.json` and `result.json` are written by `plan --out` and `run --result`.
-This lesson has no recorded copy of either.
+The questions "What would a run start?" and "What happened in the last run?" under "More commands for this problem" write both on a small build list and read them with `jq`.
 From the `eb-pipeline` reference page on the two files:
 
 | File | Keys |
