@@ -264,7 +264,8 @@ eb-local --project /project/mygroup/eb-overlay \
 
 The job script has one command in it.
 Save it as `build.sh`.
-For your site, change the partition, the constraint (`scratch-node` on Snellius), `--ntasks-per-node` to the core count of your nodes, and the project path (an existing setgid directory under `/projects/...` on Snellius). If your site provides `eb-local` as a module rather than in `~/.local/bin`, load it after `module purge` (on Snellius: `module load 2026` then `module load eb-local/3.15.1`).
+For your site, change the partition, the constraint (`scratch-node` on Snellius), `--ntasks-per-node` to the core count of your nodes, and the project path (an existing setgid directory under `/projects/...` on Snellius).
+If your site provides `eb-local` as a module rather than in `~/.local/bin`, load it after `module purge` (on Snellius: `module load 2026` then `module load eb-local/3.15.1`).
 Submit it with `sbatch build.sh`, which prints one `Submitted batch job` line with the job number and returns.
 The build writes to `build-JOBID.out`.
 The start of that log:

@@ -2165,7 +2165,9 @@ eb-local audit-isa: 122561 instruction(s) beyond x86_64/amd/zen2 in 6 file(s)
 eb-local: the ISA audit of .../software/eOn/3.7.1-foss-2026.1 for x86_64/amd/zen2 failed
 ```
 
-After a `--cpu-target` build, `eb-local` disassembles what was installed and looks for instructions the target CPU does not have. A zen2 core has no AVX-512, and a program that reaches one of these instructions there dies with an illegal instruction. That is the failure the audit exists to catch: a build that picked up `-march=native` on a newer node, or a bundled library that ignored the compiler flags.
+After a `--cpu-target` build, `eb-local` disassembles what was installed and looks for instructions the target CPU does not have.
+A zen2 core has no AVX-512, and a program that reaches one of these instructions there dies with an illegal instruction.
+That is the failure the audit exists to catch: a build that picked up `-march=native` on a newer node, or a bundled library that ignored the compiler flags.
 
 This is not that failure, and the way to tell is to ask which function each address lies in:
 
@@ -2177,7 +2179,8 @@ nm -C --defined-only -n lib/libeonclib.so | less    # the last symbol at or belo
 0000000000466e80 T eonc::pbc::N_AVX3::wrapMinimumImage(double*, unsigned long)
 ```
 
-`N_AVX3` is one of the per-CPU copies that Highway's dynamic dispatch compiles of the same function; the library picks one after a CPU check when it starts. The other reported addresses lie in `rgpot::simd::exp_fixed_n.avx512f` (a GCC `target_clones` copy), `minimage::fixed::avx512::fixed_many`, `linkcell::pairs::avx512_scan` and the `simd512` kernels of a Rust matrix library, all chosen the same way. eOn carries AVX-512 code on purpose and runs it where the CPU has it and nowhere else.
+`N_AVX3` is one of the per-CPU copies that Highway's dynamic dispatch compiles of the same function; the library picks one after a CPU check when it starts.
+The other reported addresses lie in `rgpot::simd::exp_fixed_n.avx512f` (a GCC `target_clones` copy), `minimage::fixed::avx512::fixed_many`, `linkcell::pairs::avx512_scan` and the `simd512` kernels of a Rust matrix library, all chosen the same way. eOn carries AVX-512 code on purpose and runs it where the CPU has it and nowhere else.
 
 The audit cannot know that from the instructions alone, so the recipe's owner says it, in a file with the reason:
 
@@ -2193,7 +2196,10 @@ and the variant layer names the file:
 audit_allow: examples/eon/dispatch-allow.txt
 ```
 
-The workflow passes it to `eb-local --audit-allow` (release 3.14.0 and later), which adds the entry to the list of packages `eb-local` already knows to dispatch at run time. The audit then prints these findings as `dispatch` and passes. It still fails on a feature the file does not list, and on the same instructions in any other package the build installs, which `--no-audit` would not. The file is part of the prefix identity, so adding it sends the build into a new prefix.
+The workflow passes it to `eb-local --audit-allow` (release 3.14.0 and later), which adds the entry to the list of packages `eb-local` already knows to dispatch at run time.
+The audit then prints these findings as `dispatch` and passes.
+It still fails on a feature the file does not list, and on the same instructions in any other package the build installs, which `--no-audit` would not.
+The file is part of the prefix identity, so adding it sends the build into a new prefix.
 
 ::: callout
 
@@ -2431,7 +2437,9 @@ The rule runs `eb-local closure publish`.
 The first time, the module is not in the project tree yet, and `publish` copies the verified build there as `eb-local closure promote` does.
 Nothing is rebuilt.
 
-On a GPFS file system, use `eb-local` 3.9.0 or later. EasyBuild leaves each install directory write-protected, and older releases stopped `promote` with `AccessDenied` while moving one into the project tree. They also forced every rewritten file to disk one at a time, which GPFS answers in about a second each.
+On a GPFS file system, use `eb-local` 3.9.0 or later.
+EasyBuild leaves each install directory write-protected, and older releases stopped `promote` with `AccessDenied` while moving one into the project tree.
+They also forced every rewritten file to disk one at a time, which GPFS answers in about a second each.
 
 The first attempt at this step stopped before copying anything:
 

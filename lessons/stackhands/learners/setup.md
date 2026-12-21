@@ -17,7 +17,8 @@ A site may already provide them as modules; check first:
 module avail eb-local eessi-arch-guard eb-keep-logs eb-staged-rebuild eb-stack eb-pipeline
 ```
 
-Snellius sets `LMOD_EXACT_MATCH=yes`, so load modules by full name: `module load 2026`, then `module load eb-local/3.15.1`. Builds still run inside a Slurm job.
+Snellius sets `LMOD_EXACT_MATCH=yes`, so load modules by full name: `module load 2026`, then `module load eb-local/3.15.1`.
+Builds still run inside a Slurm job.
 
 To install into your own `~/.local/bin`, download a release binary and compare it with the release's `SHA256SUMS`:
 
