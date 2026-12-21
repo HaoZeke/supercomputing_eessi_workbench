@@ -113,7 +113,7 @@ The template pins its own releases of each tool; they match the current releases
 | `zig-common` | 0.22.2 (a library, nothing to install) | Zig | <https://stackhands.github.io/zig-common/> |
 | `eb-stack` | 0.17.1 | Rust | <https://eb-stack.rgoswami.me/> |
 | `eb-pipeline` | 0.12.1 | Zig | <https://stackhands.github.io/eb-pipeline/> |
-| `rfc9162` (`rfc9162-sidecar`) | 0.14.1 | Rust | <https://stackhands.github.io/rfc9162/> |
+| `rfc9162` (`rfc9162-sidecar`) | 0.14.4 | Rust | <https://stackhands.github.io/rfc9162/> |
 | `easybuild-workflow-template` | 0.2.1 | Snakemake + Pixi | <https://stackhands.github.io/easybuild-workflow-template/> |
 
 ## A different EESSI version
@@ -132,7 +132,7 @@ export EB_LOCAL_STACK_MODULE=EESSI/2025.06 EB_LOCAL_STACK_EXTEND=EESSI-extend/20
 To try the standalone provenance CLI immediately with Cargo (Rust >= 1.85):
 
 ``` bash
-cargo install rfc9162-log --version 0.14.1 --locked
+cargo install rfc9162-log --version 0.14.4 --locked
 rfc9162-sidecar --help || true
 ```
 
