@@ -1174,7 +1174,16 @@ The command wrote three files.
 `build-order.txt` is the list just shown: one easyconfig on a line, in dependency order.
 `eon.hashes` is shown next.
 `eon.yml` is an easystack, the YAML file that `eb --easystack` reads: one `easyconfigs` list with the same five file names in the same order.
-This lesson has no recorded copy of `eon.yml`.
+Written again with `eb-stack` 0.17.1 for this lesson, it is:
+
+```yaml
+easyconfigs:
+- quill-11.1.0-foss-2026.1.eb
+- inih-62-GCCcore-15.2.0.eb
+- Highway-1.4.0-GCCcore-15.2.0.eb
+- CapnProto-1.4.0-GCCcore-15.2.0.eb
+- eOn-3.7.1-foss-2026.1.eb
+```
 
 Two of the five, inih and Highway, are stock EasyBuild recipes absent from the EESSI tree.
 `eon.hashes` has one [digest](../learners/reference.md#glossary) per build (five lines total; two shown here), computed over the recipe and the digests of everything it depends on:

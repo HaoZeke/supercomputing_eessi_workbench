@@ -126,7 +126,8 @@ Source: [`tests/stack_shard_fixtures/wave1.list`](https://github.com/stackhands/
 For your site, replace the four names with your own and drop the two options, which name files of that fixture.
 
 `stack shard` writes its results into `--out-dir`.
-This lesson has no recorded run of the command above, so the files are described here from the `eb-stack` sharding how-to, which runs the fixture list:
+The command above was not run on a site list for this lesson.
+The `eb-stack` sharding how-to runs the fixture list, and that run was repeated for this lesson with `eb-stack` 0.17.1; the table describes the files it wrote:
 
 | File | Contents |
 |---|---|
@@ -134,15 +135,43 @@ This lesson has no recorded run of the command above, so the files are described
 | `shard-NN.list` | the input lines of one shard, kept as written; a line that another line of the shard needs comes first |
 | `plan.json` | each line's dependencies, the shard weights, the inode footprints with `max_concurrent_shards`, and a SHA-256 of the inputs |
 
-On the fixture list the command prints `shards=3 prelude=3 lines=4`, and its `prelude.list` is:
+In a checkout of `eb-stack` at `v0.17.1`:
 
-```text
+```bash
+eb-stack stack shard \
+  --build-list tests/stack_shard_fixtures/wave1.list \
+  --easyconfigs tests/stack_shard_fixtures/easyconfigs \
+  --installed tests/stack_shard_fixtures/installed.txt \
+  --installed-modules-dir tests/stack_shard_fixtures/modules/all \
+  --shards 4 \
+  --generated-at 2026-11-03T00:00:00Z \
+  --out-dir shards
+ls shards
+cat shards/prelude.list shards/shard-01.list shards/shard-02.list shards/shard-03.list
+```
+
+```output
+shards=3 prelude=3 lines=4
+plan.json
+prelude.list
+shard-01.list
+shard-02.list
+shard-03.list
 Szip-2.1.1-GCCcore-15.2.0.eb
 HDF5-1.14.6-GCCcore-15.2.0.eb
 MathLib-1.0-GCCcore-15.2.0.eb
+Hypre-2.33.0-GCCcore-15.2.0.eb
+PETSc-3.23.0-GCCcore-15.2.0.eb --include-easyblocks=/sw/easyblocks/petsc.py
+ParaView-6.0.0-GCCcore-15.2.0.eb
+OpenFOAM-13-GCCcore-15.2.0.eb --hooks=/sw/hooks/openfoam.py
 ```
 
-Source: [`docs/orgmode/howto/stack-shard.org`](https://github.com/stackhands/eb-stack/blob/main/docs/orgmode/howto/stack-shard.org) in `eb-stack`, lines 63-65.
+Source of the command: [`docs/orgmode/howto/stack-shard.org`](https://github.com/stackhands/eb-stack/blob/main/docs/orgmode/howto/stack-shard.org) in `eb-stack`.
+
+`--shards 4` is an upper bound: the four lines fall into three groups, so three shard files are written.
+The first three names after the file list are `prelude.list`, then come the two lines of `shard-01.list` and the one line of each other shard.
+PETSc needs Hypre, so Hypre comes first in its shard.
+`plan.json` for this run is 206 lines of JSON.
 
 `quota.json` in the second command is the file the next block writes with `echo`.
 `reservations` is a directory that `stack admit` creates and fills, one file for each admitted job.
