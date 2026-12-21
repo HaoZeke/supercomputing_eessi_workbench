@@ -25,7 +25,7 @@ exercises: 15
   The commands use `/software/2026` for the tree.
 - For the log section: EasyBuild 5 (`module load EESSI/2026.06`, or `module load 2026` on Snellius, then `module load EESSI-extend/2026.06-easybuild`), a Slurm job whose `TMPDIR` is on the node's own disk (`--constraint=scratch-node` on Snellius), a directory on project storage for logs (`/project/stack-logs` here), and an [easyconfig](../learners/reference.md#glossary) whose build fails.
   This episode shows one.
-- For the last section: `rfc9162-sidecar` 0.12.0, from the `cargo install` line in Setup, and an Ed25519 key for the log.
+- For the last section: `rfc9162-sidecar` 0.14.4, from the `cargo install` line in Setup, and an Ed25519 key for the log.
 - No result of an earlier episode.
 
 The example files come from two repositories:
@@ -903,7 +903,7 @@ That counts Lmod records.
 
 The `rfc9162` section above shows five `rfc9162-sidecar` commands without output.
 Here the same commands, and `verify`, run against a directory of two module files.
-They were run with `rfc9162-sidecar` 0.12.0, installed with `cargo install rfc9162-log --version 0.12.0 --locked`, and every output block is what the command printed.
+They were run with `rfc9162-sidecar` 0.14.4, the x86_64 binary of that release, which is the version the `cargo install` line in Setup builds, and every output block is what the command printed.
 The sidecar is a command that opens one file, `DIR/.sidecar/pack`, and exits; no server runs and no port is open.
 
 Save this script as `setup-provenance-demo.sh` in your home directory and run it once with `bash setup-provenance-demo.sh`:
@@ -948,7 +948,7 @@ hpc.example.org/stack-2026a+9a7c6842+AXxxrMah8BHu4knDVZ2Pu27p0806S2BccqW5uU2TinV
 ```
 
 The verifier line is public: it is what an auditor needs, and it says nothing about the private key.
-Your key differs, so the key id and the base64 part differ, and so does every root hash from here on.
+Your key differs, so the key id and the base64 part differ. The root hashes below do not: a root commits to the entries, and the key only signs the checkpoint that carries it.
 
 ### What is on record, and who signed it?
 
