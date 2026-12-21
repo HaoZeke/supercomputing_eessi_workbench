@@ -181,7 +181,29 @@ eb-staged-rebuild rollback --state-root /software/2026/.eb-staged-rebuild --late
 eb-staged-rebuild gc --state-root /software/2026/.eb-staged-rebuild --dry-run
 ```
 
-This lesson has no recorded output of these two commands on a site tree; [episode 11](11-fix-a-base-module-and-give-it-back.md) shows a `rollback` on a fixture.
+Run for this lesson with release 3.6.1 on the small site of the `eb-staged-rebuild` how-to guides: one module, `Example/1.0-GCCcore-15.2.0`, under `/opt/site`, after one published run with the id `example-1`.
+The cleanup preview first, then the rollback, then the preview again:
+
+```bash
+eb-staged-rebuild gc --state-root /opt/site/.eb-staged-rebuild --dry-run
+eb-staged-rebuild rollback --state-root /opt/site/.eb-staged-rebuild --latest
+eb-staged-rebuild gc --state-root /opt/site/.eb-staged-rebuild --dry-run
+eb-staged-rebuild gc --state-root /opt/site/.eb-staged-rebuild --grace-hours 0 --dry-run
+```
+
+```output
+keep: /opt/site/software/Example/.1.0-GCCcore-15.2.0.example-1 (within grace (previous live tree))
+eb-staged-rebuild: restored all/Example/1.0-GCCcore-15.2.0.lua
+eb-staged-rebuild: run example-1 rolled back; replacement kept at its retired path
+keep: /opt/site/software/Example/.1.0-GCCcore-15.2.0.example-1 (within grace (rolled-back candidate))
+remove: /opt/site/software/Example/.1.0-GCCcore-15.2.0.example-1 (rolled-back candidate)
+remove: /opt/site/.eb-staged-rebuild/generations/example-1 (generation of a rolled-back run)
+```
+
+The hidden directory beside the live one holds a different tree before and after the rollback: first the installation the run replaced, then the replacement that was rolled back.
+`gc` keeps either while its grace period runs.
+`--grace-hours 0` shows what a later `gc` removes: the rolled-back tree and the run's staging directory.
+[Episode 11](11-fix-a-base-module-and-give-it-back.md) shows a `rollback` of a taken-over module.
 `rollback --latest` takes the newest finished run and puts the module file back as it was.
 `gc` prints one line for each replaced tree, in the form `ACTION: PATH (REASON)`, where the action is `remove`, `keep` or `manual`.
 Without `--dry-run` it removes the trees whose grace period is over: 144 hours, unless the run recorded another value with `--grace-hours`.
