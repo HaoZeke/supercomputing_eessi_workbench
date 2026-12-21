@@ -964,7 +964,16 @@ readelf -V "$new/lib64/libgsl.so.28"
 ```
 
 A name in the `diff` output that also appears in the `_COPY` list breaks that consumer.
-No output of these reads is recorded here.
+Run for this lesson on a `zen2` node, with `$new` a GSL 2.8 rebuilt from the unchanged recipe.
+Each list has 214 data symbols and `diff` prints nothing.
+The `_COPY` read prints one line:
+
+```output
+0000000000404018  0000000400000005 R_X86_64_COPY          0000000000404018 gsl_version + 0
+```
+
+`gsl_version` is in both lists with the same size, so this rebuild can stand in for the old library for `fwdhello`.
+Both `readelf -V` reads start with a `.gnu.version` table of 5709 entries.
 
 :::
 

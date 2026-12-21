@@ -68,8 +68,7 @@ Teach Episodes 7 to 12 in a second session, or assign them as reading after the 
   Spend the time on the four levels of reach: put the six programs of the exercise "Which level?" on the board and ask for a level before you show the table.
   Before the class, check that the machine lets an unprivileged user create a user namespace; where it does not, `eb-local forward-exec` exits 125, and you teach the mount from the recorded fixture output.
   The episode shows recorded output for `forward --users`, `forward --list`, `takeover` with `--ledger-config`, `ledger verify --links` and `giveback --expect-lib-change`.
-  The `readelf` comparison of the old and new GSL data symbols has none, and the episode says so there.
-  Describe that comparison from the lines above it and do not promise the room a listing.
+  The `readelf` comparison of the old and new GSL data symbols is recorded too: 214 symbols in each list and an empty `diff`.
   All three exercises are answered on paper, from the outputs in the episode.
 
 - **Episode 12 (50 + 20 minutes).** Requires EESSI 2025.06 (`EESSI_VERSION=2025.06`, `EB_LOCAL_STACK_MODULE=EESSI/2025.06`, `EB_LOCAL_STACK_EXTEND=EESSI-extend/2025.06-easybuild`), because EESSI 2026.06 does not carry LAMMPS yet.
