@@ -2353,7 +2353,16 @@ eb-local closure import eon.tar.zst \
     --ledger-proof eon.tar.zst.ledger-proof.json --ledger-pubkey ledger.pub
 ```
 
-This lesson has no recorded output of these two commands; Step 8 of [episode 12](12-user-request-lammps.md) shows `closure verify` and `closure import` with a signature in place of the proof.
+```output
+OK: eon.tar.zst closure_id=91f135b27d95a5b5 modules=5 entries=848 expect=none sig=unsigned ledger=verified manifest=ledger
+imported closure 91f135b27d95a5b5 into /home/alice/eessi (mode=rewrite, imported=5, skipped=0, relocated=73, pycache_removed=53, elfs_checked=27)
+```
+
+Recorded with `eb-local` 3.17.2 on a compute node, on the archive and proof that the `ledger` rule wrote above, copied to the names shown.
+`ledger=verified` says the proof and the key agree on this archive.
+No `--project` was given, so the five modules went into the personal prefix `~/eessi`.
+`relocated=73` counts the files and symbolic links in which the import rewrote the sender's prefix to that one.
+Step 8 of [episode 12](12-user-request-lammps.md) shows `closure verify` and `closure import` with a signature in place of the proof.
 
 ::: spoiler
 
@@ -2591,7 +2600,9 @@ To see a library's run path yourself:
 readelf -d $PREFIX/software/eOn/3.7.1-foss-2026.1/lib/libeonclib.so | grep -E 'RPATH|RUNPATH'
 ```
 
-This lesson has no recorded output of this command.
+For the eOn build of this episode the command prints one `RPATH` line of 12425 characters, too long to show here.
+It has 136 entries: 45 start with `$ORIGIN`, 81 are under `/cvmfs/software.eessi.io`, and 10 are under the install prefix (the `lib` and `lib64` directories of eOn, quill, inih, Highway and CapnProto).
+No entry names a build directory.
 
 The rule keeps what `promote` reported in `.work/<identity>/published.json`:
 
