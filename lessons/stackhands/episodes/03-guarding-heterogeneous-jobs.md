@@ -861,7 +861,8 @@ x86_64/amd/zen5
 ```
 
 A wrapper script that runs the site prolog and then the check does the chaining, and `timeout` bounds the detection.
-A log line by hand is one `logger --rfc5424 --msgid EESSI_ARCH_RELOAD` command. No output of it is recorded here.
+A log line by hand is one `logger --rfc5424 --msgid EESSI_ARCH_RELOAD` command.
+No output of it is recorded here.
 
 :::
 

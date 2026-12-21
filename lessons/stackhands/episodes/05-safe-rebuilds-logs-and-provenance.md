@@ -455,7 +455,7 @@ The commands name three more files.
 `/secure/keys/site-log.pem` is the Ed25519 private key that signs checkpoints; the [`rfc9162-sidecar` reference](https://stackhands.github.io/rfc9162/reference/sidecar.html) says how to make one.
 `modules/GROMACS-2026.4.lua` is any file under the directory you track.
 `gromacs-proof.json` is what `prove` prints: one JSON object with the fields that the next paragraph names.
-This lesson has no recorded copy of it.
+The question "Can someone check one file without the log?" under "More commands for this problem" runs `prove` on a small directory and shows the size of the file and its ten keys.
 
 `prove` embeds the signed checkpoint note, the exact entry bytes, the hex inclusion path and the blob SHA-256 digest.
 `verify-proof` still verifies offline after later snapshots advance the log.

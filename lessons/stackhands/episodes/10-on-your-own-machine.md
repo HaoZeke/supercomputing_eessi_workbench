@@ -185,6 +185,7 @@ eb-local: wrote eb-local.lock: 69 modules for x86_64/intel/haswell; `eb-local de
 ```
 
 Two modules were asked for and 69 were loaded: the lock names every one of them, with the EESSI version and the CPU target.
+`dev --lock` runs the lines in a child shell and prints nothing on stdout, so the `eval` around it changes nothing in this shell; the modules are loaded by `dev --locked`, shown next.
 It is one line of JSON, small enough to commit:
 
 ```output
@@ -356,12 +357,40 @@ Give the commands that set the project up here, and say what you would commit.
 
 ```bash
 cd ~/projects/analysis
-eval "$(eb-local dev --lock --envrc SciPy-bundle/2026.05-gfbf-2026.1 matplotlib/3.10.9-gfbf-2026.1 mpi4py/4.1.2-gompi-2026.1)"
+eb-local dev --lock SciPy-bundle/2026.05-gfbf-2026.1 matplotlib/3.10.9-gfbf-2026.1 mpi4py/4.1.2-gompi-2026.1
+eb-local dev --locked --envrc
+eval "$(eb-local dev --locked)"
+command -v python
 python -m venv --system-site-packages .venv
 .venv/bin/pip install the-pypi-package
+.venv/bin/python -c 'import numpy, scipy, matplotlib, mpi4py; print(numpy.__version__, scipy.__version__, matplotlib.__version__, mpi4py.__version__)'
 ```
 
-`eb-local dev --lock` is shown with its output earlier in this episode, and this lesson has no recorded output of the other lines.
+Run for this lesson with `eb-local` 3.17.2 on a machine with an AMD Zen 2 CPU, with `tomli-w` as the PyPI package:
+
+```output
+Module for EESSI/2026.06 loaded successfully
+eb-local: wrote eb-local.lock: 68 modules for x86_64/amd/zen2; `eb-local dev --locked` loads them again
+eb-local: wrote .envrc in /home/alice/projects/analysis; run `direnv allow` there to load it
+Module for EESSI/2026.06 loaded successfully
+/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/software/Python/3.14.2-GCCcore-15.2.0/bin/python
+Requirement already satisfied: tomli-w in /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/software/Python-bundle-PyPI/2026.04-GCCcore-15.2.0/lib/python3.14/site-packages (1.2.0)
+
+[notice] A new release of pip is available: 25.3 -> 26.3.1
+[notice] To update, run: /home/alice/projects/analysis/.venv/bin/python -m pip install --upgrade pip
+2.4.6 1.17.1 3.10.9 4.1.2
+```
+
+Three steps, in this order.
+`dev --lock` writes the lock and changes nothing in the shell.
+`dev --locked --envrc` writes an `.envrc` whose line is `eval "$(/home/alice/.local/bin/eb-local dev --locked)"`, so direnv loads what the lock names.
+`eval "$(eb-local dev --locked)"` loads the 68 modules into this shell, and `python` is then the one from EESSI.
+
+Do not write `eb-local dev --lock --envrc MODULE...` on one line with release 3.17.2: it writes an `.envrc` that names the modules and writes no lock, and it says nothing about the dropped option.
+A venv made before the `eval` uses the system `python`; on the machine of this run that was Python 3.9, and `import scipy` failed in it.
+
+`pip` found `tomli-w` in EESSI through `--system-site-packages` and installed nothing, so the stand-in was a poor one: check with `pip` inside the venv before you decide a package is missing.
+A package EESSI lacks is downloaded into `.venv`.
 Commit `eb-local.lock`, `.envrc` and a `requirements.txt` with the one PyPI package pinned.
 Do not commit `.venv`.
 `--system-site-packages` lets the virtual environment see NumPy, SciPy and mpi4py from the modules, so `pip` installs the one package and nothing else.
