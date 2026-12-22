@@ -1178,14 +1178,15 @@ Highway compiles with 16 jobs on 32 cores because its rule halves the cores, so 
 The build's own log has the same decision, here from a 16-core run of that build:
 
 ```bash
-grep 'limiting parallelism' .work/*/install.log
+grep -A1 'limiting parallelism' .work/*/install.log
 ```
 
 ```output
 == limiting parallelism to 8 (was 16, derived parallelism 16) for Highway on
+x86_64/amd/zen2
 ```
 
-The hook's message has a place for the CPU target after `on`, and this run printed none there.
+The log wraps the message, so the CPU target is on the second line.
 Its closing words, `to avoid out-of-memory failures during building/testing`, are missing because of the hook line the warning below reports.
 `memory unmeasured` says the table of this release holds no megabytes-per-job figure for the package, so the number is the hook's rule and not a measurement.
 `--max-parallel 32` matches `threads=32` of the workflow; EasyBuild's own default is 16.
@@ -1358,6 +1359,126 @@ status 1
 
 One entry was checked against two targets, and CUDA 12.8 is older than the `grace-cc90` target accepts.
 `--target zen4-cc90` restricts the check to the targets a pull request builds for.
+
+### Which `from-commit` pins can go now that a release has them?
+
+An easystack pins a recipe to a commit of easybuild-easyconfigs while the recipe is not in a release.
+After the next release most pins are no longer needed.
+`stack from-commit` reads the pins of an easystack and asks a clone of the repository which of them a release holds.
+A clone without file contents is enough and took 7 seconds.
+The clones go into a directory of their own, since the sections above already have an `easybuild-easyconfigs` without history:
+
+```bash
+mkdir pins && cd pins
+set -o pipefail
+git clone -q --filter=blob:none --no-checkout https://github.com/easybuilders/easybuild-easyconfigs
+git clone -q --depth 1 https://github.com/EESSI/software-layer
+E=software-layer/easystacks/software.eessi.io/2026.06
+eb-stack stack from-commit --easystack $E/eessi-2026.06-eb-5.4.0-2026.1.yml \
+  --easyconfigs-repo easybuild-easyconfigs --easybuild-version 5.4.2 | cut -d" " -f1-6
+```
+
+```output
+error: 21 from-commit pin(s) already in the EasyBuild release
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=66cb2c304ddb84721de82f09c02f44617354c01e
+status=released blob=differs version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=a32dceb327d1c95eb46c28994af11350e2c63d3c
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=9ca4fd80740b7a78b5c62a173c698e613293bbad
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=193950dc3ce8cb19c6b5e92343c83b14ca3ee533
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=2d70a06fa10c8b32bc543f821e588474df13cbde
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=c1df27b7f1020f7202b77d5218f7a275f754f6f4
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=ae172e8600b45ee02caface50f959a14bcf493c9
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=022d4fc272c1475a8e2a8a2324eca1717aefd51b
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=0ed42e32053ef5a4cd796909ee6173f39def94b1
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=908a148ac0e03bce6b4dbe60b6cefaf47b90169a
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=dfbcdaa3bc04aa07cb441e9bab828d1182e904cf
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=a30926a015a42f19cf7d1d6cfe1373ef7bff2f80
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=01d6674a4eda858d5a2fdc3e52535bd772901d27
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=01d6674a4eda858d5a2fdc3e52535bd772901d27
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=01d6674a4eda858d5a2fdc3e52535bd772901d27
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=01d6674a4eda858d5a2fdc3e52535bd772901d27
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=dd826fa1f62808fa7be3fadaabb6967eba595451
+status=released blob=differs version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=a41d3d5086bdbfc5bfa4108f6b7dc6537316e7c6
+status=released blob=differs version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=dd950757008c9245a2b4e301998779afc6dadd92
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=caaf7b679d2d078b9c0b07eb42c222496769c277
+status=released blob=same version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=5b5a953a03d1ffeb1f7a2df5d40c31b1321339e6
+status=newer version=5.4.2 tag=easybuild-easyconfigs-v5.4.2 kind=from-commit commit=0fafdbc546d6d030424a9f265284921269166643 file=dlb-3.8.0-gompi-2026.1.eb
+pins=22 released=21 newer=1 unknown=0
+```
+
+```output
+status 1
+```
+
+The file was written for EasyBuild 5.4.0, and `--easybuild-version 5.4.2` asks about a later release. 21 of its 22 pins are in 5.4.2, and the status of 1 makes that a failing check in a pipeline.
+`set -o pipefail` keeps that status through the `cut`; without it the shell reports the status of `cut`, which is 0.
+`blob=same` says the recipe in the release is the file the pin fetched.
+`blob=differs` on three lines says the release holds a later edit of that recipe, so dropping the pin changes what gets built and is worth a look first.
+The `cut` trims each line to six fields for this page; without it every line ends with the recipe file and the easystack it came from.
+Without `--easybuild-version` the release is the one in the file name, and all 22 pins read `newer`.
+
+::: spoiler
+
+### By hand
+
+One pin at a time, `git merge-base --is-ancestor` answers whether a release tag contains the commit.
+For the one pin of the 5.4.1 file of that directory:
+
+```bash
+git -C easybuild-easyconfigs merge-base --is-ancestor a25f8578df309795c8c9734e0a435686001248a0 easybuild-easyconfigs-v5.4.2
+echo "status $?"
+```
+
+```output
+status 1
+```
+
+Status 1 says the tag does not contain it, the `newer` of the command.
+That is 22 such calls for the file above, and none of them says whether the recipe changed after the pin.
+
+:::
+
+### What did the build bot's FAILURE mean?
+
+A pull request to the EESSI software layer collects one comment per build job, and a red `FAILURE` in it has several meanings.
+`stack bot-classify` reads saved comments and says which one each is.
+Two comments of December 2026, saved as text:
+
+```bash
+curl -s https://api.github.com/repos/EESSI/software-layer/issues/comments/7734082207 | jq -r .body > comment-7734082207.md
+curl -s https://api.github.com/repos/EESSI/software-layer/issues/comments/7844823416 | jq -r .body > comment-7844823416.md
+eb-stack stack bot-classify comment-7734082207.md comment-7844823416.md
+```
+
+```output
+error-only x86_64/amd/zen5 job 35740853 (eessi-bot-rug): comment-7734082207.md
+  why: `ERROR: ` matched, but No missing installations and the tarball was created
+  evidence: found `No missing installations`
+  evidence: eessi-2025.06-software-linux-x86_64-amd-zen5-accel-nvidia-cc120-17973377440.tar.zst: entries: 228
+  evidence: test result: found message matching ERROR:
+  evidence: test result: EESSI test suite was not run, test step itself failed to execute.
+unclassified aarch64/nvidia/grace job 16024801 (eessi-bot-jsc): comment-7844823416.md
+  why: the build checks passed, but the bot reported a failure they do not explain
+  evidence: found `No missing installations`
+  evidence: eessi-2026.06-software-linux-aarch64-nvidia-grace-17976076430.tar.gz: entries: 1090
+  evidence: test result: Failed for unknown reason
+real-failure=0 error-only=1 empty-tarball=0 infra=0 success=0 unclassified=1 jobs=2
+```
+
+```output
+status 0
+```
+
+The first job built everything and wrote its tarball of 228 entries; the `FAILURE` is the test step that did not start, which `error-only` separates from a build that failed.
+The second passed the build checks and the bot gave no reason, so the command says `unclassified` and does not guess.
+The last line counts the classes over every job read; `--json` gives the same as JSON, and job output files such as `slurm-35740853.out` can be passed beside the comments.
+
+::: spoiler
+
+### By hand
+
+Open each comment on the pull request, expand the `FAILURE` triangle of the `test result` row and the `SUCCESS` triangle of the `finished` row, and read whether the tarball was made and whether `No missing installations` is there.
+
+:::
 
 ### Rehearse a site file on one machine
 
