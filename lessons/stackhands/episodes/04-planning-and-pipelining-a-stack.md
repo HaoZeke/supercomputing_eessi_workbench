@@ -19,7 +19,7 @@ exercises: 15
 
 ## What you need
 
-- `eb-stack` 0.17.1, `eb-pipeline` 0.11.1, and `eb-keep-logs` 0.6.0 on `PATH`, installed as [Setup](../learners/setup.md) shows.
+- `eb-stack` 0.18.1, `eb-pipeline` 0.12.3, and `eb-keep-logs` 0.7.2 on `PATH`, installed as [Setup](../learners/setup.md) shows.
   The two `stack admit` runs need nothing else: no cluster, no EESSI, no build.
 - For `stack shard`: a build list and a directory of [easyconfigs](../learners/reference.md#glossary).
   This episode shows a build list.

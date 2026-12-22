@@ -24,7 +24,7 @@ exercises: 15
   On a cluster with one CPU type the commands run and the guard finds nothing to reload.
 - `eessi-arch-guard` 0.6.0 at a path that the compute nodes see, such as `~/.local/bin` on a shared home.
   [Setup](../learners/setup.md) has the download steps.
-- `eb-stack` 0.17.1 on `PATH` for the `--check-submit` command.
+- `eb-stack` 0.18.1 on `PATH` for the `--check-submit` command.
   The other modes do not need it.
 - A private directory for strict mode, made once: `mkdir -p -m 700 ~/.local/state/eessi-arch-guard`.
 - The name of a partition whose CPU differs from the login node's, for `YOUR_ZEN4_PARTITION`.

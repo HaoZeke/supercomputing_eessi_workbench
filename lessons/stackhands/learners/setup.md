@@ -23,7 +23,7 @@ Builds still run inside a Slurm job.
 To install into your own `~/.local/bin`, download a release binary and compare it with the release's `SHA256SUMS`:
 
 ```bash
-v=3.15.1
+v=3.17.4
 base=https://github.com/stackhands/eb-local/releases/download/v$v
 curl -sSfLO "$base/eb-local-$v-x86_64-linux-musl"
 curl -sSfLO "$base/SHA256SUMS"
@@ -34,8 +34,8 @@ eb-local --version
 ```
 
 ```output
-eb-local-3.15.1-x86_64-linux-musl: OK
-eb-local 3.15.1 (x86_64-linux-musl, safe, zig 0.17.1, bbdf946)
+eb-local-3.17.4-x86_64-linux-musl: OK
+eb-local 3.17.4 (x86_64-linux-musl, safe, zig 0.17.1, 9226d10)
 ```
 
 The checksum shows that the download is the file in the release.
@@ -46,7 +46,7 @@ gh attestation verify "eb-local-$v-x86_64-linux-musl" --repo stackhands/eb-local
 ```
 
 A pass shows that a workflow of that repository built the file.
-The attestation of this file names the `release` workflow at the tag `v3.15.1`.
+The attestation of this file names the `release` workflow at the tag `v3.17.4`.
 The command exits with status 0 on a pass, as it did for this file, and with another status otherwise.
 For another tool, name its file and its repository, `stackhands/TOOL`.
 
@@ -54,7 +54,7 @@ The four single-binary Zig tools (`eb-local`, `eessi-arch-guard`, `eb-keep-logs`
 The multi-command tools (`eb-stack`, `eb-pipeline`) publish an archive and `sha256.sum`:
 
 ```bash
-base=https://github.com/stackhands/eb-stack/releases/download/v0.17.1
+base=https://github.com/stackhands/eb-stack/releases/download/v0.18.1
 curl -sSfLO "$base/eb_stack-x86_64-unknown-linux-musl.tar.xz"
 curl -sSfLO "$base/sha256.sum"
 sha256sum --check --ignore-missing sha256.sum
@@ -68,12 +68,12 @@ Change the name and the version in the two download lines:
 
 | Tool | Release | File to download | Checksum file |
 |---|---|---|---|
-| `eb-local` | 3.17.2 | `eb-local-3.17.2-x86_64-linux-musl` | `SHA256SUMS` |
-| `eessi-arch-guard` | 0.7.1 | `eessi-arch-guard-0.7.1-x86_64-linux-musl` | `SHA256SUMS` |
-| `eb-keep-logs` | 0.7.1 | `eb-keep-logs-0.7.1-x86_64-linux-musl` | `SHA256SUMS` |
-| `eb-staged-rebuild` | 3.6.1 | `eb-staged-rebuild-3.6.1-x86_64-linux-musl` | `SHA256SUMS` |
-| `eb-stack` | 0.17.1 | `eb_stack-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
-| `eb-pipeline` | 0.12.1 | `eb-pipeline-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
+| `eb-local` | 3.17.4 | `eb-local-3.17.4-x86_64-linux-musl` | `SHA256SUMS` |
+| `eessi-arch-guard` | 0.7.2 | `eessi-arch-guard-0.7.2-x86_64-linux-musl` | `SHA256SUMS` |
+| `eb-keep-logs` | 0.7.2 | `eb-keep-logs-0.7.2-x86_64-linux-musl` | `SHA256SUMS` |
+| `eb-staged-rebuild` | 3.6.3 | `eb-staged-rebuild-3.6.3-x86_64-linux-musl` | `SHA256SUMS` |
+| `eb-stack` | 0.18.1 | `eb_stack-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
+| `eb-pipeline` | 0.12.3 | `eb-pipeline-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
 
 Each file is at `https://github.com/stackhands/TOOL/releases/download/vRELEASE/FILE`.
 On an Arm machine, replace `x86_64` with `aarch64`.
@@ -90,16 +90,16 @@ It reads the releases and their SHA-256 values from `tools.yaml`, installs into 
 # that runs Snakemake, which needs the network; jobs only read them.
 base: https://github.com/stackhands
 tools:
-  - {tool: eb-local, arch: x86_64, asset: eb-local/releases/download/v3.17.2/eb-local-3.17.2-x86_64-linux-musl, sha256: fe021bf72abedc545eb328f1b13411deb8a11c07938d28c276068226b8714abf}
-  - {tool: eb-local, arch: aarch64, asset: eb-local/releases/download/v3.17.2/eb-local-3.17.2-aarch64-linux-musl, sha256: 86bb312a2a2d2f60ecdc01df41a00f209382e8a84b3f1f44c7660acb8ec19ed3}
-  - {tool: eessi-arch-guard, arch: x86_64, asset: eessi-arch-guard/releases/download/v0.7.1/eessi-arch-guard-0.7.1-x86_64-linux-musl, sha256: 5164dbcc441dec8a73c801574de44969468d0dd08b7a355522360fc50965d200}
-  - {tool: eessi-arch-guard, arch: aarch64, asset: eessi-arch-guard/releases/download/v0.7.1/eessi-arch-guard-0.7.1-aarch64-linux-musl, sha256: 77ede8707cec8d000b40f06ecf46bbb55236f242cf099d1569da1f437d4bff4a}
-  - {tool: eb-keep-logs, arch: x86_64, asset: eb-keep-logs/releases/download/v0.7.1/eb-keep-logs-0.7.1-x86_64-linux-musl, sha256: d9def053575a8a8378862637eba3ffcfbb43632efe8e9c00129144377aa6d9c1}
-  - {tool: eb-keep-logs, arch: aarch64, asset: eb-keep-logs/releases/download/v0.7.1/eb-keep-logs-0.7.1-aarch64-linux-musl, sha256: 55c62049259736e06e0712504d0fbedf9dc28877f945e114cc2170c74726224e}
-  - {tool: eb-staged-rebuild, arch: x86_64, asset: eb-staged-rebuild/releases/download/v3.6.1/eb-staged-rebuild-3.6.1-x86_64-linux-musl, sha256: 31b12aa5900a1282900145500cfdf84de9ff787dd66cdac6a1d4dfc5060eebbc}
-  - {tool: eb-staged-rebuild, arch: aarch64, asset: eb-staged-rebuild/releases/download/v3.6.1/eb-staged-rebuild-3.6.1-aarch64-linux-musl, sha256: 1744736185d658bdcbcb8a8c251738a076cc3654f8fbab298058eddaa7e9debf}
-  - {tool: eb-stack, arch: x86_64, asset: eb-stack/releases/download/v0.17.1/eb_stack-x86_64-unknown-linux-musl.tar.xz, sha256: 4387cf12afd5329f700349c13683bd44cb4c5ceb7c84e486ec24bec29df03115}
-  - {tool: eb-stack, arch: aarch64, asset: eb-stack/releases/download/v0.17.1/eb_stack-aarch64-unknown-linux-musl.tar.xz, sha256: 8cbd15d8fab698379c6142a479107c235739ac5fe98de59b094006b9caca3070}
+  - {tool: eb-local, arch: x86_64, asset: eb-local/releases/download/v3.17.4/eb-local-3.17.4-x86_64-linux-musl, sha256: e3a3828c0d4a16b52752b146ee9d1976f91d76eb4b91d0e86bdbfa5ca8dd8797}
+  - {tool: eb-local, arch: aarch64, asset: eb-local/releases/download/v3.17.4/eb-local-3.17.4-aarch64-linux-musl, sha256: ad450c5804477ee0e3a3083d8e5b3bb06d6f673ae77307b646a2edd9d74448ee}
+  - {tool: eessi-arch-guard, arch: x86_64, asset: eessi-arch-guard/releases/download/v0.7.2/eessi-arch-guard-0.7.2-x86_64-linux-musl, sha256: b4e0842778faa31aec9d00ad012d7718f5b38fdd9c551880d27d5ec56fc39a6f}
+  - {tool: eessi-arch-guard, arch: aarch64, asset: eessi-arch-guard/releases/download/v0.7.2/eessi-arch-guard-0.7.2-aarch64-linux-musl, sha256: 2e6a514e8b2dbc61a1c5acaed1f8326e7fc38457d6e3ed6dcb87de1152406db9}
+  - {tool: eb-keep-logs, arch: x86_64, asset: eb-keep-logs/releases/download/v0.7.2/eb-keep-logs-0.7.2-x86_64-linux-musl, sha256: fa83b6067ba8ab72c215244333ad6658f76cfb968942f704b64cc1827cdf88aa}
+  - {tool: eb-keep-logs, arch: aarch64, asset: eb-keep-logs/releases/download/v0.7.2/eb-keep-logs-0.7.2-aarch64-linux-musl, sha256: 847f481fa748662a361e0a627c487523633ff051b1d315f088a1ade8790cb79c}
+  - {tool: eb-staged-rebuild, arch: x86_64, asset: eb-staged-rebuild/releases/download/v3.6.3/eb-staged-rebuild-3.6.3-x86_64-linux-musl, sha256: e95960c1a0957c3ed812080f9fbb5d9e8e376582e39a039b8a0687dd25e8e6d6}
+  - {tool: eb-staged-rebuild, arch: aarch64, asset: eb-staged-rebuild/releases/download/v3.6.3/eb-staged-rebuild-3.6.3-aarch64-linux-musl, sha256: 5929274c489c852c0137f64db6b2fed860a2ecb2cc7bf1a68a8178cf0397ba45}
+  - {tool: eb-stack, arch: x86_64, asset: eb-stack/releases/download/v0.18.1/eb_stack-x86_64-unknown-linux-musl.tar.xz, sha256: 953041e0e88d25db7205d5c0c2f33e08b7ee2878ccb1e0e2425f69b5e8c5e910}
+  - {tool: eb-stack, arch: aarch64, asset: eb-stack/releases/download/v0.18.1/eb_stack-aarch64-unknown-linux-musl.tar.xz, sha256: 0ec3df034a85f0b24f2bd5ad74056c2c0b8692a7c59d5431910d5e1782405558}
 ```
 
 Source: [`tools.yaml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/tools.yaml) in `easybuild-workflow-template`.
@@ -107,14 +107,14 @@ The template pins its own releases of each tool; they match the current releases
 
 | Component | Current release | Language | Documentation |
 |---|---|---|---|
-| `eb-local` | 3.17.2 | Zig | <https://stackhands.github.io/eb-local/> |
-| `eessi-arch-guard` | 0.7.1 | Zig | <https://stackhands.github.io/eessi-arch-guard/> |
-| `eb-staged-rebuild` | 3.6.1 | Zig | <https://stackhands.github.io/eb-staged-rebuild/> |
-| `eb-keep-logs` | 0.7.1 | Zig | <https://stackhands.github.io/eb-keep-logs/> |
+| `eb-local` | 3.17.4 | Zig | <https://stackhands.github.io/eb-local/> |
+| `eessi-arch-guard` | 0.7.2 | Zig | <https://stackhands.github.io/eessi-arch-guard/> |
+| `eb-staged-rebuild` | 3.6.3 | Zig | <https://stackhands.github.io/eb-staged-rebuild/> |
+| `eb-keep-logs` | 0.7.2 | Zig | <https://stackhands.github.io/eb-keep-logs/> |
 | `zig-common` | 0.22.2 (a library, nothing to install) | Zig | <https://stackhands.github.io/zig-common/> |
-| `eb-stack` | 0.17.1 | Rust | <https://eb-stack.rgoswami.me/> |
-| `eb-pipeline` | 0.12.1 | Zig | <https://stackhands.github.io/eb-pipeline/> |
-| `rfc9162` (`rfc9162-sidecar`) | 0.14.1 | Rust | <https://stackhands.github.io/rfc9162/> |
+| `eb-stack` | 0.18.1 | Rust | <https://eb-stack.rgoswami.me/> |
+| `eb-pipeline` | 0.12.3 | Zig | <https://stackhands.github.io/eb-pipeline/> |
+| `rfc9162` (`rfc9162-sidecar`) | 0.14.4 | Rust | <https://stackhands.github.io/rfc9162/> |
 | `easybuild-workflow-template` | 0.2.1 | Snakemake + Pixi | <https://stackhands.github.io/easybuild-workflow-template/> |
 
 ## A different EESSI version
@@ -133,7 +133,7 @@ export EB_LOCAL_STACK_MODULE=EESSI/2025.06 EB_LOCAL_STACK_EXTEND=EESSI-extend/20
 To try the standalone provenance CLI immediately with Cargo (Rust >= 1.85):
 
 ``` bash
-cargo install rfc9162-log --version 0.14.1 --locked
+cargo install rfc9162-log --version 0.14.4 --locked
 rfc9162-sidecar --help || true
 ```
 
@@ -181,7 +181,7 @@ The keys from `recipe` to `expected_output` describe the bundled example package
 # The EESSI CPU target to build for, such as x86_64/amd/zen2: eb-local
 # builds natively on a node of that target and behind a CPU mask elsewhere.
 target: ""
-eb_local_version: "3.17.2"
+eb_local_version: "3.17.4"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 
@@ -215,7 +215,7 @@ Source: [`config.yaml`](https://github.com/stackhands/easybuild-workflow-templat
 # The EESSI CPU target to build for, such as x86_64/amd/zen2: eb-local
 # builds natively on a node of that target and behind a CPU mask elsewhere.
 target: ""
-eb_local_version: "3.17.2"
+eb_local_version: "3.17.4"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 
