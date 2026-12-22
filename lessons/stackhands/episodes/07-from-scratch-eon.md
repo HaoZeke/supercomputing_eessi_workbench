@@ -1410,6 +1410,22 @@ pixi run build --configfile config.local.yaml examples/eon/core.yaml
 
 Run for this lesson inside one 32-core batch job on a `zen2` node, with the checkout and `install_root` on the node's own disk.
 The build took 1430 seconds.
+A later run of the same job, from the template at v0.2.5, took 1646 seconds, and the scheduler's accounting shows how little of the node it used:
+
+```bash
+sacct -j JOBID --format=JobID,State,Elapsed,TotalCPU,MaxRSS,AllocCPUS -P
+```
+
+```output
+JobID|State|Elapsed|TotalCPU|MaxRSS|AllocCPUS
+4242|COMPLETED|00:27:48|03:50:27||32
+4242.batch|COMPLETED|00:27:48|03:50:27|24481144K|32
+```
+
+3 hours 50 minutes of CPU time over 27 minutes 48 seconds is 8.3 busy cores on average, a quarter of the 32 allocated.
+`examples/eon/core.yaml` sets `threads: 16`, so the compilers are never offered more than 16, and the five packages build one after another with serial configure, install and check steps between the compiles.
+A 16-core request gives the compilers the same 16 cores at half the cost, so the wall time is expected to stay close to this one; that request was not timed for this lesson.
+Peak memory was 24.5 GB, so check that 16 cores on your partition come with that much.
 Snakemake's report, with the long `input` lines and the host line left out:
 
 ```output
