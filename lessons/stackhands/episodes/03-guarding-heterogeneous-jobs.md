@@ -918,7 +918,8 @@ The hand-written reload finds that out at `module load "$m" || exit 78`, after `
 
 `module avail` on a login node reads the tree of the login node's CPU.
 `eb-stack where` answers for every node type at once, from a small inventory that each build writes into one shared directory.
-The run here used two trees of EESSI 2026.06 as the two node types, and took 31 seconds for each tree of 456 modules.
+The run here used two trees of EESSI 2026.06 as the two node types.
+Each tree of 456 modules took 31 seconds from a cold CernVM-FS cache on a workstation, and 3 seconds or less on a cluster node whose cache was warm.
 
 A signing key comes first, made once and kept outside the shared directory:
 
@@ -970,6 +971,26 @@ status 1
 ```
 
 A module that one target has and another lacks gets a `missing:` line beside `present:`.
+The same commands were run on a `zen2` cluster node after the eOn build of [From scratch: eOn](07-from-scratch-eon.md), with one more inventory for the project tree that build wrote:
+
+```bash
+P=$HOME/eessi-workflow-installs/5c9027df296f1b8aab0e/versions/2026.06/software/linux/x86_64/amd/zen2/modules/all
+eb-stack stack inventory --target x86_64-zen2 --shard project \
+    --modules-dir "$P" --out-dir inv --key keys/inventory.pem
+eb-stack where eOn --inventory-dir inv --public-key keys/inventory.pub; echo "status $?"
+```
+
+```output
+wrote inv/shards/x86_64-zen2/project.json (target=x86_64-zen2 shard=project scope=arch modules=5 aliases=0 signed=true)
+eOn/3.7.1-foss-2026.1
+  present: x86_64-zen2
+  missing: x86_64-zen4
+status 0
+```
+
+The five modules are eOn and the four dependencies it built.
+A second shard of one target adds to the first.
+The `missing:` line says a job on a `zen4` node would not find eOn.
 `--verbose` adds the modulefile path, its digest and the time of the inventory for each target, and `--tsv` and `--json` give the same rows to a script:
 
 ```bash
