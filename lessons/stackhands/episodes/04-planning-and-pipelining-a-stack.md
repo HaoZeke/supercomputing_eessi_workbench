@@ -1178,14 +1178,15 @@ Highway compiles with 16 jobs on 32 cores because its rule halves the cores, so 
 The build's own log has the same decision, here from a 16-core run of that build:
 
 ```bash
-grep 'limiting parallelism' .work/*/install.log
+grep -A1 'limiting parallelism' .work/*/install.log
 ```
 
 ```output
 == limiting parallelism to 8 (was 16, derived parallelism 16) for Highway on
+x86_64/amd/zen2
 ```
 
-The hook's message has a place for the CPU target after `on`, and this run printed none there.
+The log wraps the message, so the CPU target is on the second line.
 Its closing words, `to avoid out-of-memory failures during building/testing`, are missing because of the hook line the warning below reports.
 `memory unmeasured` says the table of this release holds no megabytes-per-job figure for the package, so the number is the hook's rule and not a measurement.
 `--max-parallel 32` matches `threads=32` of the workflow; EasyBuild's own default is 16.
