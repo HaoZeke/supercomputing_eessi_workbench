@@ -1450,6 +1450,44 @@ Those lines come from `install.log`:
 ```bash
 grep -E 'building and installing|COMPLETED: Installation' .work/*/install.log
 ```
+
+Three of those fetch steps take one minute to the second, and so does a minute of CapnProto's configure step.
+EasyBuild wants a recent `config.guess` for recipes built with `configure` or CMake, and the server it downloads the file from did not answer during these runs.
+Each try waits out its retries:
+
+```bash
+grep -m1 'Failed to download' .work/*/install.log
+```
+
+```output
+WARNING: Failed to download recent config.guess to /home/alice/eon-stack/sources/generic/eb_v5.4.2/ConfigureMake/config.guess
+```
+
+EasyBuild looks in the source directory first, so a copy placed there before the build ends the wait.
+It accepts the file when its checksum is the one it expects, and it runs the file, so the copy needs its execute bit:
+
+```bash
+d=sources/generic/eb_v5.4.2/ConfigureMake
+mkdir -p "$d"
+curl -sL -o "$d/config.guess" https://raw.githubusercontent.com/coreutils/gnulib/1a73d62b4f83d362d541a90f76ddd88d614a03a8/build-aux/config.guess
+echo "ec2577614252326f889df1de97b9a457c03a9a94811048563c211a44496d8ba3  $d/config.guess" | sha256sum -c
+chmod +x "$d/config.guess"
+```
+
+```output
+sources/generic/eb_v5.4.2/ConfigureMake/config.guess: OK
+```
+
+The path in the warning is where the file belongs; `eb_v5.4.2` in it is the EasyBuild version of the stack.
+Without `chmod +x` the build stops in seven seconds with `shell command 'config.guess ...' failed with exit code 126`.
+With the file in place the 32-core run took 20 minutes 43 seconds in place of 24 minutes 31 seconds, less than the 64-core run without it:
+
+| Package | Without the file | With the file |
+|---|---|---|
+| CapnProto | 3 min 34 s | 1 min 40 s |
+| Highway | 12 min 0 s | 11 min 1 s |
+| quill | 1 min 6 s | 7 s |
+| eOn | 7 min 2 s | 7 min 7 s |
 Snakemake's report, with the long `input` lines and the host line left out:
 
 ```output
