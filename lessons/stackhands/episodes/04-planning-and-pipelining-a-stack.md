@@ -1137,6 +1137,80 @@ The `sed` pattern knows two toolchain names: a list with `gompi`, `gfbf` or `int
 
 :::
 
+### How many compile jobs does a package get on this node?
+
+The EESSI build hooks lower the parallelism of packages whose compiles are known to run out of memory.
+`stack oom --node` prints the number each one gets on a node of a stated size, written `CORES:MEMORY_MIB:TARGET`, and `--hooks` reads the rules from the hook file the build itself uses:
+
+```bash
+H=/cvmfs/software.eessi.io/versions/2026.06/init/easybuild/eb_hooks.py
+eb-stack stack oom --hooks "$H" --max-parallel 32 --node 32:61440:x86_64/amd/zen2
+```
+
+```output
+hooks: 20 PARALLELISM_LIMITS rows from /cvmfs/software.eessi.io/versions/2026.06/init/easybuild/eb_hooks.py
+warning: /cvmfs/software.eessi.io/versions/2026.06/init/easybuild/eb_hooks.py:443: msg+ "to avoid out-of-memory failures during building/testing" in post_ready_hook adds to msg and drops the result, so msg does not change; msg += appends
+parallelism under the current eb_hooks.py limit and under limit_by_memory
+node 32 cores, 61440 MiB, x86_64/amd/zen2
+  Highway: current 16 (divide_by_factor on *, max(1, 32 // 2)); memory unmeasured
+  LLVM: current 16 (divide_by_factor on *, max(1, 32 // 2)); memory unmeasured
+  MBX: current 16 (divide_by_factor on *, max(1, 32 // 2)); memory unmeasured
+  PETSc: current 16 (divide_by_factor on *, max(1, 32 // 2)); memory unmeasured
+  QEMU: current 16 (divide_by_factor on *, max(1, 32 // 2)); memory unmeasured
+  Qt5: current 32 (no hook limit); memory unmeasured
+  Qt6: current 16 (divide_by_factor on *, max(1, 32 // 2)); memory unmeasured
+  QuantumESPRESSO: current 32 (no hook limit); memory unmeasured
+  ROCm-LLVM: current 12 (set_maximum on *, min(32, 12)); memory unmeasured
+  TensorFlow: current 16 (divide_by_factor on *, max(1, 32 // 2)); memory unmeasured
+  hipBLASLt: current 8 (set_maximum on *, min(32, 8)); memory unmeasured
+  jax: current 16 (divide_by_factor on *, max(1, 32 // 2)); memory unmeasured
+  libxc: current 4 (set_maximum on *, min(32, 4)); memory unmeasured
+  rocBLAS: current 8 (set_maximum on *, min(32, 8)); memory unmeasured
+job memory: libxc 7.0 unmeasured, no mib_per_job
+```
+
+```output
+status 0
+```
+
+Each line names the rule and its arithmetic.
+Highway compiles with 16 jobs on 32 cores because its rule halves the cores, so the Highway build of episode 7 gains little from a larger request: it took 8 minutes 21 seconds with 32 cores and 5 minutes 58 seconds with 64. libxc never gets more than 4.
+`memory unmeasured` says the table of this release holds no megabytes-per-job figure for the package, so the number is the hook's rule and not a measurement.
+`--max-parallel 32` matches `threads=32` of the workflow; EasyBuild's own default is 16.
+Without `--hooks` the command reads a table bundled with the release, which is older than this hook file and has no Highway row.
+
+The command also reads the hook's code, and on standard error it reports a line of this file that does nothing:
+
+```output
+hooks: 20 PARALLELISM_LIMITS rows from /cvmfs/software.eessi.io/versions/2026.06/init/easybuild/eb_hooks.py
+warning: /cvmfs/software.eessi.io/versions/2026.06/init/easybuild/eb_hooks.py:443: msg+ "to avoid out-of-memory failures during building/testing" in post_ready_hook adds to msg and drops the result, so msg does not change; msg += appends
+```
+
+`--easystack FILE` checks the entries of a plan against the nodes the build bot uses, in place of one stated node.
+
+::: spoiler
+
+### By hand
+
+The rules are the `PARALLELISM_LIMITS` dictionary of that file.
+Find the package, read its rule for the CPU target or for `*`, and work the arithmetic for the node's cores:
+
+```bash
+grep -n -A6 "'Highway': {" "$H"
+```
+
+```output
+2954:    'Highway': {
+2955-        # compiling the Highway tests runs out of memory on aarch64/generic,
+2956-        # see https://github.com/EESSI/software-layer/pull/1692;
+2957-        # keep the A64FX default, since a '*' entry here would override it
+2958-        '*': (divide_by_factor, 2),
+2959-        CPU_TARGET_A64FX: (divide_by_factor, 4),
+2960-    },
+```
+
+:::
+
 ### Rehearse a site file on one machine
 
 Step 2 needs a cluster and a real build list.
