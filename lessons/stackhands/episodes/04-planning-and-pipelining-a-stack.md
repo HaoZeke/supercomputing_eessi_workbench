@@ -1058,6 +1058,85 @@ EasyBuild also searches the letter directory of the robot path and the source pa
 
 :::
 
+### Does every toolchain of this list have a build environment?
+
+A program you compile by hand links correctly through the `buildenv` module of its toolchain, the module [User builds with `eb-local`](02-user-builds-with-eb-local.md) loads for you.
+`stack buildenv` reads a build list and says which of its toolchains have that module.
+The list is `eon.list` from Step 1, and the installed modules are a listing of the EESSI tree:
+
+```bash
+M=/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/modules/all
+( cd "$M" && ls */*.lua ) > modules.txt
+eb-stack stack buildenv --build-list eon.list --installed modules.txt; echo "status $?"
+```
+
+```output
+GCCcore-15.2.0     7 lines  missing    add buildenv-default-GCCcore-15.2.0.eb
+foss-2026.1        2 lines  installed  buildenv/default-foss-2026.1
+1 of 2 toolchains have no buildenv module
+status 0
+```
+
+`modules.txt` has 456 lines.
+Seven of the fourteen lines build with `GCCcore-15.2.0`, and EESSI 2026.06 has no `buildenv` module for it; the two `foss-2026.1` lines have theirs.
+The five lines with no toolchain in their name, such as `M4-1.4.19.eb`, are not counted.
+The third column is the fix: the easyconfig to add to the list.
+
+Status 0 makes this a report.
+`--strict` turns it into a check for a pipeline, and `--json` names the first line that needs each toolchain:
+
+```bash
+eb-stack stack buildenv --build-list eon.list --installed modules.txt --strict --json; echo "status $?"
+```
+
+```output
+{
+  "toolchains": [
+    {
+      "toolchain": "GCCcore-15.2.0",
+      "lines": 7,
+      "first": "eon.list:6",
+      "module": "buildenv/default-GCCcore-15.2.0",
+      "easyconfig": "buildenv-default-GCCcore-15.2.0.eb",
+      "source": "missing"
+    },
+    {
+      "toolchain": "foss-2026.1",
+      "lines": 2,
+      "first": "eon.list:10",
+      "module": "buildenv/default-foss-2026.1",
+      "easyconfig": "buildenv-default-foss-2026.1.eb",
+      "source": "installed"
+    }
+  ],
+  "missing": 1
+}
+error: 1 of 2 toolchains have no buildenv module
+status 1
+```
+
+::: spoiler
+
+### By hand
+
+Count the toolchain suffixes of the list, then look at what the tree has:
+
+```bash
+sed -n 's/.*-\(GCCcore-[0-9.]*\|foss-[0-9.]*\)\.eb$/\1/p' eon.list | sort | uniq -c
+ls "$M/buildenv/"
+```
+
+```output
+      2 foss-2026.1
+      7 GCCcore-15.2.0
+default-foss-2026.1.lua
+```
+
+The two answers agree here, and the comparison is yours to make by eye.
+The `sed` pattern knows two toolchain names: a list with `gompi`, `gfbf` or `intel` lines needs each added, and a version suffix after the toolchain breaks the match.
+
+:::
+
 ### Rehearse a site file on one machine
 
 Step 2 needs a cluster and a real build list.
