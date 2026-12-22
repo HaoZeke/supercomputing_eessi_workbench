@@ -1224,6 +1224,125 @@ grep -n -A6 "'Highway': {" "$H"
 
 :::
 
+### File a new build list under last year's headings
+
+A site's build list is grouped under headings, `#### Title ####`, and the list `stack order` writes has none.
+`stack sections` files each entry of a new list under the heading that held the same package in a previous list.
+A previous list, written here for the example, with older versions of three of the packages and of eOn:
+
+```bash
+cat > previous.list <<'EOF'
+#### Libraries ####
+CapnProto-1.2.0-GCCcore-14.3.0.eb
+Highway-1.3.0-GCCcore-14.3.0.eb
+inih-61-GCCcore-14.3.0.eb
+
+#### Chemistry ####
+eOn-3.1.0-foss-2025b.eb
+EOF
+eb-stack stack sections --from previous.list --out grouped.list eon.list
+cat grouped.list
+```
+
+```output
+list=grouped.list sections=3 of=3
+#### Libraries ####
+inih-62-GCCcore-15.2.0.eb
+Highway-1.4.0-GCCcore-15.2.0.eb
+CapnProto-1.4.0-GCCcore-15.2.0.eb
+
+#### Chemistry ####
+eOn-3.7.1-foss-2026.1.eb
+
+#### New in this generation ####
+M4-1.4.19.eb
+zlib-1.3.1.eb
+Bison-3.8.2.eb
+flex-2.6.4.eb
+binutils-2.45.eb
+help2man-1.49.3-GCCcore-15.2.0.eb
+flex-2.6.4-GCCcore-15.2.0.eb
+zlib-2.3.2-GCCcore-15.2.0.eb
+binutils-2.45-GCCcore-15.2.0.eb
+quill-11.1.0-foss-2026.1.eb
+```
+
+Packages are matched by name, so `inih-62` goes where `inih-61` was.
+The ten entries no heading of the previous list names go under `New in this generation`, which `--unfiled` renames, and the build order inside each group is kept.
+
+::: spoiler
+
+### By hand
+
+For each line of the new list, find the package name in the previous list and copy the line under that heading:
+
+```bash
+grep -n -B5 '^inih-' previous.list
+```
+
+That is one search per entry, 14 for this list.
+
+:::
+
+### What does the older stack have that the new one lacks?
+
+Moving users from one stack to the next starts with the list of what is missing.
+`stack gap` compares module trees and says, for each package of the older one, whether the new stack has it and which recipe would add it.
+Here the older tree is EESSI 2025.06 and the new one EESSI 2026.06, with the easyconfigs of EasyBuild 5.4.2:
+
+```bash
+O=/cvmfs/software.eessi.io/versions/2025.06/software/linux/x86_64/amd/zen2/modules/all
+N=/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/modules/all
+( cd "$O" && ls */*.lua ) | sed 's/\.lua$//' > older.txt
+( cd "$N" && ls */*.lua ) | sed 's/\.lua$//' > installed.txt
+eb-stack stack gap --older older.txt --installed installed.txt \
+  --easyconfigs easybuild-easyconfigs/easybuild/easyconfigs \
+  --generation 2026.1 --out-dir gap
+```
+
+```output
+site=855 in-stack=374 filtered=0 open-layer=0 recipe=154 open-easyconfigs=0 no-recipe=327 excluded=0 out=gap
+```
+
+```output
+status 0
+```
+
+The run took 25 seconds.
+Of 855 package names in the older stack, the new one has 374, a recipe on the 2026.1 toolchains exists for 154, and 327 have none yet.
+`gap/gap.tsv` has one line for each name:
+
+```bash
+grep -E '^(GROMACS|LAMMPS|OpenFOAM)\b' gap/gap.tsv
+```
+
+```output
+GROMACS	no-recipe	-	GROMACS-2026.2-foss-2025b.eb	-
+LAMMPS	no-recipe	-	LAMMPS-22Jul2025_update4-foss-2025b-kokkos.eb	-
+OpenFOAM	recipe	OpenFOAM-14-foss-2026.1.eb	-	-
+```
+
+OpenFOAM can be built today from the recipe named.
+GROMACS and LAMMPS have no recipe on the 2026.1 toolchains in this release, and the fourth column names the newest recipe elsewhere, the file a version bump starts from.
+The directory holds the next steps as files: `roots.txt` is the 154 ready recipes in the form `stack batch --roots-file` reads, and `bump-sources.txt` the recipes to bump.
+`--site` takes a site's own tree or a `module -t avail` listing the same way, and `version-change.tsv` says for each old version whether a version of the package moved to the new stack.
+
+::: spoiler
+
+### By hand
+
+For one package, ask the new tree and then the recipes:
+
+```bash
+ls "$N" | grep -i -x gromacs
+ls easybuild-easyconfigs/easybuild/easyconfigs/g/GROMACS/ | grep -E '2026\.1|15\.2\.0'
+```
+
+Both print nothing: the new stack has no GROMACS and no recipe for its toolchains exists.
+The older stack has 855 names.
+
+:::
+
 ### Plan pull requests to a software layer: GROMACS and LAMMPS
 
 Three recipes are wanted in EESSI 2025.06: GROMACS 2026.2 with CUDA, GROMACS 2025.3, and a LAMMPS build.
