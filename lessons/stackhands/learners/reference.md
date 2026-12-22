@@ -102,6 +102,7 @@ A command an episode names in passing counts as "extends".
 | `eb-stack target list / doctor` | Resolve build targets from layered files and probe one | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack campaign run / status / finding claim / finding resolve` | Run a persisted build campaign and track its findings | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack rebuild-set / component-reach / easyblock-reach / pr-overlap` | What must rebuild after a change, and what a component or advisory reaches; `--bindings` joins in what installed files bind to | runs (`rebuild-set`): [5](../episodes/05-safe-rebuilds-logs-and-provenance.md); extends [11](../episodes/11-fix-a-base-module-and-give-it-back.md) |
+| `eb-stack stack inventory` and `eb-stack where` | Write a signed inventory of one module tree; ask from any login node which node types have a module | runs: [3](../episodes/03-guarding-heterogeneous-jobs.md) |
 | `eb-stack repro summary` | Scoreboard over reproduction cases | extends [7](../episodes/07-from-scratch-eon.md) |
 | `eb-stack mcp` | Serve the same operations to an agent over the Model Context Protocol | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 

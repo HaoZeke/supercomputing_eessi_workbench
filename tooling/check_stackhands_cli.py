@@ -30,13 +30,14 @@ TOOLS = frozenset({
 SUBCOMMANDS: dict[str, frozenset[str]] = {
     "eb-stack": frozenset({
         "package", "recipe", "stack", "target", "campaign", "repro", "ledger",
-        "mcp", "easyblock-reach", "pr-overlap", "rebuild-set", "component-reach", "help",
+        "mcp", "easyblock-reach", "pr-overlap", "rebuild-set", "component-reach", "where",
+        "help",
     }),
     "eb-stack:stack": frozenset({
         "solve", "sbom", "order", "gap", "buildenv", "provided", "shadow", "batch",
         "shard", "capacity", "footprints", "admit", "arch", "files", "generation",
         "cuda-cc", "known-failures", "oom", "bot-classify", "easystack", "sections",
-        "from-commit", "help",
+        "from-commit", "inventory", "help",
     }),
     "eb-stack:ledger": frozenset({
         "append", "head", "tiles", "find", "show", "verify", "prove", "backfill",
