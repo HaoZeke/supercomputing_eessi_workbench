@@ -1223,6 +1223,142 @@ grep -n -A6 "'Highway': {" "$H"
 
 :::
 
+### Plan pull requests to a software layer: GROMACS and LAMMPS
+
+Three recipes are wanted in EESSI 2025.06: GROMACS 2026.2 with CUDA, GROMACS 2025.3, and a LAMMPS build.
+`stack batch` works out what each one would build beyond the modules the stack has, groups roots whose builds do not overlap, and writes each group as a pull request.
+Its inputs are a release of the easyconfigs, unpacked at `easybuild-easyconfigs`, and a list of the modules installed for the architecture the pull request is for, here `aarch64/generic`:
+
+```bash
+M=/cvmfs/software.eessi.io/versions/2025.06/software/linux/aarch64/generic/modules/all
+( cd "$M" && ls */*.lua ) | sed 's/\.lua$//' > installed.txt
+wc -l < installed.txt
+```
+
+```output
+1690
+```
+
+```bash
+eb-stack stack batch \
+  --root GROMACS-2026.2-foss-2025b-CUDA-12.9.1.eb \
+  --root GROMACS-2025.3-foss-2025b.eb \
+  --root LAMMPS-22Jul2025_update4-foss-2025b-kokkos.eb \
+  --easyconfigs easybuild-easyconfigs/easybuild/easyconfigs \
+  --installed installed.txt \
+  --eessi-version 2025.06 --easybuild-version 5.4.2 --generation 2025b \
+  --out-dir plan
+```
+
+```output
+error: GDRCopy-2.5-GCCcore-14.3.0.eb is unsupported on riscv64: needs CUDA; gdrconfig.h errors with architecture is not supported (software-layer #1775, #1822) (required by GROMACS-2026.2-foss-2025b-CUDA-12.9.1.eb)
+```
+
+```output
+status 1
+```
+
+The plan is refused before anything is written: the CUDA build of GROMACS pulls in GDRCopy, which the table of the release lists as unsupported on RISC-V, with the pull requests where that was found.
+With no `--arch` the command judges the plan against every architecture in that table.
+Naming the architecture the pull request is for gets a plan, here in 128 seconds on a workstation:
+
+```bash
+eb-stack stack batch \
+  --root GROMACS-2026.2-foss-2025b-CUDA-12.9.1.eb \
+  --root GROMACS-2025.3-foss-2025b.eb \
+  --root LAMMPS-22Jul2025_update4-foss-2025b-kokkos.eb \
+  --easyconfigs easybuild-easyconfigs/easybuild/easyconfigs \
+  --installed installed.txt \
+  --eessi-version 2025.06 --easybuild-version 5.4.2 --generation 2025b \
+  --arch aarch64/generic --out-dir plan
+```
+
+```output
+batches=1 roots=2 waits=0 unresolved=0 deployed=1 digest=352cf9987ad6f9baca7aa379174ee7838623b48d864d6f187f5f33f4eac3abe5 out=plan
+```
+
+```output
+status 0
+```
+
+`deployed=1` is the LAMMPS recipe: `installed.txt` has `LAMMPS/22Jul2025_update4-foss-2025b-kokkos`, so no pull request is planned for it.
+The two GROMACS roots go into one batch of 13 new modules:
+
+```bash
+find plan -type f | sort
+```
+
+```output
+plan/batch-01-gromacs/batch.json
+plan/batch-01-gromacs/lock.json
+plan/batch-01-gromacs/pr-body.md
+plan/batch-01-gromacs/reproduce.sh
+plan/batch-01-gromacs/sbom.cdx.json
+plan/batch-01-gromacs/software-layer/easystacks/software.eessi.io/2025.06/accel/nvidia/eessi-2025.06-eb-5.4.2-2025b.yml
+plan/batch-01-gromacs/software-layer/easystacks/software.eessi.io/2025.06/eessi-2025.06-eb-5.4.2-2025b.yml
+plan/plan.json
+plan/plan.md
+```
+
+The directory `software-layer` holds the easystack files to copy into a checkout of the layer, one for the CPU tree and one for the accelerator tree.
+`pr-body.md` is the text of the pull request.
+It lists the 13 modules, and it ends with two blocks a reviewer would otherwise find after a failed build, the known failures for each architecture and the second versions in one generation:
+
+```output
+GROMACS-2026.2-foss-2025b-CUDA-12.9.1.eb on aarch64/generic: known sanity check failure: CUDA is only a build dependency after the hook, EasyBuild 5.4 does not load it for the sanity check, and the easyblock then expects bin/gmx_d
+  caused by: the EESSI inject_gpu_property hook
+  remedy: pin include-easyblocks-from-commit f6f23d4, whose GROMACS easyblock checks 'CUDA' in the dependency names instead of the loaded module
+  seen in: software-layer #1658; easybuild-easyblocks #4234
+```
+
+```output
+GROMACS has 3 versions in generation 2025b: 2025.3 (added: GROMACS-2025.3-foss-2025b.eb), 2025.4 (already in the stack), 2026.2 (added: GROMACS-2026.2-foss-2025b-CUDA-12.9.1.eb); pass --allow-versions GROMACS@2025b to accept
+```
+
+The first block is a failure already seen for this recipe, with its cause and the pin that avoids it.
+The second says EESSI 2025.06 has GROMACS 2025.4 in this generation, so the plan would bring it to three versions; `--allow-versions GROMACS@2025b` records that this is intended.
+`reproduce.sh` reruns the plan and names the digest the same inputs give.
+
+::: spoiler
+
+### By hand
+
+Without the command the same plan takes a dry run per recipe inside EESSI with EESSI-extend loaded, and a comparison of the lists by eye:
+
+```bash
+eb GROMACS-2026.2-foss-2025b-CUDA-12.9.1.eb --robot --dry-run | grep -F '[ ]'
+eb GROMACS-2025.3-foss-2025b.eb --robot --dry-run | grep -F '[ ]'
+```
+
+Each prints the modules that recipe would build, marked `[ ]`.
+The shared ones decide which recipes go into one pull request, and nothing in the output says which of them fail on which architecture.
+
+:::
+
+### Is this CUDA version allowed on every accelerator target?
+
+`stack cuda-cc` checks the CUDA entries of an easystack against the accelerator targets of the stack.
+Run on a file from the EESSI software layer as it stands:
+
+```bash
+eb-stack stack cuda-cc \
+  --easystack software-layer/easystacks/software.eessi.io/2025.06/accel/nvidia/eessi-2025.06-eb-5.3.1-2025a.yml \
+  --easyconfigs easybuild-easyconfigs/easybuild/easyconfigs
+```
+
+```output
+ollama-0.24.0-GCCcore-14.2.0-CUDA-12.8.0.eb: CUDA 12.8 is below grace-cc90 minimum CUDA 13.1 (software-layer #1461)
+checked=1 findings=1 targets=2
+error: ollama-0.24.0-GCCcore-14.2.0-CUDA-12.8.0.eb: CUDA 12.8 is below grace-cc90 minimum CUDA 13.1 (software-layer #1461)
+```
+
+```output
+status 1
+```
+
+One entry was checked against two targets, and CUDA 12.8 is older than the `grace-cc90` target accepts.
+`--target zen4-cc90` restricts the check to the targets a pull request builds for.
+
 ### Rehearse a site file on one machine
 
 Step 2 needs a cluster and a real build list.
