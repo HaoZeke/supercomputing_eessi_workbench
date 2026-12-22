@@ -91,7 +91,7 @@ A command an episode names in passing counts as "extends".
 | `eb-stack stack shard` | Split a build list into shards under an inode cap | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack admit` | Admit or refuse one job under the scratch inode quota (exit 78 on refusal) | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack solve / sbom / easystack` | Solve a stack into a lock; write CycloneDX or an easystack from it | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
-| `eb-stack stack gap / buildenv / provided / shadow` | What a site layer lacks, duplicates or shadows relative to its base | runs (`provided`, `shadow`): [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack stack gap / buildenv / provided / shadow` | What a site layer lacks, duplicates or shadows relative to its base | runs (`buildenv`, `provided`, `shadow`): [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack capacity / footprints / oom` | Read scheduler capacity; record inode footprints; plan around memory limits | extends [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack batch / sections / from-commit / generation / arch / files / cuda-cc / known-failures / bot-classify` | Checks and plans for pull requests to a software layer | runs (`generation`, `arch`, `files`, `known-failures`): [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack ledger prove` | Export a standalone inclusion proof for one record | extends [4](../episodes/04-planning-and-pipelining-a-stack.md), [6](../episodes/06-sharing-and-relocating-closures.md) |
