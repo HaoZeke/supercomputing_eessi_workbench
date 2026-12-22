@@ -28,7 +28,7 @@ The partition is full for a week, or the machines of the new CPU type have not a
 
 ## What you need
 
-- `eb-local` 3.17.4 on `PATH` ([Setup](../learners/setup.md)).
+- `eb-local` 3.17.2 on `PATH` ([Setup](../learners/setup.md)).
 - A Linux machine with EESSI 2026.06 mounted.
   The first two sections need nothing more than a compute node, the EESSI 2026.06 stack (`module load EESSI/2026.06`, or `module load 2026` on Snellius), and `module load GCC/15.2.0`.
 - For a masked build: `/dev/kvm`, or a kernel that can fault `CPUID` (Linux 4.12 on Intel, 6.17 on AMD).
@@ -176,7 +176,7 @@ Release 3.8.0 chose the `kvm` route from `/dev/kvm` alone.
 QEMU would have refused the build after the job had queued.
 
 From 3.8.2 the `kvm` route checks the target's instructions against the host, which the `cpuid` route already did.
-The setup above asks for 3.17.4, which includes that check.
+The setup above asks for 3.17.2, which includes that check.
 The same command on 3.8.2 ends:
 
 ```output
