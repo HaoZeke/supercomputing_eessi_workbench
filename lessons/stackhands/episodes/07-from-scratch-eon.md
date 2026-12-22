@@ -1463,6 +1463,15 @@ grep -m1 'Failed to download' .work/*/install.log
 WARNING: Failed to download recent config.guess to /home/alice/eon-stack/sources/generic/eb_v5.4.2/ConfigureMake/config.guess
 ```
 
+From v0.3.0 the template does this for you: `pixi run tools` fetches the file against its checksum and prints a `file:` line, and each build places it.
+
+```output
+file: config.guess ec2577614252326f889df1de97b9a457c03a9a94811048563c211a44496d8ba3
+```
+
+A 32-core run from v0.3.0, with no step by hand, built in 1225 seconds where v0.2.5 took 1457.
+The steps below are what the template runs, and what a checkout of an older tag needs.
+
 EasyBuild looks in the source directory first, so a copy placed there before the build ends the wait.
 It accepts the file when its checksum is the one it expects, and it runs the file, so the copy needs its execute bit:
 
