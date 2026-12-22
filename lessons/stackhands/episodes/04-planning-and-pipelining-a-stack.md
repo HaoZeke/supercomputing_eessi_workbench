@@ -1175,6 +1175,17 @@ status 0
 
 Each line names the rule and its arithmetic.
 Highway compiles with 16 jobs on 32 cores because its rule halves the cores, so the Highway build of episode 7 gains little from a larger request: it took 8 minutes 21 seconds with 32 cores and 5 minutes 58 seconds with 64. libxc never gets more than 4.
+The build's own log has the same decision, here from a 16-core run of that build:
+
+```bash
+grep 'limiting parallelism' .work/*/install.log
+```
+
+```output
+== limiting parallelism to 8 (was 16, derived parallelism 16) for Highway on
+```
+
+The message stops after `on` because of the hook line the warning below reports.
 `memory unmeasured` says the table of this release holds no megabytes-per-job figure for the package, so the number is the hook's rule and not a measurement.
 `--max-parallel 32` matches `threads=32` of the workflow; EasyBuild's own default is 16.
 Without `--hooks` the command reads a table bundled with the release, which is older than this hook file and has no Highway row.
