@@ -1185,7 +1185,8 @@ grep 'limiting parallelism' .work/*/install.log
 == limiting parallelism to 8 (was 16, derived parallelism 16) for Highway on
 ```
 
-The message stops after `on` because of the hook line the warning below reports.
+The hook's message has a place for the CPU target after `on`, and this run printed none there.
+Its closing words, `to avoid out-of-memory failures during building/testing`, are missing because of the hook line the warning below reports.
 `memory unmeasured` says the table of this release holds no megabytes-per-job figure for the package, so the number is the hook's rule and not a measurement.
 `--max-parallel 32` matches `threads=32` of the workflow; EasyBuild's own default is 16.
 Without `--hooks` the command reads a table bundled with the release, which is older than this hook file and has no Highway row.
