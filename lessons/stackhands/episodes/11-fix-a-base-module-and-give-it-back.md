@@ -26,7 +26,7 @@ exercises: 20
 
 ## What you need
 
-- `eb-local` 3.17.4, `eb-staged-rebuild` 3.6.3 and `eb-stack` 0.18.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
+- `eb-local` 3.17.2, `eb-staged-rebuild` 3.6.3 and `eb-stack` 0.18.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
 - EESSI 2026.06 mounted, and existing setgid (`chmod g+s`) project prefixes on a shared file system that you may write.
   The commands use `/project/mygroup/eb-overlay` and `/project/mygroup/gsl-fix` in their place.
   Do not use a tree that other people load modules from.

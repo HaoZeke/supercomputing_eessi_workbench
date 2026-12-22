@@ -23,7 +23,7 @@ Builds still run inside a Slurm job.
 To install into your own `~/.local/bin`, download a release binary and compare it with the release's `SHA256SUMS`:
 
 ```bash
-v=3.17.4
+v=3.17.2
 base=https://github.com/stackhands/eb-local/releases/download/v$v
 curl -sSfLO "$base/eb-local-$v-x86_64-linux-musl"
 curl -sSfLO "$base/SHA256SUMS"
@@ -34,8 +34,8 @@ eb-local --version
 ```
 
 ```output
-eb-local-3.17.4-x86_64-linux-musl: OK
-eb-local 3.17.4 (x86_64-linux-musl, safe, zig 0.17.1, 9226d10)
+eb-local-3.17.2-x86_64-linux-musl: OK
+eb-local 3.17.2 (x86_64-linux-musl, safe, zig 0.17.1, 09a5699)
 ```
 
 The checksum shows that the download is the file in the release.
@@ -46,7 +46,7 @@ gh attestation verify "eb-local-$v-x86_64-linux-musl" --repo stackhands/eb-local
 ```
 
 A pass shows that a workflow of that repository built the file.
-The attestation of this file names the `release` workflow at the tag `v3.17.4`.
+The attestation of this file names the `release` workflow at the tag `v3.17.2`.
 The command exits with status 0 on a pass, as it did for this file, and with another status otherwise.
 For another tool, name its file and its repository, `stackhands/TOOL`.
 
@@ -68,12 +68,14 @@ Change the name and the version in the two download lines:
 
 | Tool | Release | File to download | Checksum file |
 |---|---|---|---|
-| `eb-local` | 3.17.4 | `eb-local-3.17.4-x86_64-linux-musl` | `SHA256SUMS` |
+| `eb-local` | 3.17.2 | `eb-local-3.17.2-x86_64-linux-musl` | `SHA256SUMS` |
 | `eessi-arch-guard` | 0.7.2 | `eessi-arch-guard-0.7.2-x86_64-linux-musl` | `SHA256SUMS` |
 | `eb-keep-logs` | 0.7.2 | `eb-keep-logs-0.7.2-x86_64-linux-musl` | `SHA256SUMS` |
 | `eb-staged-rebuild` | 3.6.3 | `eb-staged-rebuild-3.6.3-x86_64-linux-musl` | `SHA256SUMS` |
 | `eb-stack` | 0.18.1 | `eb_stack-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
 | `eb-pipeline` | 0.12.3 | `eb-pipeline-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
+
+`eb-local` 3.17.4 is the newest release, and this lesson stays on 3.17.2: with 3.17.4 the check that follows a build reports `symbolic link is not followed` for the `lib64` link of an install and fails a build that succeeded.
 
 Each file is at `https://github.com/stackhands/TOOL/releases/download/vRELEASE/FILE`.
 On an Arm machine, replace `x86_64` with `aarch64`.
@@ -90,8 +92,8 @@ It reads the releases and their SHA-256 values from `tools.yaml`, installs into 
 # that runs Snakemake, which needs the network; jobs only read them.
 base: https://github.com/stackhands
 tools:
-  - {tool: eb-local, arch: x86_64, asset: eb-local/releases/download/v3.17.4/eb-local-3.17.4-x86_64-linux-musl, sha256: e3a3828c0d4a16b52752b146ee9d1976f91d76eb4b91d0e86bdbfa5ca8dd8797}
-  - {tool: eb-local, arch: aarch64, asset: eb-local/releases/download/v3.17.4/eb-local-3.17.4-aarch64-linux-musl, sha256: ad450c5804477ee0e3a3083d8e5b3bb06d6f673ae77307b646a2edd9d74448ee}
+  - {tool: eb-local, arch: x86_64, asset: eb-local/releases/download/v3.17.2/eb-local-3.17.2-x86_64-linux-musl, sha256: fe021bf72abedc545eb328f1b13411deb8a11c07938d28c276068226b8714abf}
+  - {tool: eb-local, arch: aarch64, asset: eb-local/releases/download/v3.17.2/eb-local-3.17.2-aarch64-linux-musl, sha256: 86bb312a2a2d2f60ecdc01df41a00f209382e8a84b3f1f44c7660acb8ec19ed3}
   - {tool: eessi-arch-guard, arch: x86_64, asset: eessi-arch-guard/releases/download/v0.7.2/eessi-arch-guard-0.7.2-x86_64-linux-musl, sha256: b4e0842778faa31aec9d00ad012d7718f5b38fdd9c551880d27d5ec56fc39a6f}
   - {tool: eessi-arch-guard, arch: aarch64, asset: eessi-arch-guard/releases/download/v0.7.2/eessi-arch-guard-0.7.2-aarch64-linux-musl, sha256: 2e6a514e8b2dbc61a1c5acaed1f8326e7fc38457d6e3ed6dcb87de1152406db9}
   - {tool: eb-keep-logs, arch: x86_64, asset: eb-keep-logs/releases/download/v0.7.2/eb-keep-logs-0.7.2-x86_64-linux-musl, sha256: fa83b6067ba8ab72c215244333ad6658f76cfb968942f704b64cc1827cdf88aa}
@@ -107,7 +109,7 @@ The template pins its own releases of each tool; they match the current releases
 
 | Component | Current release | Language | Documentation |
 |---|---|---|---|
-| `eb-local` | 3.17.4 | Zig | <https://stackhands.github.io/eb-local/> |
+| `eb-local` | 3.17.2 | Zig | <https://stackhands.github.io/eb-local/> |
 | `eessi-arch-guard` | 0.7.2 | Zig | <https://stackhands.github.io/eessi-arch-guard/> |
 | `eb-staged-rebuild` | 3.6.3 | Zig | <https://stackhands.github.io/eb-staged-rebuild/> |
 | `eb-keep-logs` | 0.7.2 | Zig | <https://stackhands.github.io/eb-keep-logs/> |
@@ -181,7 +183,7 @@ The keys from `recipe` to `expected_output` describe the bundled example package
 # The EESSI CPU target to build for, such as x86_64/amd/zen2: eb-local
 # builds natively on a node of that target and behind a CPU mask elsewhere.
 target: ""
-eb_local_version: "3.17.4"
+eb_local_version: "3.17.2"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 
@@ -215,7 +217,7 @@ Source: [`config.yaml`](https://github.com/stackhands/easybuild-workflow-templat
 # The EESSI CPU target to build for, such as x86_64/amd/zen2: eb-local
 # builds natively on a node of that target and behind a CPU mask elsewhere.
 target: ""
-eb_local_version: "3.17.4"
+eb_local_version: "3.17.2"
 install_root: "~/eessi-workflow-installs"
 threads: 2
 
