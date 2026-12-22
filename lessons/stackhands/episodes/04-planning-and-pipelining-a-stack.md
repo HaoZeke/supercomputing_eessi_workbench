@@ -126,23 +126,56 @@ Source: [`tests/stack_shard_fixtures/wave1.list`](https://github.com/stackhands/
 For your site, replace the four names with your own and drop the two options, which name files of that fixture.
 
 `stack shard` writes its results into `--out-dir`.
-A run on a real list for this lesson used the five recipes of [the eOn episode](07-from-scratch-eon.md), against the EESSI 2026.06 module tree for `zen2`, with `eb-stack` 0.17.1.
-`eon.list` holds the five file names, `EC` is a checkout of `easybuild-easyconfigs` 5.4.2 and `TEMPLATE` one of `easybuild-workflow-template`:
+A run on a real list for this lesson starts from the recipes of [the eOn episode](07-from-scratch-eon.md), against the EESSI 2026.06 module tree for `zen2`, with `eb-stack` 0.19.0.
+`EC` is a checkout of `easybuild-easyconfigs` 5.4.2 and `TEMPLATE` one of `easybuild-workflow-template`.
+`stack order` writes the build order twice: `--out` takes one easyconfig path per line, and `--build-list-out` takes the same sequence as file names, the form a build list has:
+
+```bash
+M=/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/modules/all
+eb-stack stack order \
+  --easyconfigs EC/easybuild/easyconfigs --easyconfigs TEMPLATE/examples/eon/easyconfigs \
+  --root eOn==3.7.1 --installed "$M" \
+  --out build-order.txt --build-list-out eon.list
+head -n 2 build-order.txt
+```
+
+```output
+multiple builds of binutils: 2.45-GCCcore-15.2.0, 2.45-system
+multiple builds of flex: 2.6.4-GCCcore-15.2.0, 2.6.4-system
+multiple builds of zlib: 1.3.1-system, 2.3.2-GCCcore-15.2.0
+build-list=eon.list
+installed=17
+order=build-order.txt builds=14
+EC/easybuild/easyconfigs/m/M4/M4-1.4.19.eb
+EC/easybuild/easyconfigs/z/zlib/zlib-1.3.1.eb
+```
+
+The order has 14 builds: the five recipes of the eOn episode and nine build tools that `--installed` did not find in the module tree.
+`stack shard` then reads `eon.list`:
 
 ```bash
 eb-stack stack shard --build-list eon.list \
   --easyconfigs EC/easybuild/easyconfigs --easyconfigs TEMPLATE/examples/eon/easyconfigs \
-  --installed-modules-dir /cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd/zen2/modules/all \
+  --installed-modules-dir "$M" \
   --shards 2 --out-dir shards
 ls shards
 cat shards/shard-01.list
 ```
 
 ```output
-shards=1 prelude=0 lines=5
+shards=1 prelude=0 lines=14
 plan.json
 prelude.list
 shard-01.list
+M4-1.4.19.eb
+zlib-1.3.1.eb
+Bison-3.8.2.eb
+flex-2.6.4.eb
+binutils-2.45.eb
+help2man-1.49.3-GCCcore-15.2.0.eb
+flex-2.6.4-GCCcore-15.2.0.eb
+zlib-2.3.2-GCCcore-15.2.0.eb
+binutils-2.45-GCCcore-15.2.0.eb
 quill-11.1.0-foss-2026.1.eb
 inih-62-GCCcore-15.2.0.eb
 Highway-1.4.0-GCCcore-15.2.0.eb
@@ -150,11 +183,19 @@ CapnProto-1.4.0-GCCcore-15.2.0.eb
 eOn-3.7.1-foss-2026.1.eb
 ```
 
-Two shards were asked for and one was written: the other four recipes are all in the dependency graph of eOn, and the tool kept the five lines together.
-`prelude.list` is empty, and `plan.json` has 174 lines and counts 456 installed modules.
+Two shards were asked for and one was written: the other 13 recipes are all in the dependency graph of eOn, and the tool kept the 14 lines together.
+`prelude.list` is empty, and `plan.json` has 379 lines and counts 456 installed modules.
 
 A build list takes file names, not paths.
-`stack order` writes paths into its `--out` file, and `stack shard` refuses them with `no such easyconfig on the robot path` and writes nothing; `sed 's@.*/@@' build-order.txt > eon.list` makes the list above from that file.
+Given `build-order.txt` in place of `eon.list`, `stack shard` exits 1 and writes nothing:
+
+```output
+error: 14 problem(s) in the build list; nothing written
+line 1: EC/easybuild/easyconfigs/m/M4/M4-1.4.19.eb: no such easyconfig on the robot path
+```
+
+`--build-list-out` is new in `eb-stack` 0.19.0.
+With 0.18.1, the release [Setup](../learners/setup.md) installs, `sed 's@.*/@@' build-order.txt > eon.list` makes the same list from the paths.
 
 The `eb-stack` sharding how-to runs the fixture list, and that run was repeated for this lesson with `eb-stack` 0.17.1; the table describes the files it wrote:
 
