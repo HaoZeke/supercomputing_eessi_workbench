@@ -1227,16 +1227,16 @@ grep -n -A6 "'Highway': {" "$H"
 
 Three recipes are wanted in EESSI 2025.06: GROMACS 2026.2 with CUDA, GROMACS 2025.3, and a LAMMPS build.
 `stack batch` works out what each one would build beyond the modules the stack has, groups roots whose builds do not overlap, and writes each group as a pull request.
-Its inputs are a release of the easyconfigs, unpacked at `easybuild-easyconfigs`, and a list of the installed modules:
+Its inputs are a release of the easyconfigs, unpacked at `easybuild-easyconfigs`, and a list of the modules installed for the architecture the pull request is for, here `aarch64/generic`:
 
 ```bash
-M=/cvmfs/software.eessi.io/versions/2025.06/software/linux/x86_64/amd/zen2/modules/all
+M=/cvmfs/software.eessi.io/versions/2025.06/software/linux/aarch64/generic/modules/all
 ( cd "$M" && ls */*.lua ) | sed 's/\.lua$//' > installed.txt
 wc -l < installed.txt
 ```
 
 ```output
-1694
+1690
 ```
 
 ```bash
@@ -1260,7 +1260,7 @@ status 1
 
 The plan is refused before anything is written: the CUDA build of GROMACS pulls in GDRCopy, which the table of the release lists as unsupported on RISC-V, with the pull requests where that was found.
 With no `--arch` the command judges the plan against every architecture in that table.
-Naming the architecture the pull request is for gets a plan, here in 131 seconds on a workstation:
+Naming the architecture the pull request is for gets a plan, here in 128 seconds on a workstation:
 
 ```bash
 eb-stack stack batch \
@@ -1274,7 +1274,7 @@ eb-stack stack batch \
 ```
 
 ```output
-batches=1 roots=2 waits=0 unresolved=0 deployed=1 digest=674e3208f2116959d18f8c31ddeceb0384999cb45b61a916f180e5229ad32347 out=plan
+batches=1 roots=2 waits=0 unresolved=0 deployed=1 digest=352cf9987ad6f9baca7aa379174ee7838623b48d864d6f187f5f33f4eac3abe5 out=plan
 ```
 
 ```output
