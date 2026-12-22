@@ -1233,7 +1233,7 @@ Site settings live in `config.local.yaml`, which Git ignores:
 
 ```yaml
 target: x86_64/amd/zen2
-eb_local_version: "3.15.0"
+eb_local_version: "3.17.4"
 install_root: "~/eessi-workflow-installs"
 slurm:
   partition: YOUR_PARTITION
