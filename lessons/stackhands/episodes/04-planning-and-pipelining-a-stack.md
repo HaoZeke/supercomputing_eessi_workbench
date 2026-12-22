@@ -1365,9 +1365,12 @@ One entry was checked against two targets, and CUDA 12.8 is older than the `grac
 An easystack pins a recipe to a commit of easybuild-easyconfigs while the recipe is not in a release.
 After the next release most pins are no longer needed.
 `stack from-commit` reads the pins of an easystack and asks a clone of the repository which of them a release holds.
-A clone without file contents is enough and took 7 seconds:
+A clone without file contents is enough and took 7 seconds.
+The clones go into a directory of their own, since the sections above already have an `easybuild-easyconfigs` without history:
 
 ```bash
+mkdir pins && cd pins
+set -o pipefail
 git clone -q --filter=blob:none --no-checkout https://github.com/easybuilders/easybuild-easyconfigs
 git clone -q --depth 1 https://github.com/EESSI/software-layer
 E=software-layer/easystacks/software.eessi.io/2026.06
@@ -1407,6 +1410,7 @@ status 1
 ```
 
 The file was written for EasyBuild 5.4.0, and `--easybuild-version 5.4.2` asks about a later release. 21 of its 22 pins are in 5.4.2, and the status of 1 makes that a failing check in a pipeline.
+`set -o pipefail` keeps that status through the `cut`; without it the shell reports the status of `cut`, which is 0.
 `blob=same` says the recipe in the release is the file the pin fetched.
 `blob=differs` on three lines says the release holds a later edit of that recipe, so dropping the pin changes what gets built and is worth a look first.
 The `cut` trims each line to six fields for this page; without it every line ends with the recipe file and the easystack it came from.
@@ -1420,8 +1424,7 @@ One pin at a time, `git merge-base --is-ancestor` answers whether a release tag 
 For the one pin of the 5.4.1 file of that directory:
 
 ```bash
-cd easybuild-easyconfigs
-git merge-base --is-ancestor a25f8578df309795c8c9734e0a435686001248a0 easybuild-easyconfigs-v5.4.2
+git -C easybuild-easyconfigs merge-base --is-ancestor a25f8578df309795c8c9734e0a435686001248a0 easybuild-easyconfigs-v5.4.2
 echo "status $?"
 ```
 
