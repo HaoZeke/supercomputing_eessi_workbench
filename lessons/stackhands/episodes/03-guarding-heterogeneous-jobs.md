@@ -914,6 +914,108 @@ The hand-written reload finds that out at `module load "$m" || exit 78`, after `
 
 :::
 
+### Which node types have this module, asked from a login node?
+
+`module avail` on a login node reads the tree of the login node's CPU.
+`eb-stack where` answers for every node type at once, from a small inventory that each build writes into one shared directory.
+The run here used two trees of EESSI 2026.06 as the two node types, and took 31 seconds for each tree of 456 modules.
+
+A signing key comes first, made once and kept outside the shared directory:
+
+```bash
+mkdir -p keys inv
+openssl genpkey -algorithm ed25519 -out keys/inventory.pem
+openssl pkey -in keys/inventory.pem -pubout -out keys/inventory.pub
+```
+
+Each build, or a job on each node type, then writes the inventory of its own tree:
+
+```bash
+E=/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd
+for t in zen2 zen4; do
+    eb-stack stack inventory --target x86_64-$t --shard full \
+        --modules-dir $E/$t/modules/all --out-dir inv --key keys/inventory.pem
+done
+```
+
+```output
+wrote inv/shards/x86_64-zen2/full.json (target=x86_64-zen2 shard=full scope=arch modules=456 aliases=2 signed=true)
+wrote inv/shards/x86_64-zen4/full.json (target=x86_64-zen4 shard=full scope=arch modules=456 aliases=2 signed=true)
+```
+
+Each file is 87558 bytes, mode `0644`, and holds one record for each modulefile with its SHA-256 digest:
+
+```output
+{"digest":"sha256:80f7df63362e958d3920a6a1a82a89ce5abc47467b82e1e1aa34fd86b9df1991","kind":"lua","module":"ANTLR","path":"ANTLR/2.7.7-GCCcore-15.2.0-Java-21.lua","version":"2.7.7-GCCcore-15.2.0-Java-21"}
+```
+
+From then on, any node that sees `inv` can ask:
+
+```bash
+eb-stack where --targets --inventory-dir inv --public-key keys/inventory.pub
+eb-stack where HDF5 --inventory-dir inv --public-key keys/inventory.pub
+eb-stack where Java/21 --inventory-dir inv --public-key keys/inventory.pub
+eb-stack where eOn --inventory-dir inv --public-key keys/inventory.pub; echo "status $?"
+```
+
+```output
+x86_64-zen2  scope=arch shards=1 modules=456 newest=2026-12-22T18:54:35Z
+x86_64-zen4  scope=arch shards=1 modules=456 newest=2026-12-22T18:55:05Z
+HDF5/2.1.1-gompi-2026.1
+  present: x86_64-zen2, x86_64-zen4
+Java/21.0.8 (via alias Java/21)
+  present: x86_64-zen2, x86_64-zen4
+no module matching 'eOn' found across 2 shard(s)
+status 1
+```
+
+A module that one target has and another lacks gets a `missing:` line beside `present:`.
+`--verbose` adds the modulefile path, its digest and the time of the inventory for each target, and `--tsv` and `--json` give the same rows to a script:
+
+```bash
+eb-stack where HDF5 --target x86_64-zen4 --tsv --inventory-dir inv --public-key keys/inventory.pub
+```
+
+```output
+HDF5/2.1.1-gompi-2026.1	x86_64-zen4	arch	full	HDF5/2.1.1-gompi-2026.1.lua	sha256:23a239b5ec01fc96b04a7658cfc58926a2d973a68ef72ea97f3787d478ed2f32	2026-12-22T18:55:05Z
+```
+
+Before you trust a shared inventory, check every file against the public key:
+
+```bash
+eb-stack where --verify --require-signature --inventory-dir inv --public-key keys/inventory.pub
+```
+
+```output
+ok: verified 2 shard(s) (2 signed, 912 module records)
+```
+
+`EB_STACK_INVENTORY_DIR` and `EB_STACK_INVENTORY_PUBKEY` stand in for the two options, so a site sets them once in a profile and the question becomes `eb-stack where HDF5`.
+
+::: spoiler
+
+### By hand
+
+With every tree mounted on the node you are on, list the module directory of each target:
+
+```bash
+E=/cvmfs/software.eessi.io/versions/2026.06/software/linux/x86_64/amd
+for t in zen2 zen4; do
+    ls "$E/$t/modules/all/HDF5/" 2>/dev/null | sed "s@^@$t: HDF5/@; s@\.lua\$@@"
+done
+```
+
+```output
+zen2: HDF5/2.1.1-gompi-2026.1
+zen4: HDF5/2.1.1-gompi-2026.1
+```
+
+The loop works for EESSI, where each node sees every tree.
+It does not work for a site or project tree that is mounted on its own node type alone: there the by-hand answer is one job on each partition that runs `module avail`, and a wait in each queue.
+The loop also knows nothing of `Java/21` as a name for `Java/21.0.8`, and nothing says who wrote the listing or when.
+
+:::
+
 ## Reference
 
 - [The command map](../learners/reference.md): every command of every tool, and the episode that runs it
