@@ -26,7 +26,7 @@ exercises: 20
 
 ## What you need
 
-- `eb-local` 3.15.1, `eb-staged-rebuild` 3.5.0 and `eb-stack` 0.17.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
+- `eb-local` 3.17.4, `eb-staged-rebuild` 3.6.3 and `eb-stack` 0.18.1 on `PATH`, installed as [Setup](../learners/setup.md) shows.
 - EESSI 2026.06 mounted, and existing setgid (`chmod g+s`) project prefixes on a shared file system that you may write.
   The commands use `/project/mygroup/eb-overlay` and `/project/mygroup/gsl-fix` in their place.
   Do not use a tree that other people load modules from.
@@ -573,8 +573,8 @@ Remove it when the usage log has been quiet for your site's grace period; `eb-ke
 ## The same cycle with the tools
 
 The steps above keep no record and take no lock.
-`eb-staged-rebuild` 3.5.0 owns the link, the hidden [generations](../learners/reference.md#glossary) and their journal.
-`eb-local` 3.15.1 knows which layer is selected, which [CPU target](../learners/reference.md#glossary) the shell works for, where the base repository is, and which trees bind to a name.
+`eb-staged-rebuild` owns the link, the hidden [generations](../learners/reference.md#glossary) and their journal.
+`eb-local` knows which layer is selected, which [CPU target](../learners/reference.md#glossary) the shell works for, where the base repository is, and which trees bind to a name.
 Three `eb-local` commands join the two:
 
 | Command | Runs underneath | What `eb-local` adds |
