@@ -1423,9 +1423,33 @@ JobID|State|Elapsed|TotalCPU|MaxRSS|AllocCPUS
 ```
 
 3 hours 50 minutes of CPU time over 27 minutes 48 seconds is 8.3 busy cores on average, a quarter of the 32 allocated.
-`examples/eon/core.yaml` sets `threads: 16`, so the compilers are never offered more than 16, and the five packages build one after another with serial configure, install and check steps between the compiles.
-A 16-core request gives the compilers the same 16 cores at half the cost, so the wall time is expected to stay close to this one; that request was not timed for this lesson.
-Peak memory was 24.5 GB, so check that 16 cores on your partition come with that much.
+`examples/eon/core.yaml` sets `threads: 16`, and `--config threads=N` on the `pixi run build` line changes it without touching the file.
+The same build was then timed on one `zen2` node at three sizes, each with `threads` equal to the cores:
+
+| Cores and `threads` | Job time | CPU time | Peak memory | Core-hours |
+|---|---|---|---|---|
+| 16 | 33 min 26 s | 3 h 55 min | 13.9 GB | 8.9 |
+| 32 | 24 min 31 s | 3 h 57 min | 24.2 GB | 13.1 |
+| 64 | 21 min 11 s | 3 h 58 min | 46.8 GB | 22.6 |
+
+The work is the same four CPU-hours each time, and four times the cores cut the wall time by a third at two and a half times the cost.
+Sixteen cores is the cheap request and 32 with `--config threads=32` the quick one; 64 is rarely worth it.
+EasyBuild's own times for the 32-core run say where the 24 minutes go:
+
+| Package | Total | Largest steps |
+|---|---|---|
+| Highway | 12 min 0 s | build 8 min 21 s, test 1 min 47 s, fetch 1 min 0 s |
+| eOn | 7 min 2 s | build 4 min 21 s, test 1 min 25 s, configure 58 s |
+| CapnProto | 3 min 34 s | configure 1 min 12 s, build 1 min 11 s, fetch 1 min 0 s |
+| quill | 1 min 6 s | fetch 1 min 0 s |
+| inih | 7 s | |
+
+Half the run is Highway, a dependency, and its build goes from 8 minutes 21 seconds on 32 threads to 5 minutes 58 seconds on 64.
+Those lines come from `install.log`:
+
+```bash
+grep -E 'building and installing|COMPLETED: Installation' .work/*/install.log
+```
 Snakemake's report, with the long `input` lines and the host line left out:
 
 ```output
