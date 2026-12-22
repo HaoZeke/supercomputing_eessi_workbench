@@ -1458,6 +1458,48 @@ The scheduler alone is absent.
 
 :::
 
+::: callout
+
+### Two ways this run stops, and what each looks like
+
+Both were met while this workflow was run on a 32-core `zen5` build machine with its own Slurm.
+
+**Too little memory for the compilers.** A batch job with no `--mem` line gets the scheduler's default per core, 1024 MB on that machine.
+With eight cores, eOn's largest source files were compiled side by side and the kernel killed two compilers:
+
+```output
+FAILED: [code=1] client/libeonclib.so.p/InstantonJob.cpp.o
+g++: fatal error: Killed signal terminated program cc1plus
+```
+
+The job's own log ends with the scheduler's line:
+
+```output
+error: Detected 2 oom_kill events in StepId=4242.batch. Some of the step tasks have been OOM Killed.
+```
+
+The four dependencies had installed by then, and they stay installed.
+The same job with `--cpus-per-task=4 --mem=12G` and `pixi run build --cores 4` finished: 3 GB for each compiler is enough for eOn 3.7.1.
+On your cluster, ask for memory in the job script or set `mem_mb` under `slurm` in `config.local.yaml`.
+
+**A `target` that is not this machine's.** With `target: x86_64/amd/zen4` on the `zen5` machine, the install finished and its audit passed, and the smoke check then failed.
+`verify.log` shows why:
+
+```output
+Configuring for use of EESSI_USER_INSTALL under
+/home/alice/eessi-workflow-installs/c0374f48ad9de87fdec5
+Lmod has detected the following error: The following module(s) are unknown:
+"eOn/3.7.1-foss-2026.1"
+```
+
+The install rule passes `--cpu-target` to `eb-local`, so eOn went into the `zen4` tree.
+The smoke rule loads the module with `eb-local dev`, which reads the tree of the machine it runs on, here `zen5`, and that tree holds no eOn.
+With `target: x86_64/amd/zen5` the same workflow finished all three steps in 4701 seconds on four cores.
+So run this workflow on a node of the target.
+[Building for another CPU](09-building-for-another-cpu.md) covers a build for a CPU you are not on.
+
+:::
+
 ::: spoiler
 
 ### By hand
