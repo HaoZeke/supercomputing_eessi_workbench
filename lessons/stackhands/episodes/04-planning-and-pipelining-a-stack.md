@@ -1399,6 +1399,144 @@ One loop is needed for each package of the list, on the node that builds it, and
 
 :::
 
+### Which builds does a free node start, and on how many cores?
+
+The shard files fix the split before the first build runs.
+A shard that ends early leaves its node idle, and a shard with one long build keeps the others waiting.
+From `eb-stack` 0.20.0, `stack shard` also writes `schedule.json`: the same plan as a graph of tasks, each naming the tasks it waits for.
+Repeat the shard command of Step 1 with that release and list the tasks:
+
+```bash
+ls shards
+jq -r '.tasks[] | [.id, .weight, (.needs | join(" "))] | @tsv' shards/schedule.json
+```
+
+```output
+plan.json
+prelude.list
+schedule.json
+shard-01.list
+shard-02.list
+shard-03.list
+M:Szip/2.1.1-GCCcore-15.2.0	1	
+M:HDF5/1.14.6-GCCcore-15.2.0	1	M:Szip/2.1.1-GCCcore-15.2.0
+M:MathLib/1.0-GCCcore-15.2.0	1	
+L2	1	M:HDF5/1.14.6-GCCcore-15.2.0 M:MathLib/1.0-GCCcore-15.2.0 M:Szip/2.1.1-GCCcore-15.2.0
+L3	2	M:HDF5/1.14.6-GCCcore-15.2.0 M:Szip/2.1.1-GCCcore-15.2.0
+L5	2	L6 M:MathLib/1.0-GCCcore-15.2.0
+L6	1	M:MathLib/1.0-GCCcore-15.2.0
+```
+
+An `M:` task is a module that two or more lines need, and an `L` task is a line of the build list by its number.
+The second column is the weight and the third the tasks that have to be done first.
+`stack schedule` compares the fixed shards with workers that take a task from the graph each time they come free:
+
+```bash
+eb-stack stack schedule --plan-dir shards --workers 2
+eb-stack stack schedule --plan-dir shards --workers 4
+```
+
+```output
+tasks=7 modules=3 workers=2 static=6 pulled=5 bound=5 milp_choices=0 solver=microlp
+tasks=7 modules=3 workers=4 static=6 pulled=4 bound=4 milp_choices=0 solver=microlp
+```
+
+`static` is the time of the fixed plan in the plan's weight unit.
+`pulled` is the time when the workers pull, and `bound` the time no schedule on that many workers beats.
+The fixed plan takes 6 on two workers and still 6 on four, because the prelude runs before any shard starts.
+Pulled tasks take 5 and 4, which is the bound both times.
+
+A node has more than one core, so the question for a node is which tasks to start and how many cores each gets.
+`stack fill` answers a node that states what it has:
+
+```bash
+eb-stack stack fill --plan-dir shards --worker node1 \
+  --cores 16 --mem-mb 64000 --lease 600 --now 2026-11-03T00:00:00Z
+```
+
+```output
+M:Szip/2.1.1-GCCcore-15.2.0	8	10240	Szip-2.1.1-GCCcore-15.2.0.eb
+M:MathLib/1.0-GCCcore-15.2.0	8	10240	MathLib-1.0-GCCcore-15.2.0.eb
+status=start start=2 done=0 failed=0 running=2 tasks=7
+```
+
+```output
+status 0
+```
+
+Each line on standard output is one build to start: the task, its cores, its memory in MiB, and the `eb` arguments.
+Two tasks were ready, so each got 8 of the 16 cores.
+The last line goes to standard error.
+The node starts each build with `EASYBUILD_PARALLEL` set to the task's cores and asks again when one ends.
+A request while both still build gets nothing new:
+
+```bash
+eb-stack stack fill --plan-dir shards --worker node1 \
+  --cores 16 --mem-mb 64000 --lease 600 --now 2026-11-03T00:01:00Z
+echo "status $?"
+```
+
+```output
+status=wait start=0 done=0 failed=0 running=2 tasks=7
+status 75
+```
+
+Status 75 says to ask again later, 76 that every task built, and 77 that the tasks left cannot start.
+When both builds end, the node reports them with their seconds and gets the tasks that waited for them:
+
+```bash
+eb-stack stack fill --plan-dir shards --worker node1 \
+  --cores 16 --mem-mb 64000 --lease 600 --now 2026-11-03T00:02:00Z \
+  --done 'M:Szip/2.1.1-GCCcore-15.2.0=95' --done 'M:MathLib/1.0-GCCcore-15.2.0=110'
+```
+
+```output
+M:HDF5/1.14.6-GCCcore-15.2.0	8	10240	HDF5-1.14.6-GCCcore-15.2.0.eb
+L6	8	10240	Hypre-2.33.0-GCCcore-15.2.0.eb
+status=start start=2 done=2 failed=0 running=2 tasks=7
+```
+
+HDF5 waited for Szip and Hypre for MathLib.
+`--now` fixes the clock so that the output repeats; a node leaves it out.
+The state is `shards/schedule-state.json`, changed under a lock, so the nodes of a campaign share one plan directory:
+
+```bash
+jq -c '.running.L6' shards/schedule-state.json
+```
+
+```output
+{"worker":"node1","since":"2026-11-03T00:02:00Z","cores":8,"mem_mb":10240,"lease_until":"2026-11-03T00:12:00Z"}
+```
+
+`--lease 600` gives each task ten minutes from the node's last request.
+A node that is killed stops asking, its lease ends, and the next request from any node gets its tasks.
+
+The core counts come from a scaling profile.
+A profile states the share of a build that more cores shorten, and the memory a build needs for each core.
+Without `--profiles` every package uses one default, which is a placeholder and not a measurement.
+Time a package at two or three core counts, and read its peak memory from the scheduler's accounting.
+Write the numbers to a file for `--profiles`; the `eb-stack` how-to on scheduling has the format.
+
+::: spoiler
+
+### By hand
+
+Read the dependencies of each line from `plan.json`, and keep a list of what has built.
+For each free node, pick the lines whose dependencies have all built, divide the cores between them, and start each with its share:
+
+```bash
+EASYBUILD_PARALLEL=8 EASYBUILD_BUILDPATH="$TMPDIR/szip" eb Szip-2.1.1-GCCcore-15.2.0.eb &
+EASYBUILD_PARALLEL=8 EASYBUILD_BUILDPATH="$TMPDIR/mathlib" eb MathLib-1.0-GCCcore-15.2.0.eb &
+wait -n
+```
+
+`EASYBUILD_PARALLEL` is the `--parallel` option of `eb`: the number of compile jobs.
+`EASYBUILD_BUILDPATH` gives each build a tree of its own, so two builds on one node do not share a directory.
+After each `wait -n`, update the list, pick again, and check that the memory of the builds together stays within the node.
+With two nodes the list has to sit in a shared file behind a lock, or both nodes start the same build.
+
+:::
+
 ### Plan pull requests to a software layer: GROMACS and LAMMPS
 
 Three recipes are wanted in EESSI 2025.06: GROMACS 2026.2 with CUDA, GROMACS 2025.3, and a LAMMPS build.
