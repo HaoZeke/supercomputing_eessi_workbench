@@ -1343,6 +1343,62 @@ The older stack has 855 names.
 
 :::
 
+### How many files does each build tree reach?
+
+`stack shard` and `stack admit` need a footprint for each package: the largest number of files its build tree held.
+`stack footprints` writes that table as `footprints.json` from three sources: build records, a table you measured, and a short bundled table of heavy codes.
+A record or a measured line beats the bundled table, and where both name a package the larger number counts.
+
+The measured table here comes from the eOn build of episode 7 on 32 cores, with a loop that counted the files of each build tree every few seconds:
+
+```bash
+printf 'inih\t83\nquill\t3\nHighway\t2681\nCapnProto\t881\neOn\t9953\n' > measured.tsv
+eb-stack stack footprints --table measured.tsv --out footprints.json
+```
+
+```output
+packages=12 ledger=0 table=5 class=7 records=0
+```
+
+```output
+status 0
+```
+
+Twelve packages have a number: five from the measured table and seven from the bundled one.
+The file says where each number came from:
+
+```bash
+jq -c '.default, .footprints.eOn, .sources.eOn, .footprints.CP2K, .sources.CP2K' footprints.json
+```
+
+```output
+60000
+9953
+{"from":"table"}
+350000
+{"from":"class"}
+```
+
+A package the file does not name counts as 60,000.
+For eOn that default is six times the measured 9,953, so a plan made without the table admits one eOn build where six fit.
+Pass the file to the planner with `stack shard --inode-footprints footprints.json` and to the admission check with `stack admit --footprint`.
+`--ledger` reads build records in JSON Lines, and a record with `build.inodes_peak` counts for its package the same way a measured line does.
+
+::: spoiler
+
+### By hand
+
+Count the files of a build tree while the build runs, and keep the largest count:
+
+```bash
+while sleep 5; do find "$BUILDDIR/eOn" -xdev | wc -l; done | sort -n | tail -n 1
+```
+
+Stop the loop when the build ends; the last line printed is the peak.
+One loop is needed for each package of the list, on the node that builds it, and the numbers then go into the admission arithmetic by hand.
+
+:::
+
 ### Plan pull requests to a software layer: GROMACS and LAMMPS
 
 Three recipes are wanted in EESSI 2025.06: GROMACS 2026.2 with CUDA, GROMACS 2025.3, and a LAMMPS build.
