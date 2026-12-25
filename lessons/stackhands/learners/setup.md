@@ -54,7 +54,7 @@ The four single-binary Zig tools (`eb-local`, `eessi-arch-guard`, `eb-keep-logs`
 The multi-command tools (`eb-stack`, `eb-pipeline`) publish an archive and `sha256.sum`:
 
 ```bash
-base=https://github.com/stackhands/eb-stack/releases/download/v0.19.0
+base=https://github.com/stackhands/eb-stack/releases/download/v0.21.0
 curl -sSfLO "$base/eb_stack-x86_64-unknown-linux-musl.tar.xz"
 curl -sSfLO "$base/sha256.sum"
 sha256sum --check --ignore-missing sha256.sum
@@ -72,7 +72,7 @@ Change the name and the version in the two download lines:
 | `eessi-arch-guard` | 0.7.2 | `eessi-arch-guard-0.7.2-x86_64-linux-musl` | `SHA256SUMS` |
 | `eb-keep-logs` | 0.7.2 | `eb-keep-logs-0.7.2-x86_64-linux-musl` | `SHA256SUMS` |
 | `eb-staged-rebuild` | 3.6.3 | `eb-staged-rebuild-3.6.3-x86_64-linux-musl` | `SHA256SUMS` |
-| `eb-stack` | 0.19.0 | `eb_stack-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
+| `eb-stack` | 0.21.0 | `eb_stack-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
 | `eb-pipeline` | 0.12.3 | `eb-pipeline-x86_64-unknown-linux-musl.tar.xz` | `sha256.sum` |
 
 `eb-local` 3.17.4 is the newest release, and this lesson stays on 3.17.2: with 3.17.4 the check that follows a build reports `symbolic link is not followed` for the `lib64` link of an install and fails a build that succeeded.
@@ -100,8 +100,8 @@ tools:
   - {tool: eb-keep-logs, arch: aarch64, asset: eb-keep-logs/releases/download/v0.7.2/eb-keep-logs-0.7.2-aarch64-linux-musl, sha256: 847f481fa748662a361e0a627c487523633ff051b1d315f088a1ade8790cb79c}
   - {tool: eb-staged-rebuild, arch: x86_64, asset: eb-staged-rebuild/releases/download/v3.6.3/eb-staged-rebuild-3.6.3-x86_64-linux-musl, sha256: e95960c1a0957c3ed812080f9fbb5d9e8e376582e39a039b8a0687dd25e8e6d6}
   - {tool: eb-staged-rebuild, arch: aarch64, asset: eb-staged-rebuild/releases/download/v3.6.3/eb-staged-rebuild-3.6.3-aarch64-linux-musl, sha256: 5929274c489c852c0137f64db6b2fed860a2ecb2cc7bf1a68a8178cf0397ba45}
-  - {tool: eb-stack, arch: x86_64, asset: eb-stack/releases/download/v0.19.0/eb_stack-x86_64-unknown-linux-musl.tar.xz, sha256: b9bb53ec4c51af9db6b820cb0ca338b69cc463d7cff35402cc998f65edd628a3}
-  - {tool: eb-stack, arch: aarch64, asset: eb-stack/releases/download/v0.19.0/eb_stack-aarch64-unknown-linux-musl.tar.xz, sha256: 6621664d529b5b6c36e700679aeba65f4bb378fff2f39884e01e0f74073d18c6}
+  - {tool: eb-stack, arch: x86_64, asset: eb-stack/releases/download/v0.21.0/eb_stack-x86_64-unknown-linux-musl.tar.xz, sha256: 01072051038a1458e6f5ff9cbb1bda2d194e9e38596c8f24a5fa900af157002a}
+  - {tool: eb-stack, arch: aarch64, asset: eb-stack/releases/download/v0.21.0/eb_stack-aarch64-unknown-linux-musl.tar.xz, sha256: b207091a320b6c645700e8ba6c38bccd0e13510c375d530bd829c3e808532fbc}
 ```
 
 Source: [`tools.yaml`](https://github.com/stackhands/easybuild-workflow-template/blob/main/tools.yaml) in `easybuild-workflow-template`.
@@ -114,7 +114,7 @@ The template pins its own releases of each tool; they match the current releases
 | `eb-staged-rebuild` | 3.6.3 | Zig | <https://stackhands.github.io/eb-staged-rebuild/> |
 | `eb-keep-logs` | 0.7.2 | Zig | <https://stackhands.github.io/eb-keep-logs/> |
 | `zig-common` | 0.22.2 (a library, nothing to install) | Zig | <https://stackhands.github.io/zig-common/> |
-| `eb-stack` | 0.19.0 | Rust | <https://eb-stack.rgoswami.me/> |
+| `eb-stack` | 0.21.0 | Rust | <https://eb-stack.rgoswami.me/> |
 | `eb-pipeline` | 0.12.3 | Zig | <https://stackhands.github.io/eb-pipeline/> |
 | `rfc9162` (`rfc9162-sidecar`) | 0.14.4 | Rust | <https://stackhands.github.io/rfc9162/> |
 | `easybuild-workflow-template` | 0.2.1 | Snakemake + Pixi | <https://stackhands.github.io/easybuild-workflow-template/> |

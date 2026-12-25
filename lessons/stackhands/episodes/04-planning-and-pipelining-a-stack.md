@@ -19,7 +19,7 @@ exercises: 15
 
 ## What you need
 
-- `eb-stack` 0.19.0, `eb-pipeline` 0.12.3, and `eb-keep-logs` 0.7.2 on `PATH`, installed as [Setup](../learners/setup.md) shows.
+- `eb-stack` 0.21.0, `eb-pipeline` 0.12.3, and `eb-keep-logs` 0.7.2 on `PATH`, installed as [Setup](../learners/setup.md) shows.
   The two `stack admit` runs need nothing else: no cluster, no EESSI, no build.
 - For `stack shard`: a build list and a directory of [easyconfigs](../learners/reference.md#glossary).
   This episode shows a build list.
@@ -194,7 +194,7 @@ error: 14 problem(s) in the build list; nothing written
 line 1: EC/easybuild/easyconfigs/m/M4/M4-1.4.19.eb: no such easyconfig on the robot path
 ```
 
-`--build-list-out` needs `eb-stack` 0.19.0 or later, the release [Setup](../learners/setup.md) installs.
+`--build-list-out` needs `eb-stack` 0.19.0 or later; [Setup](../learners/setup.md) installs 0.21.0.
 With an older release, `sed 's@.*/@@' build-order.txt > eon.list` makes the same list from the paths.
 
 The `eb-stack` sharding how-to runs the fixture list, and that run was repeated for this lesson with `eb-stack` 0.17.1; the table describes the files it wrote:
