@@ -35,7 +35,7 @@ SUBCOMMANDS: dict[str, frozenset[str]] = {
     }),
     "eb-stack:stack": frozenset({
         "solve", "sbom", "order", "gap", "buildenv", "provided", "shadow", "batch",
-        "shard", "capacity", "footprints", "admit", "arch", "files", "generation",
+        "shard", "capacity", "footprints", "schedule", "next", "fill", "admit", "arch", "files", "generation",
         "cuda-cc", "known-failures", "oom", "bot-classify", "easystack", "sections",
         "from-commit", "inventory", "help",
     }),
