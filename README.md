@@ -13,6 +13,11 @@ pixi run check-site
 
 That builds every lesson and writes the combined site to `site/docs/`, including the CNAME `supersurf.rgoswami.me`.
 
+The lesson pages and the course index share one 1200 by 630 pixel preview.
+After changing the drawing, run
+`rsvg-convert site_assets/preview.svg -o site_assets/assets/preview.png`
+and commit both files.
+
 The course text is [sara-nl/introduction-to-supercomputing](https://github.com/sara-nl/introduction-to-supercomputing) and the fork [HaoZeke/introduction-to-supercomputing](https://github.com/HaoZeke/introduction-to-supercomputing). Fundamentals vendors [hpc-intro](https://github.com/carpentries-incubator/hpc-intro) at `7081080674aceeb0a4bc57b9348da22d876af802` (CC-BY 4.0, The Carpentries). How a module is built is [What EasyBuild is doing](https://hpceb.rgoswami.me/).
 
 The one-day lesson that used to sit at the repository root has been replaced by this course. Old episode URLs redirect from the landing-page build.

@@ -51,6 +51,18 @@ class InjectSeoTests(unittest.TestCase):
         self.assertEqual(data["@type"], "LearningResource")
         self.assertEqual(data["name"], "Lesson: Builds with eb-local")
 
+    def test_social_card(self) -> None:
+        for path in ("index.html", "stackhands/02-x.html", "stackhands/instructor/02-x.html"):
+            with self.subTest(page=path):
+                page = inject_html(EPISODE, Path(path))
+                self.assertEqual(page.count(f'content="{BASE}/assets/preview.png"'), 2)
+                self.assertIn('<meta name="twitter:card" content="summary_large_image">', page)
+                for prop in ("og:image", "twitter:image"):
+                    self.assertIn(f'"{prop}" content="{BASE}/assets/preview.png"', page)
+                    self.assertIn(f'"{prop}:alt" content="SuperSURF.', page)
+                self.assertIn('"og:image:width" content="1200"', page)
+                self.assertIn('"og:image:height" content="630"', page)
+
     def test_skips_redirects(self) -> None:
         redirect = '<html><head><meta http-equiv="refresh" content="0; url=/x.html"></head></html>'
         self.assertEqual(inject_html(redirect, Path("a.html")), redirect)
