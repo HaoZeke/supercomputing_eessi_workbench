@@ -89,6 +89,7 @@ A command an episode names in passing counts as "extends".
 | `eb-stack recipe easyblock / templates / hierarchy` | Print the easyblock, template constants or toolchain hierarchy a recipe resolves to | runs: [7](../episodes/07-from-scratch-eon.md) |
 | `eb-stack stack order` | Order the builds for a set of roots, less what is installed | runs: [7](../episodes/07-from-scratch-eon.md); extends [6](../episodes/06-sharing-and-relocating-closures.md) |
 | `eb-stack stack shard` | Split a build list into shards under an inode cap | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
+| `eb-stack stack schedule / next / fill` | Compare a shard plan with a pulled one; hand a worker its next task; hand a node the tasks that fit its free cores, each with a core count | runs (`schedule`, `fill`): [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack admit` | Admit or refuse one job under the scratch inode quota (exit 78 on refusal) | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack solve / sbom / easystack` | Solve a stack into a lock; write CycloneDX or an easystack from it | runs: [4](../episodes/04-planning-and-pipelining-a-stack.md) |
 | `eb-stack stack gap / buildenv / provided / shadow` | What a site layer lacks, duplicates or shadows relative to its base | runs (`gap`, `buildenv`, `provided`, `shadow`): [4](../episodes/04-planning-and-pipelining-a-stack.md) |
