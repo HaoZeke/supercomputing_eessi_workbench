@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - - -
+## [v0.2.3](https://github.com/HaoZeke/supercomputing_eessi_workbench/compare/v0.2.2..v0.2.3) - 2026-12-26
+#### Bug Fixes
+- The home page and all eight lessons share a 1200 by 630 pixel preview when linked.
+- The lesson build reads accented names in a C locale.
+- The command checks cover stack schedule, next and fill.
+#### Documentation
+- The Stackhands exercises include measured stack sizes, command output and timings for the programs that call stack fill.
+
+- - -
 ## [v0.2.2](https://github.com/HaoZeke/supercomputing_eessi_workbench/compare/193c12ae332798d4f284c5e1984a59a158505b7e..v0.2.2) - 2026-12-19
 #### Bug Fixes
 - (**site**) enable Antics client error tracking - ([193c12a](https://github.com/HaoZeke/supercomputing_eessi_workbench/commit/193c12ae332798d4f284c5e1984a59a158505b7e)) - [@HaoZeke](https://github.com/HaoZeke)
