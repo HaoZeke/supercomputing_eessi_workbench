@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="title">
+  <title id="title">SuperSURF. Supercomputing with EESSI and stackhands.</title>
+  <defs>
+    <pattern id="tiles" width="54" height="54" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="2.4" fill="#5EBEB4" opacity=".33"/>
+    </pattern>
+    <g id="node" stroke-width="4" stroke="#5EBEB4" fill="#123044">
+      <rect x="-46" y="-46" width="92" height="92" rx="14"/>
+      <path d="M-15-46v-10M15-46v-10M-15 46v10M15 46v10M46-15h10M46 15h10M-46-15h-10M-46 15h-10"/>
+      <path d="M-25-25h18v18h-18zM7-25h18v18H7zM-25 7h18v18h-18zM7 7h18v18H7z" fill="currentColor" stroke="none"/>
+    </g>
+  </defs>
+  <path fill="#123044" d="M0 0h1200v630H0z"/>
+  <path fill="url(#tiles)" d="M758 0h442v630H758z"/>
+  <g stroke-width="4" fill="none" stroke="#E4C27A" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M74 116q17-16 34 0t34 0M74 128q17-16 34 0t34 0" stroke="#5EBEB4"/>
+    <path d="M82 93l26-15 26 15"/>
+    <g fill="#E4C27A"><circle cx="82" cy="93" r="5"/><circle cx="108" cy="78" r="5"/><circle cx="134" cy="93" r="5"/></g>
+    <path d="M852 148h112v173h112M852 490h112V321H852"/>
+    <path d="M852 148v342M1076 148v342M852 148h224M852 490h224" stroke="#5EBEB4" stroke-dasharray="5 12"/>
+  </g>
+  <g color="#F7F4EE">
+    <use href="#node" x="852" y="148"/>
+    <use href="#node" x="1076" y="148"/>
+    <use href="#node" x="852" y="490"/>
+    <use href="#node" x="1076" y="490"/>
+  </g>
+  <use href="#node" x="964" y="321" color="#E4C27A"/>
+  <g font-family="DejaVu Sans,sans-serif" fill="#F7F4EE">
+    <text x="166" y="117" font-size="42" font-weight="bold">SuperSURF</text>
+    <text x="66" y="286" font-size="70" font-weight="bold" letter-spacing="-3">Supercomputing</text>
+    <text x="70" y="372" font-size="54" fill="#E4C27A">with EESSI &amp; stackhands</text>
+    <text x="74" y="537" font-size="32" fill="#8AD8CF" font-family="DejaVu Sans Mono,monospace">supersurf.rgoswami.me</text>
+  </g>
+</svg>

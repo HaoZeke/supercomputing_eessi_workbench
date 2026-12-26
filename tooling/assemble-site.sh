@@ -54,6 +54,7 @@ fi
 printf '%s\n' 'supersurf.rgoswami.me' > "$OUT/CNAME"
 # Shared fonts and the lesson theme. Lesson pages link them from /assets.
 install -d "$OUT/assets/fonts"
+install -m644 "$ROOT/site_assets/assets/preview.png" "$OUT/assets/"
 install -m644 "$ROOT"/site_assets/assets/fonts/* "$OUT/assets/fonts/"
 install -m644 "$ROOT/site_assets/assets/fonts.css" "$ROOT/site_assets/assets/supersurf-theme.css" "$ROOT/site_assets/assets/supersurf-print.css" "$OUT/assets/"
 python3 "$ROOT/tooling/fix_lesson_links.py" "$OUT" "$ROOT/lessons"
