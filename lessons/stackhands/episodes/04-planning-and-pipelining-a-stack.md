@@ -1517,11 +1517,14 @@ Without `--profiles` every package uses one default, which is a placeholder and 
 Time a package at two or three core counts, and read its peak memory from the scheduler's accounting.
 Write the numbers to a file for `--profiles`; the `eb-stack` how-to on scheduling has the format.
 
-Two programs ask `stack fill` for you.
-`eb-pipeline run --shard-plan shards --pull`, from release 0.14.0, builds the plan in one allocation, and each line keeps its own result.
-The rule `stack_fill` of `easybuild-workflow-template` does the same for the entries a stack still lacks.
-In one measured run on 8 cores, six small packages took 105 s with `--pull`.
-The same list took 241 s from the static plan, which built one package at a time.
+Two programs ask `stack fill` for you, and both do so by default.
+From release 0.15.0, `eb-pipeline run` builds a shard plan that has `schedule.json` in one allocation, and each line keeps its own result.
+`eb-pipeline run --static` builds the shards one after another, as earlier releases did.
+From release 0.5.0, the rule `stack` of `easybuild-workflow-template` builds the entries a stack still lacks this way.
+Its smoke checks then run one at a time, from release 0.5.1.
+`--config stack_scheduler=rules` gives one job per entry there.
+In one measured run on 8 cores, six small packages took 106 s pulled.
+The same list took 243 s with `--static`, which built one package at a time.
 
 ::: spoiler
 
