@@ -16,15 +16,22 @@ ANTICS_HEAD = (
     "if(a&&a.hostname&&a.hostname!==location.hostname)antics.event('Outbound Link',{url:a.href});});</script>\n"
 )
 ANTICS_FOOTER_MARKER = "https://antics.turtletech.us/"
+# Antics writes "analytics: on" into the empty button and shows it. A press turns the count
+# off for the visitor on the whole site, so every page that counts needs the button.
+ANTICS_SWITCH_MARKER = "data-antics-switch"
+ANTICS_SWITCH = f'<button type="button" class="antics-switch" {ANTICS_SWITCH_MARKER} hidden></button>'
 ANTICS_FOOTER = (
     '<p class="antics-credit" style="font-size:0.85em;opacity:0.8;margin-top:0.5rem;">'
     'Analytics by <a href="https://antics.turtletech.us/" target="_blank" rel="noopener noreferrer">Antics</a>'
     ' provided by <a href="https://turtletech.us/" target="_blank" rel="noopener noreferrer">TurtleTech ehf</a>.'
-    "</p>\n"
+    f" {ANTICS_SWITCH}</p>\n"
 )
+# A page without a footer has no theme either. The browser's own button is too low for a finger.
+ANTICS_BARE_FOOTER = ANTICS_FOOTER.replace("<button ", '<button style="min-height:2rem" ')
 
 HEAD_CLOSE_RE = re.compile(r"</head>", re.IGNORECASE)
 FOOTER_CLOSE_RE = re.compile(r"</footer>", re.IGNORECASE)
+BODY_CLOSE_RE = re.compile(r"</body>", re.IGNORECASE)
 META_REFRESH_RE = re.compile(r'http-equiv\s*=\s*["\']?refresh', re.IGNORECASE)
 
 
@@ -36,7 +43,14 @@ def inject_html(text: str) -> str:
         updated = HEAD_CLOSE_RE.sub(lambda _: ANTICS_HEAD + "</head>", updated, count=1)
     if ANTICS_FOOTER_MARKER not in updated and FOOTER_CLOSE_RE.search(updated):
         updated = FOOTER_CLOSE_RE.sub(lambda _: ANTICS_FOOTER + "</footer>", updated, count=1)
+    # A page without a footer gets the credit at its end.
+    if ANTICS_FOOTER_MARKER not in updated and BODY_CLOSE_RE.search(updated):
+        updated = BODY_CLOSE_RE.sub(lambda _: ANTICS_BARE_FOOTER + "</body>", updated, count=1)
     return updated
+
+
+def is_complete(text: str) -> bool:
+    return ANTICS_MARKER in text and ANTICS_SWITCH_MARKER in text
 
 
 def process_tree(root: Path, *, check_only: bool = False) -> int:
@@ -49,14 +63,14 @@ def process_tree(root: Path, *, check_only: bool = False) -> int:
             continue
         checked_count += 1
         if check_only:
-            if ANTICS_MARKER not in text:
+            if not is_complete(text):
                 missing.append(page.relative_to(root))
             continue
         new_text = inject_html(text)
         if new_text != text:
             page.write_text(new_text, encoding="utf-8")
             updated_count += 1
-        if ANTICS_MARKER not in new_text:
+        if not is_complete(new_text):
             missing.append(page.relative_to(root))
 
     if missing:
