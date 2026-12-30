@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - - -
+## [v0.2.4](https://github.com/HaoZeke/supercomputing_eessi_workbench/compare/v0.2.3..v0.2.4) - 2026-12-30
+#### Documentation
+- The Stackhands lesson shows how to recover a missing input, check two files of the same size and follow a release through promotion.
+- The instructor notes distinguish the archive digest, the build receipt and proof of publication.
+- The scheduling examples show that both programs use stack fill by default.
+
+- - -
 ## [v0.2.3](https://github.com/HaoZeke/supercomputing_eessi_workbench/compare/v0.2.2..v0.2.3) - 2026-12-26
 #### Bug Fixes
 - The home page and all eight lessons share a 1200 by 630 pixel preview when linked.
