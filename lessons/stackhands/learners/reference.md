@@ -225,8 +225,9 @@ digest
 The input hashes of `eb-stack stack order --hashes-out` cover an easyconfig and the digests of everything it needs, and a closure's `tree_sha256` covers one module's installed tree.
 
 ledger  
-: The log that `eb-stack ledger` keeps: one signed record per line, appended and never changed, arranged as an RFC 9162 Merkle tree.
-`eb-staged-rebuild`, `eb-pipeline` and the workflow template append to it, and `eb-local closure verify` checks an archive against it.
+: An append-only log with one record per line. A signed checkpoint commits to the size and root of the RFC 9162 Merkle tree.
+When configured, `eb-staged-rebuild`, `eb-pipeline` and the workflow template can contribute records.
+See [source recovery and release history](../episodes/05-safe-rebuilds-logs-and-provenance.md#the-download-link-has-gone) for the difference between a builder's receipt and a published event.
 
 <!-- vale rgoswami.ReviewRegister = NO -->
 
