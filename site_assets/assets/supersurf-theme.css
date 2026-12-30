@@ -2370,6 +2370,24 @@ figcaption p + p {
   color: #4fd1c5;
 }
 
+/* Turns the count of visits off for this visitor. Dashes tell it from the links beside it. */
+.antics-credit .antics-switch {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dashed 1px;
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+
+.antics-credit .antics-switch:disabled {
+  text-decoration: none;
+  cursor: default;
+}
+
 /* ==========================================================================
    9. Visible WCAG 2.2 AA focus rings (light and dark)
    ========================================================================== */

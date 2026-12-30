@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - - -
+## [v0.3.0](https://github.com/HaoZeke/supercomputing_eessi_workbench/compare/v0.2.4..v0.3.0) - 2026-12-30
+#### Features
+- The footer of each page has a small button that turns the count of visits off in that browser and on again.
+
+- - -
 ## [v0.2.4](https://github.com/HaoZeke/supercomputing_eessi_workbench/compare/v0.2.3..v0.2.4) - 2026-12-30
 #### Documentation
 - The Stackhands lesson shows how to recover a missing input, check two files of the same size and follow a release through promotion.
