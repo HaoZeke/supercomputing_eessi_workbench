@@ -5,12 +5,14 @@ exercises: 15
 ---
 
 ::: questions
+- A download link has disappeared. Which saved copy can you reuse, and which builds can you account for?
 - Why can `eb --rebuild` crash active jobs on a shared filesystem, and how does `eb-staged-rebuild` avoid that window?
 - How do `eb-keep-logs` and `rfc9162` keep failure logs, and a stack history that shows any edit, with no server?
 
 :::
 
 ::: objectives
+- Check a retained input against a recipe and distinguish a build receipt from a published log entry.
 - Stage a rebuild into a parallel tree, swap it in with `eb-staged-rebuild run` (one `renameat2(RENAME_EXCHANGE)` where supported, or three journalled renames on GPFS), and undo it with `eb-staged-rebuild rollback`.
 - Capture failed EasyBuild logs with `eb-keep-logs failed` and rotate pipeline log trees with `eb-keep-logs rotate`.
 - Generate and offline-verify a standalone RFC 9162 inclusion proof with `rfc9162-sidecar`.
@@ -510,6 +512,108 @@ A proof from `prove` carries one entry, the hashes on its path to the root, and 
 
 :::
 
+## The download link has gone
+
+Two jobs need the same input. One starts reading `input.dat` while the other is still writing it.
+Both builds can fail even when the upstream file is correct.
+Separate build phases order work within one run. Two runs can still overlap.
+
+Start with the [resolved source paths](04-planning-and-pipelining-a-stack.md#what-does-a-target-resolve-to).
+Give each run and target a private first directory. Keep older archives later in the search path.
+A retained file needs a checksum from a recipe or another independently reviewed source.
+Check the copy the build will read, even when the name on disk is the checksum.
+
+:::: challenge
+## Which copy can you reuse?
+
+The upstream URL has stopped working. Three releases use `Example-1.eb`.
+The reviewed recipe expects the three bytes `abc`, without a newline.
+Two saved files have the right name and length. Predict which one passes, then run this in Python 3.
+The files live in a temporary directory and the exercise needs no network or cluster account.
+
+```python
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+expected = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+with TemporaryDirectory() as work:
+    for release, data in [("A", b"abc"), ("B", b"abd")]:
+        saved = Path(work) / release / "input.dat"
+        saved.parent.mkdir()
+        saved.write_bytes(data)
+        copy = saved.read_bytes()
+        ok = len(copy) == 3 and sha256(copy).hexdigest() == expected
+        print(release, saved.name, len(copy), "match" if ok else "stop")
+```
+
+The builder signed a successful run for release A on one CPU target.
+The last published checkpoint predates that run.
+Can you use the same bytes for release C? Can you say that A or C appears in the published history?
+
+::: solution
+## Solution
+
+```output
+A input.dat 3 match
+B input.dat 3 stop
+```
+
+A matches. Stop the run that found B and preserve that file for inspection.
+A missing file and a corrupt file require different responses.
+For C, first check that the licence permits reuse and that C's recipe pins the same digest.
+Then copy A into C's private run directory and verify that copy.
+The builder's receipt covers only A, its target and that run.
+The checkpoint cannot establish either installation. Look for a matching event and verify its inclusion under a trusted checkpoint for that release.
+
+:::
+::::
+
+### When the next release becomes production
+
+Keep the release identifier when the role changes.
+One saved object can supply all three releases, while their installation paths and histories stay distinct.
+
+| Release | Before promotion | After promotion | History to check |
+| --- | --- | --- | --- |
+| A | Previous | Retired | A |
+| B | Production | Previous | B |
+| C | Next | Production | C |
+
+In versions of `eb-pipeline` that support `[sources.cache]`, a site can index a retained object by its SHA-256.
+The following fragment is for release C. The operator supplies the storage path and approves each input.
+Use a new run ID for every overlapping invocation.
+
+```toml
+[filesystems]
+source_paths = ["/scratch/builds/{run_id}/{target}", "/archive/legacy"]
+
+[sources.cache]
+root = "/archive/verified"
+tree = "C"
+mode = "read-write"
+publish_for = ["production"]
+
+[[sources.cache.files]]
+recipe = "Example-1.eb"
+name = "e/Example/input.dat"
+bytes = 3
+sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+```
+
+A test run can read the object. Only the configured production build type can publish it.
+The writer links a complete, verified file into place. If another writer wins, the loser checks the winner's bytes.
+An operator can choose `read-only` for consumers or `off` to bypass the cache.
+Keep the approved digests and trusted public keys outside directories that cache writers can replace.
+
+A site can have one build service perform both signing jobs.
+Give the build step a key for receipts and the publication step a different key for checkpoints.
+Restrict each key to its step. A reviewer checks the release, target, recipe, input digest and result before accepting a receipt.
+The publisher signs the log head. A reader verifies the head against a pinned key and checks inclusion of the event.
+To check continuity with a saved head, verify that the newer log extends it.
+A valid head alone cannot tell you whether a particular source file is still available.
+
 :::: challenge
 ## Trace a production incident from start to finish
 
@@ -519,7 +623,7 @@ Which three `stackhands` tools combine for this workflow, and in what order do t
 ::: solution
 ## Solution
 
-1. `eb-staged-rebuild run` compiles the replacement into a staging directory on the same file system and cuts over with one `renameat2(RENAME_EXCHANGE)` call, or three journalled renames on a file system without it, so jobs never read a half-written tree; the swap is recorded in the ledger.
+1. `eb-staged-rebuild run` compiles the replacement on the same file system and checks it before cutover. The swap takes one `renameat2(RENAME_EXCHANGE)` call where supported, or three journalled renames with a brief gap. With `--ledger-config`, check the ledger for the swap event.
 2. `eb-keep-logs failed` runs immediately after any non-zero build exit so ephemeral `/tmp/eb-*` traces, Meson testlogs, and command stderr are copied to persistent storage before Slurm cleans `$TMPDIR`.
 3. `rfc9162` (`rfc9162-sidecar snapshot` + `prove`) signs the Merkle checkpoint and produces a standalone JSON proof the auditor checks offline with `verify-proof`.
 
@@ -1130,6 +1234,7 @@ When you are done, remove the private key of this exercise with `rm ~/site-log.p
 - [`rfc9162-sidecar` reference](https://stackhands.github.io/rfc9162/reference/sidecar.html)
 
 ::: keypoints
+- Keep downloads private to each run. Share verified inputs by digest and check published events against the history for their release.
 - `eb-staged-rebuild run` turns an in-place rebuild into a staged build, a verified stage and a short swap with `rollback`.
   Run `probe` first: the swap is one atomic call on ext4 and XFS, and three renames on the GPFS measured here.
 - On CernVM-FS you need none of this; with `--tmp-logdir` on project storage and one build at a time you may not need `eb-keep-logs` either.

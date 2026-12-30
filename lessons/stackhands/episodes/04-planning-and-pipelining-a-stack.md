@@ -1944,6 +1944,11 @@ Nothing typed by hand checks the other rules; a wrong key shows up when a run re
 
 ### What does a target resolve to?
 
+To find an input after a download link breaks, look for `EASYBUILD_SOURCEPATH` in the resolved environment.
+An unset value leaves EasyBuild to choose its own paths. The example below leaves it unset.
+Check the same target and build type as the failed run.
+The [recovery exercise](05-safe-rebuilds-logs-and-provenance.md#the-download-link-has-gone) shows how to check a saved copy.
+
 A site file leaves most keys out.
 `explain` prints one target with every default filled in: its paths, the launch line of each phase role and the environment its commands get.
 
