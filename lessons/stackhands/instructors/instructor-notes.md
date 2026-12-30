@@ -47,6 +47,15 @@ Teach Episodes 7 to 12 in a second session, or assign them as reading after the 
 - Say in every episode when stock EasyBuild or EESSI alone is enough.
   Each `stackhands` tool is for one problem, and learners can skip the rest.
 
+## Teaching recovery in Episode 5
+
+Use [Which copy can you reuse?](../episodes/05-safe-rebuilds-logs-and-provenance.md#which-copy-can-you-reuse) in place of the production incident for a group that maintains several releases.
+Allow five minutes within the exercise block. The Python example runs offline.
+Ask for a prediction before running it. Both files have three bytes.
+Ask one person to promote C and another to find the receipt for A.
+Look for three separate answers. The digest identifies the bytes, the receipt identifies the run and a verified inclusion proof places an event under a signed head.
+Ask what happens if two jobs miss the cache at once. Each downloads privately and checks the winner before reuse.
+
 ## Teaching Episodes 7 to 12
 
 - **Episode 7 (45 + 30 minutes).** The builds do not fit the session: the coordinator job asks for 5 hours.
