@@ -685,6 +685,23 @@ details.lesson-details .table-wrap td:nth-child(n+2) {
   padding: 0.25rem 0.15rem;
 }
 
+/* Turns the count of visits off for this visitor. Dashes tell it from the links beside it. */
+.antics-switch {
+  min-height: 2.25rem;
+  padding: 0 0.15rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dashed 1px;
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+.antics-switch:disabled {
+  text-decoration: none;
+  cursor: default;
+}
+
 @media (max-width: 68rem) {
   html {
     scroll-padding-top: 7.5rem;
