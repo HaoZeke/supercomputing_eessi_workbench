@@ -399,25 +399,66 @@ def _full_reference_txt(lessons: Path | None) -> str:
     return "\n".join(lines)
 
 
-def _agent_skills_json(guide_body: str, full_body: str) -> str:
-    guide_sha = hashlib.sha256(guide_body.encode("utf-8")).hexdigest()
-    full_sha = hashlib.sha256(full_body.encode("utf-8")).hexdigest()
+def _skill_md() -> str:
+    return "\n".join(
+        [
+            "---",
+            "name: supersurf-guide",
+            "description: Look up SuperSURF lessons on EESSI, EasyBuild, Slurm, and the nine stackhands tools for HPC software operations.",
+            "version: 1.0.0",
+            "---",
+            "",
+            "# SuperSURF HPC Operations Guide",
+            "",
+            "Use this skill when looking up EESSI workflows, EasyBuild per-architecture overlays, Slurm job practices, or the nine stackhands tools.",
+            "",
+            "## Discovery endpoints",
+            "",
+            f"- Concise guide: `{BASE}/llms.txt`",
+            f"- Full operational reference: `{BASE}/llms-full.txt`",
+            f"- Security contact (RFC 9116): `{BASE}/.well-known/security.txt`",
+            f"- Citation metadata: `{BASE}/CITATION.cff`",
+            f"- XML sitemap index: `{BASE}/sitemap.xml`",
+            "",
+            "## Content negotiation",
+            "",
+            f"Request public pages on `{BASE}/` with `Accept: text/markdown` to receive the Markdown guide with `x-markdown-tokens`, `Vary: Accept`, `Content-Signal`, and RFC 8288 `Link` headers.",
+            "",
+            "## Key lessons",
+            "",
+            f"- Home and role-based starting paths: `{BASE}/`",
+            f"- Part IV stackhands lesson: `{BASE}/stackhands/`",
+            f"- Copyable command index: `{BASE}/commands.html`",
+            "- Companion EasyBuild book: `https://hpceb.rgoswami.me/`",
+            "- SciMap package picker: `https://scimap.rgoswami.me/choose/`",
+            "",
+        ]
+    )
+
+
+def _security_txt() -> str:
+    return "\n".join(
+        [
+            "Contact: mailto:rgoswami@ieee.org",
+            "Expires: 2027-12-31T23:59:59.000Z",
+            "Preferred-Languages: en",
+            f"Canonical: {BASE}/.well-known/security.txt",
+            "",
+        ]
+    )
+
+
+def _agent_skills_json(skill_body: str) -> str:
+    skill_sha = hashlib.sha256(skill_body.encode("utf-8")).hexdigest()
     payload = {
         "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
         "skills": [
             {
                 "name": "supersurf-guide",
-                "type": "guide",
-                "description": "Concise guide to SuperSURF lessons on EESSI, EasyBuild, Slurm, and the nine stackhands tools.",
-                "url": f"{BASE}/llms.txt",
-                "digest": f"sha256:{guide_sha}",
-            },
-            {
-                "name": "supersurf-full-reference",
-                "type": "guide",
-                "description": "Full SuperSURF operational reference listing all eight lessons, episodes, stackhands tools, and stock EasyBuild/EESSI boundaries.",
-                "url": f"{BASE}/llms-full.txt",
-                "digest": f"sha256:{full_sha}",
+                "type": "skill-md",
+                "description": "Look up SuperSURF lessons on EESSI, EasyBuild, Slurm, and the nine stackhands tools for HPC software operations.",
+                "url": f"{BASE}/.well-known/agent-skills/supersurf-guide/SKILL.md",
+                "digest": f"sha256:{skill_sha}",
             },
         ],
     }
@@ -468,6 +509,16 @@ def _cf_headers() -> str:
             "  Access-Control-Allow-Origin: *",
             "  Cache-Control: public, max-age=600, must-revalidate",
             "",
+            "/.well-known/agent-skills/supersurf-guide/SKILL.md",
+            "  Content-Type: text/markdown; charset=utf-8",
+            "  Access-Control-Allow-Origin: *",
+            "  Cache-Control: public, max-age=600, must-revalidate",
+            "",
+            "/.well-known/security.txt",
+            "  Content-Type: text/plain; charset=utf-8",
+            "  Access-Control-Allow-Origin: *",
+            "  Cache-Control: public, max-age=600, must-revalidate",
+            "",
             "/CITATION.cff",
             "  Content-Type: text/yaml; charset=utf-8",
             "  Access-Control-Allow-Origin: *",
@@ -503,12 +554,15 @@ def site_files(root: Path, lessons: Path | None = None) -> dict[str, str]:
     )
     guide_body = _guide_txt(lessons)
     full_body = _full_reference_txt(lessons)
+    skill_body = _skill_md()
     return {
         "sitemap.xml": "\n".join(index) + "\n",
         "robots.txt": robots,
         "llms.txt": guide_body,
         "llms-full.txt": full_body,
-        ".well-known/agent-skills/index.json": _agent_skills_json(guide_body, full_body),
+        ".well-known/agent-skills/supersurf-guide/SKILL.md": skill_body,
+        ".well-known/agent-skills/index.json": _agent_skills_json(skill_body),
+        ".well-known/security.txt": _security_txt(),
         "_headers": _cf_headers(),
     }
 
