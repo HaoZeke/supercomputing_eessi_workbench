@@ -52,6 +52,9 @@ EOF
 fi
 
 printf '%s\n' 'supersurf.rgoswami.me' > "$OUT/CNAME"
+if [[ -f "$ROOT/CITATION.cff" ]]; then
+  install -m644 "$ROOT/CITATION.cff" "$OUT/CITATION.cff"
+fi
 # Shared fonts and the lesson theme. Lesson pages link them from /assets.
 install -d "$OUT/assets/fonts"
 install -m644 "$ROOT/site_assets/assets/preview.png" "$OUT/assets/"
