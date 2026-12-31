@@ -46,6 +46,7 @@ class InjectSeoTests(unittest.TestCase):
         once = inject_html(EPISODE, rel)
         self.assertEqual(once.count(MARKER), 1)
         self.assertEqual(inject_html(once, rel), once)
+        self.assertIn('<meta name="color-scheme" content="light dark">', once)
         self.assertIn('content="Why do eb --prefix installs drift? What does a wrapper check &amp; record?"', once)
         self.assertIn(f'<link rel="canonical" href="{BASE}/stackhands/02-x.html">', once)
         data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', once, re.S).group(1))
