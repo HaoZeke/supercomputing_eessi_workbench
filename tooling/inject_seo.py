@@ -210,6 +210,7 @@ def block(rel: Path, text: str, lessons: Path | None) -> str:
     esc = lambda s: html.escape(s, quote=True)  # noqa: E731
     lines = [
         MARKER,
+        '<meta name="color-scheme" content="light dark">',
         f'<meta name="description" content="{esc(desc)}">',
         f'<link rel="canonical" href="{esc(url)}">',
         f'<link rel="alternate" type="text/plain" href="{BASE}/llms.txt" title="LLM guide">',
