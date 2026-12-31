@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - - -
+## [v0.4.0](https://github.com/HaoZeke/supercomputing_eessi_workbench/compare/7256801984529315511e2aa8e2c2034f8710dc1b..v0.4.0) - 2026-12-31
+#### Features
+- (**seo**) add AI discovery files, RFC 8288 headers, and SciMap links - ([7256801](https://github.com/HaoZeke/supercomputing_eessi_workbench/commit/7256801984529315511e2aa8e2c2034f8710dc1b)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
+
 ## [v0.3.0](https://github.com/HaoZeke/supercomputing_eessi_workbench/compare/v0.2.4..v0.3.0) - 2026-12-30
 #### Features
 - The footer of each page has a small button that turns the count of visits off in that browser and on again.
