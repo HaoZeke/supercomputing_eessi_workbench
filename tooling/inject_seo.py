@@ -13,6 +13,7 @@ alone. Running it twice changes nothing.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -35,6 +36,101 @@ ITEM_RE = re.compile(r"<li>(.*?)</li>", re.S)
 MAIN_RE = re.compile(r"<main\b.*?</main>", re.S | re.IGNORECASE)
 PARA_RE = re.compile(r"<p>(.*?)</p>", re.S)
 CONFIG_RE = re.compile(r"^(title|keywords|license):\s*(.*)$", re.M)
+
+STACKHANDS_TOOLS = (
+    (
+        "eb-stack",
+        "Rust",
+        "Plan & Admit",
+        "Solves EasyBuild dependency graphs, shards independent waves, gates parallel builds under a scratch inode budget, and writes a signed RFC 9162 build and closure ledger.",
+        "https://eb-stack.rgoswami.me/",
+        "https://github.com/stackhands/eb-stack",
+        f"{BASE}/stackhands/04-planning-and-pipelining-a-stack.html",
+    ),
+    (
+        "eb-staged-rebuild",
+        "Zig",
+        "Atomic Swap",
+        "Compiles rebuilt modules into a sibling staging prefix and cuts over with one atomic renameat2(RENAME_EXCHANGE) syscall so active jobs keep running.",
+        "https://stackhands.github.io/eb-staged-rebuild/",
+        "https://github.com/stackhands/eb-staged-rebuild",
+        f"{BASE}/stackhands/05-safe-rebuilds-logs-and-provenance.html",
+    ),
+    (
+        "eessi-arch-guard",
+        "Zig",
+        "Runtime Guard",
+        "Checks that the loaded EESSI target matches the compute node CPU (2.1 ms on zen4 when already right) and reloads EESSI when it differs; exits 78 under --strict when no build fits.",
+        "https://stackhands.github.io/eessi-arch-guard/",
+        "https://github.com/stackhands/eessi-arch-guard",
+        f"{BASE}/stackhands/03-guarding-heterogeneous-jobs.html",
+    ),
+    (
+        "eb-local",
+        "Zig",
+        "Overlays & Closures",
+        "Installs deterministic per-architecture EasyBuild overlays on top of EESSI and promotes, exports, signs, verifies, relocates, or userns-execs module closures with eb-local closure.",
+        "https://stackhands.github.io/eb-local/",
+        "https://github.com/stackhands/eb-local",
+        f"{BASE}/stackhands/02-user-builds-with-eb-local.html",
+    ),
+    (
+        "eb-keep-logs",
+        "Zig",
+        "Diagnostics",
+        "Captures ephemeral /tmp/eb-* EasyBuild logs and full stdout/stderr on failure before Slurm reclaims scratch, and rotates retained log trees by age and byte budget.",
+        "https://stackhands.github.io/eb-keep-logs/",
+        "https://github.com/stackhands/eb-keep-logs",
+        f"{BASE}/stackhands/05-safe-rebuilds-logs-and-provenance.html",
+    ),
+    (
+        "eb-pipeline",
+        "Rust",
+        "Site Runner",
+        "Drives full site builds from one declarative site file, calling eb-stack, launching srun phases, emitting JUnit via eb-junit, and writing rfc9162-sidecar attestations.",
+        "https://stackhands.github.io/eb-pipeline/",
+        "https://github.com/stackhands/eb-pipeline",
+        f"{BASE}/stackhands/04-planning-and-pipelining-a-stack.html",
+    ),
+    (
+        "easybuild-workflow-template",
+        "Snakemake + Pixi",
+        "DAG Template",
+        "Content-addressed single-recipe EasyBuild workflows with a locked Pixi coordinator, smoke verification, and optional closure export.",
+        "https://stackhands.github.io/easybuild-workflow-template/",
+        "https://github.com/stackhands/easybuild-workflow-template",
+        f"{BASE}/stackhands/04-planning-and-pipelining-a-stack.html",
+    ),
+    (
+        "rfc9162",
+        "Rust",
+        "Provenance",
+        "Append-only RFC 9162 Merkle logs, C2SP tlog-tiles, Ed25519 signed checkpoints, single-file PackStore, and offline rfc9162-sidecar proofs.",
+        "https://stackhands.github.io/rfc9162/",
+        "https://github.com/stackhands/rfc9162",
+        f"{BASE}/stackhands/05-safe-rebuilds-logs-and-provenance.html",
+    ),
+    (
+        "zig-common",
+        "Zig library",
+        "Foundation",
+        "Shared Linux syscall wrappers, checked atomic file I/O, and safe subprocess primitives underneath all four static Zig tools.",
+        "https://stackhands.github.io/zig-common/",
+        "https://github.com/stackhands/zig-common",
+        f"{BASE}/stackhands/01-where-stock-tooling-stops.html",
+    ),
+)
+
+DEFAULT_LESSONS = (
+    ("eessi", "Software from EESSI", "eessi, modules, cvmfs, hpc"),
+    ("fundamentals", "Fundamentals of HPC", "software, data, lesson, slurm"),
+    ("filesystems", "File systems", "filesystems, scratch, quota, tmpdir, hpc"),
+    ("data-movement", "Moving data", "hpc, rsync, scratch, checksum"),
+    ("many-tasks", "Many tasks", "hpc, slurm, qcg, workflow"),
+    ("hybrid-jobs", "Hybrid MPI and OpenMP", "slurm, mpi, openmp, hybrid"),
+    ("performance", "Performance analysis", "performance, scaling, roofline, slurm"),
+    ("stackhands", "Extending and Operating Stacks with stackhands", "stackhands, easybuild, eessi, slurm, rfc9162, hpc"),
+)
 
 
 def plain(fragment: str) -> str:
@@ -116,6 +212,7 @@ def block(rel: Path, text: str, lessons: Path | None) -> str:
         MARKER,
         f'<meta name="description" content="{esc(desc)}">',
         f'<link rel="canonical" href="{esc(url)}">',
+        f'<link rel="alternate" type="text/plain" href="{BASE}/llms.txt" title="LLM guide">',
         '<meta property="og:type" content="article">',
         f'<meta property="og:site_name" content="{SITE_NAME}">',
         f'<meta property="og:title" content="{esc(title)}">',
@@ -147,14 +244,273 @@ def inject_html(text: str, rel: Path, lessons: Path | None = None) -> str:
     return HEAD_CLOSE_RE.sub(lambda _: block(rel, bare, lessons) + "</head>", bare, count=1)
 
 
-def site_files(root: Path) -> dict[str, str]:
-    """The sitemap index over each lesson's own sitemap, and robots.txt."""
+def _lesson_entries(lessons: Path | None) -> list[tuple[str, str, str, list[tuple[str, str]]]]:
+    """Collect (slug, title, keywords, [(stem, episode_title), ...]) in canonical order."""
+    entries: list[tuple[str, str, str, list[tuple[str, str]]]] = []
+    if lessons is not None and lessons.is_dir():
+        order = [slug for slug, _, _ in DEFAULT_LESSONS]
+        found = sorted(p.parent.name for p in lessons.glob("*/config.yaml"))
+        slugs = [s for s in order if s in found] + [s for s in found if s not in order]
+        for slug in slugs:
+            cfg = lesson_config(lessons, slug)
+            title = cfg.get("title") or slug
+            keywords = cfg.get("keywords") or ""
+            episodes: list[tuple[str, str]] = []
+            cfg_text = (lessons / slug / "config.yaml").read_text(encoding="utf-8")
+            in_eps = False
+            for line in cfg_text.splitlines():
+                if re.match(r"^episodes:\s*$", line):
+                    in_eps = True
+                    continue
+                if not in_eps:
+                    continue
+                if re.match(r"^\s*-\s+", line):
+                    fname = line.split("-", 1)[1].strip()
+                    ep_path = lessons / slug / "episodes" / fname
+                    ep_title = Path(fname).stem
+                    if ep_path.is_file():
+                        ep_text = ep_path.read_text(encoding="utf-8")
+                        if ep_text.startswith("---"):
+                            end = ep_text.find("\n---", 3)
+                            for fm_line in ep_text[3:end].splitlines():
+                                if fm_line.startswith("title:"):
+                                    ep_title = fm_line.split(":", 1)[1].strip().strip("'\"")
+                                    break
+                    episodes.append((Path(fname).stem, ep_title))
+                elif line.strip() and not line.strip().startswith("#"):
+                    break
+            entries.append((slug, title, keywords, episodes))
+    if not entries:
+        for slug, title, keywords in DEFAULT_LESSONS:
+            entries.append((slug, title, keywords, []))
+    return entries
+
+
+def _guide_txt(lessons: Path | None) -> str:
+    entries = _lesson_entries(lessons)
+    lines = [
+        "# SuperSURF -- Supercomputing with EESSI and stackhands",
+        "",
+        "> Carpentries Workbench course and operational reference for running scientific software from EESSI on Slurm clusters, building per-architecture EasyBuild overlays, and operating multi-architecture stacks with the nine stackhands tools.",
+        "",
+        "## Core Pages",
+        "",
+        f"- [Home and Architecture]({BASE}/): Overview, stock EasyBuild/EESSI comparison, and role-based starting paths.",
+        f"- [Part IV: stackhands Lesson]({BASE}/stackhands/): Twelve operational episodes covering eb-local, eessi-arch-guard, eb-stack, eb-pipeline, eb-staged-rebuild, eb-keep-logs, and rfc9162.",
+        f"- [Copyable Command Index]({BASE}/commands.html): Every lesson command block indexed by topic.",
+        f"- [Workshop Setup]({BASE}/setup.html): Account, Open OnDemand, and shell prerequisites.",
+        f"- [Class Plan]({BASE}/instructors.html): Four-hour Part I running order and exercise checkpoints.",
+        f"- [Full Reference (llms-full.txt)]({BASE}/llms-full.txt): Complete single-file Markdown index of lessons, episodes, tools, and boundaries.",
+        f"- [Citation Metadata (CITATION.cff)]({BASE}/CITATION.cff): Machine-readable CC-BY-4.0 citation metadata.",
+        "",
+        "## Lessons (Parts I to IV)",
+        "",
+    ]
+    for slug, title, keywords, _ in entries:
+        suffix = f" ({keywords})" if keywords else ""
+        lines.append(f"- [{title}]({BASE}/{slug}/){suffix}")
+    lines += [
+        "",
+        "## stackhands Tools",
+        "",
+    ]
+    for name, lang, role, desc, docs_url, repo_url, _ in STACKHANDS_TOOLS:
+        lines.append(f"- `{name}` ({role}, {lang}): {desc} Docs: {docs_url} Source: {repo_url}")
+    lines += [
+        "",
+        "## Ecosystem and Package Selection",
+        "",
+        "- [What EasyBuild Is Doing](https://hpceb.rgoswami.me/): Companion explanation book for EasyBuild internals.",
+        "- [SciMap Stackhands Graph](https://scimap.rgoswami.me/stackhands): Interactive dependency graph of the stackhands and EasyBuild stack.",
+        "- [SciMap Package Picker](https://scimap.rgoswami.me/choose/): Task-to-package recommendation hub across HPC, computational chemistry, certified math, and build infrastructure.",
+        "- [SciMap Machine Recommendations](https://scimap.rgoswami.me/recommendations-llms.txt): Concise task-to-package selection guide for automated tools.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def _full_reference_txt(lessons: Path | None) -> str:
+    entries = _lesson_entries(lessons)
+    lines = [
+        "# SuperSURF -- Full Operational Reference",
+        "",
+        "> Complete machine-readable reference for https://supersurf.rgoswami.me/ covering all eight Carpentries Workbench lessons (Parts I to IV), every episode URL, the nine stackhands tools, and operational boundaries over stock EasyBuild, EESSI, and Slurm.",
+        "",
+        "## License and Attribution",
+        "",
+        "- Canonical URL: https://supersurf.rgoswami.me/",
+        "- Source repository: https://github.com/HaoZeke/supercomputing_eessi_workbench",
+        "- License: CC-BY 4.0",
+        "- Author: Rohit Goswami (ORCID: 0000-0002-2393-8056)",
+        "- Companion book: https://hpceb.rgoswami.me/",
+        "- Ecosystem package picker: https://scimap.rgoswami.me/choose/ (machine-readable: https://scimap.rgoswami.me/recommendations-llms.txt)",
+        "- Stackhands dependency map: https://scimap.rgoswami.me/stackhands",
+        "",
+        "## When to Use stackhands Over Stock EasyBuild and EESSI",
+        "",
+        "- Heterogeneous Slurm jobs (zen2 login -> zen4/GPU compute): use `eessi-arch-guard` (2.1 ms check on zen4 when target matches; reloads EESSI on mismatch; exits 78 under `--strict`).",
+        "- Rebuilding live modules without SIGBUS or ABI drift: use `eb-staged-rebuild` (builds in sibling prefix and swaps atomically with `renameat2(RENAME_EXCHANGE)`, reversible via `eb-staged-rebuild rollback`).",
+        "- Per-architecture user and project overlays over EESSI 2026.06: use `eb-local` with clean `eval \"$(eb-local env)\"` activation.",
+        "- Sharing and relocating user builds across groups or clusters: use `eb-local closure` (setgid `GroupLock` promotion, signed/delta archives, SSHSIG and RFC 9162 trust gates, `closure exec` fallback).",
+        "- Large stack planning under scratch inode quotas: use `eb-stack` (solves full DAG, shards independent waves, gates admission under `--inode-quota`).",
+        "- Site orchestration and CI reporting: use `eb-pipeline` (declarative site file driving `eb-stack`, `srun`, `eb-junit`, and `rfc9162-sidecar`) or `easybuild-workflow-template` (locked Snakemake + Pixi single-recipe DAG).",
+        "- Retaining ephemeral `/tmp/eb-*` build failure logs before Slurm reclaims scratch: use `eb-keep-logs`.",
+        "- Tamper-evident offline-verifiable build provenance: use `rfc9162` (C2SP `tlog-tiles` + Ed25519 checkpoints in one `PackStore` file, verified offline with `rfc9162-sidecar verify-proof`).",
+        "",
+        "## The Nine stackhands Tools",
+        "",
+    ]
+    for name, lang, role, desc, docs_url, repo_url, ep_url in STACKHANDS_TOOLS:
+        lines += [
+            f"### {name} ({role} -- {lang})",
+            "",
+            desc,
+            "",
+            f"- Documentation: {docs_url}",
+            f"- Source: {repo_url}",
+            f"- Lesson episode: {ep_url}",
+            "",
+        ]
+    lines += [
+        "## Curriculum and Episode Index",
+        "",
+    ]
+    for slug, title, keywords, episodes in entries:
+        lines.append(f"### {title} (`/{slug}/`)")
+        lines.append("")
+        lines.append(f"- Lesson home: {BASE}/{slug}/")
+        if keywords:
+            lines.append(f"- Keywords: {keywords}")
+        if episodes:
+            for stem, ep_title in episodes:
+                lines.append(f"- [{ep_title}]({BASE}/{slug}/{stem}.html)")
+        lines.append("")
+    lines += [
+        "## Site Discovery Endpoints",
+        "",
+        f"- Robots policy: {BASE}/robots.txt",
+        f"- Sitemap index: {BASE}/sitemap.xml",
+        f"- Concise guide: {BASE}/llms.txt",
+        f"- Full reference: {BASE}/llms-full.txt",
+        f"- Agent Skills index: {BASE}/.well-known/agent-skills/index.json",
+        f"- Citation metadata: {BASE}/CITATION.cff",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def _agent_skills_json(guide_body: str, full_body: str) -> str:
+    guide_sha = hashlib.sha256(guide_body.encode("utf-8")).hexdigest()
+    full_sha = hashlib.sha256(full_body.encode("utf-8")).hexdigest()
+    payload = {
+        "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+        "skills": [
+            {
+                "name": "supersurf-guide",
+                "type": "guide",
+                "description": "Concise guide to SuperSURF lessons on EESSI, EasyBuild, Slurm, and the nine stackhands tools.",
+                "url": f"{BASE}/llms.txt",
+                "digest": f"sha256:{guide_sha}",
+            },
+            {
+                "name": "supersurf-full-reference",
+                "type": "guide",
+                "description": "Full SuperSURF operational reference listing all eight lessons, episodes, stackhands tools, and stock EasyBuild/EESSI boundaries.",
+                "url": f"{BASE}/llms-full.txt",
+                "digest": f"sha256:{full_sha}",
+            },
+        ],
+    }
+    return json.dumps(payload, indent=2) + "\n"
+
+
+def _cf_headers() -> str:
+    link_header = ", ".join(
+        [
+            '</llms.txt>; rel="alternate"; type="text/plain"',
+            '</llms-full.txt>; rel="alternate"; type="text/plain"',
+            '</.well-known/agent-skills/index.json>; rel="service-doc"; type="application/json"',
+            '</CITATION.cff>; rel="describedby"; type="text/yaml"',
+            '</sitemap.xml>; rel="sitemap"; type="application/xml"',
+        ]
+    )
+    return "\n".join(
+        [
+            "/*",
+            "  X-Content-Type-Options: nosniff",
+            "  Referrer-Policy: strict-origin-when-cross-origin",
+            "  X-Frame-Options: SAMEORIGIN",
+            "  Permissions-Policy: camera=(), microphone=(), geolocation=()",
+            f"  Link: {link_header}",
+            "",
+            "/llms.txt",
+            "  Content-Type: text/plain; charset=utf-8",
+            "  Access-Control-Allow-Origin: *",
+            "  Cache-Control: public, max-age=600, must-revalidate",
+            "",
+            "/llms-full.txt",
+            "  Content-Type: text/plain; charset=utf-8",
+            "  Access-Control-Allow-Origin: *",
+            "  Cache-Control: public, max-age=600, must-revalidate",
+            "",
+            "/robots.txt",
+            "  Content-Type: text/plain; charset=utf-8",
+            "  Access-Control-Allow-Origin: *",
+            "  Cache-Control: public, max-age=600, must-revalidate",
+            "",
+            "/sitemap.xml",
+            "  Content-Type: application/xml; charset=utf-8",
+            "  Access-Control-Allow-Origin: *",
+            "  Cache-Control: public, max-age=600, must-revalidate",
+            "",
+            "/.well-known/agent-skills/index.json",
+            "  Content-Type: application/json; charset=utf-8",
+            "  Access-Control-Allow-Origin: *",
+            "  Cache-Control: public, max-age=600, must-revalidate",
+            "",
+            "/CITATION.cff",
+            "  Content-Type: text/yaml; charset=utf-8",
+            "  Access-Control-Allow-Origin: *",
+            "  Cache-Control: public, max-age=3600, must-revalidate",
+            "",
+            "/assets/*",
+            "  Cache-Control: public, max-age=86400, must-revalidate",
+            "",
+        ]
+    )
+
+
+def site_files(root: Path, lessons: Path | None = None) -> dict[str, str]:
+    """Top-level sitemap index, robots.txt, discovery guides, agent-skills index, and _headers."""
     maps = sorted(p.relative_to(root).as_posix() for p in root.glob("*/sitemap.xml"))
     index = ['<?xml version="1.0" encoding="UTF-8"?>', '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     index += [f"  <sitemap><loc>{BASE}/{m}</loc></sitemap>" for m in maps]
     index.append("</sitemapindex>")
-    robots = f"User-agent: *\nAllow: /\n\nSitemap: {BASE}/sitemap.xml\n"
-    return {"sitemap.xml": "\n".join(index) + "\n", "robots.txt": robots}
+    robots = "\n".join(
+        [
+            "User-agent: *",
+            "Allow: /",
+            "Content-Signal: search=yes, ai-input=yes, ai-train=yes",
+            "",
+            "# Machine-readable discovery",
+            f"# {BASE}/llms.txt",
+            f"# {BASE}/llms-full.txt",
+            f"# {BASE}/.well-known/agent-skills/index.json",
+            "",
+            f"Sitemap: {BASE}/sitemap.xml",
+            "",
+        ]
+    )
+    guide_body = _guide_txt(lessons)
+    full_body = _full_reference_txt(lessons)
+    return {
+        "sitemap.xml": "\n".join(index) + "\n",
+        "robots.txt": robots,
+        "llms.txt": guide_body,
+        "llms-full.txt": full_body,
+        ".well-known/agent-skills/index.json": _agent_skills_json(guide_body, full_body),
+        "_headers": _cf_headers(),
+    }
 
 
 def process_tree(root: Path, lessons: Path | None = None, check_only: bool = False) -> int:
@@ -169,13 +525,14 @@ def process_tree(root: Path, lessons: Path | None = None, check_only: bool = Fal
                 print(f"missing or stale metadata: {path.relative_to(root)}", file=sys.stderr)
             else:
                 path.write_text(updated, encoding="utf-8")
-    for name, body in site_files(root).items():
+    for name, body in site_files(root, lessons).items():
         target = root / name
         if not target.is_file() or target.read_text(encoding="utf-8") != body:
             stale += 1
             if check_only:
                 print(f"missing or stale: {name}", file=sys.stderr)
             else:
+                target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(body, encoding="utf-8")
     return stale if check_only else 0
 

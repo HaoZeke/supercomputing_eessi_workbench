@@ -302,6 +302,8 @@ def page(title: str, body: str, *, wide: bool = False, show_heading: bool = True
     <a href="https://github.com/stackhands">stackhands on GitHub</a>
     <a href="https://eb-stack.rgoswami.me/">eb-stack docs</a>
     <a href="https://hpceb.rgoswami.me/">What EasyBuild Is Doing</a>
+    <a href="https://scimap.rgoswami.me/stackhands">SciMap Stackhands</a>
+    <a href="https://scimap.rgoswami.me/choose/">Package picker</a>
     <a href="https://rgoswami.me/">rgoswami.me</a>
     <a href="https://github.com/HaoZeke/supercomputing_eessi_workbench">Site source</a>
   </div>
