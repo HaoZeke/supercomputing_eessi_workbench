@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import tempfile
@@ -72,20 +73,50 @@ class InjectSeoTests(unittest.TestCase):
             root = Path(tmp) / "docs"
             lessons = Path(tmp) / "lessons"
             (root / "stackhands").mkdir(parents=True)
-            (lessons / "stackhands").mkdir(parents=True)
+            (lessons / "stackhands" / "episodes").mkdir(parents=True)
             (lessons / "stackhands" / "config.yaml").write_text(
-                'title: "Operating stacks"\nkeywords: "easybuild, eessi"\nlicense: CC-BY 4.0\n', encoding="utf-8"
+                'title: "Operating stacks"\nkeywords: "easybuild, eessi"\nlicense: CC-BY 4.0\nepisodes:\n- 01-intro.md\n',
+                encoding="utf-8",
+            )
+            (lessons / "stackhands" / "episodes" / "01-intro.md").write_text(
+                "---\ntitle: \"Where stock stops\"\n---\n",
+                encoding="utf-8",
             )
             (root / "stackhands" / "02-x.html").write_text(EPISODE, encoding="utf-8")
             (root / "stackhands" / "sitemap.xml").write_text("<urlset/>", encoding="utf-8")
-            self.assertEqual(process_tree(root, lessons, check_only=True), 3)
+            self.assertEqual(process_tree(root, lessons, check_only=True), 7)
             self.assertEqual(process_tree(root, lessons), 0)
             self.assertEqual(process_tree(root, lessons, check_only=True), 0)
             page = (root / "stackhands" / "02-x.html").read_text(encoding="utf-8")
             self.assertIn('<meta name="keywords" content="easybuild, eessi">', page)
+            self.assertIn(f'<link rel="alternate" type="text/plain" href="{BASE}/llms.txt" title="LLM guide">', page)
             self.assertIn('"isPartOf": {"@type": "Course", "name": "Operating stacks"', page)
             self.assertIn(f"<loc>{BASE}/stackhands/sitemap.xml</loc>", (root / "sitemap.xml").read_text(encoding="utf-8"))
-            self.assertIn(f"Sitemap: {BASE}/sitemap.xml", (root / "robots.txt").read_text(encoding="utf-8"))
+            robots = (root / "robots.txt").read_text(encoding="utf-8")
+            self.assertIn("Content-Signal: search=yes, ai-input=yes, ai-train=yes", robots)
+            self.assertIn(f"Sitemap: {BASE}/sitemap.xml", robots)
+            guide_body = (root / "llms.txt").read_text(encoding="utf-8")
+            self.assertTrue(guide_body.startswith("# SuperSURF"))
+            self.assertIn("https://scimap.rgoswami.me/choose/", guide_body)
+            self.assertIn("eb-stack", guide_body)
+            full_body = (root / "llms-full.txt").read_text(encoding="utf-8")
+            self.assertIn("Where stock stops", full_body)
+            self.assertIn("https://scimap.rgoswami.me/recommendations-llms.txt", full_body)
+            skills = json.loads((root / ".well-known" / "agent-skills" / "index.json").read_text(encoding="utf-8"))
+            self.assertEqual(skills["$schema"], "https://schemas.agentskills.io/discovery/0.2.0/schema.json")
+            by_name = {item["name"]: item for item in skills["skills"]}
+            self.assertEqual(
+                by_name["supersurf-guide"]["digest"],
+                "sha256:" + hashlib.sha256(guide_body.encode("utf-8")).hexdigest(),
+            )
+            self.assertEqual(
+                by_name["supersurf-full-reference"]["digest"],
+                "sha256:" + hashlib.sha256(full_body.encode("utf-8")).hexdigest(),
+            )
+            headers = (root / "_headers").read_text(encoding="utf-8")
+            self.assertIn('Link: </llms.txt>; rel="alternate"; type="text/plain"', headers)
+            self.assertIn("/llms.txt\n  Content-Type: text/plain; charset=utf-8", headers)
+            self.assertIn("/llms-full.txt\n  Content-Type: text/plain; charset=utf-8", headers)
 
 
 if __name__ == "__main__":
