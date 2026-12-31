@@ -84,7 +84,7 @@ class InjectSeoTests(unittest.TestCase):
             )
             (root / "stackhands" / "02-x.html").write_text(EPISODE, encoding="utf-8")
             (root / "stackhands" / "sitemap.xml").write_text("<urlset/>", encoding="utf-8")
-            self.assertEqual(process_tree(root, lessons, check_only=True), 7)
+            self.assertEqual(process_tree(root, lessons, check_only=True), 9)
             self.assertEqual(process_tree(root, lessons), 0)
             self.assertEqual(process_tree(root, lessons, check_only=True), 0)
             page = (root / "stackhands" / "02-x.html").read_text(encoding="utf-8")
@@ -102,16 +102,16 @@ class InjectSeoTests(unittest.TestCase):
             full_body = (root / "llms-full.txt").read_text(encoding="utf-8")
             self.assertIn("Where stock stops", full_body)
             self.assertIn("https://scimap.rgoswami.me/recommendations-llms.txt", full_body)
+            skill_body = (root / ".well-known" / "agent-skills" / "supersurf-guide" / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("name: supersurf-guide", skill_body)
+            self.assertTrue((root / ".well-known" / "security.txt").is_file())
             skills = json.loads((root / ".well-known" / "agent-skills" / "index.json").read_text(encoding="utf-8"))
             self.assertEqual(skills["$schema"], "https://schemas.agentskills.io/discovery/0.2.0/schema.json")
             by_name = {item["name"]: item for item in skills["skills"]}
+            self.assertEqual(by_name["supersurf-guide"]["type"], "skill-md")
             self.assertEqual(
                 by_name["supersurf-guide"]["digest"],
-                "sha256:" + hashlib.sha256(guide_body.encode("utf-8")).hexdigest(),
-            )
-            self.assertEqual(
-                by_name["supersurf-full-reference"]["digest"],
-                "sha256:" + hashlib.sha256(full_body.encode("utf-8")).hexdigest(),
+                "sha256:" + hashlib.sha256(skill_body.encode("utf-8")).hexdigest(),
             )
             headers = (root / "_headers").read_text(encoding="utf-8")
             self.assertIn('Link: </llms.txt>; rel="alternate"; type="text/plain"', headers)
