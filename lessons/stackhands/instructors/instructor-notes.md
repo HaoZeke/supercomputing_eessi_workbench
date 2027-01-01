@@ -77,7 +77,7 @@ Neither provides the cause of a failed command. Ask where the class would look f
 - **Episode 9 (30 + 15 minutes).** `eb-local doctor --cpu-target` takes 0.13 seconds on a login node and needs no job, so run it live for two or three targets and compare each answer with the rule in the episode.
   `audit-isa` on one OpenBLAS tree takes about 16 seconds and also runs live.
   Do not promise a masked build: on many clusters the compute nodes have neither QEMU nor a kernel that can fault `CPUID`, and the episode says so.
-- **Episode 10 (20 + 10 minutes).** Learners need a Linux machine with EESSI mounted and nothing else.
+- **Episode 10 (20 + 10 minutes).** Learners need only a Linux machine with EESSI mounted.
   The first `module load` took 4.7 seconds in the episode, most of it fetching files, so have learners run `eval "$(eb-local env)"` once before the session starts.
   The first exercise needs no cluster.
   The second is answered on paper, from the outputs in the episode.

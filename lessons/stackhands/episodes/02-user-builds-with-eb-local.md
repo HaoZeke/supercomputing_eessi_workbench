@@ -37,8 +37,8 @@ exercises: 15
 - No result of an earlier episode.
   One output further down comes from the build of [the GROMACS episode](08-user-request-gromacs-plumed.md); the job script in its Step 4 recreates it.
 
-Two files of this episode are in public repositories.
-Both files are shown in full, so you can read on without a clone:
+Two files of this episode live in public repositories.
+Both appear in full below, with no clone needed:
 
 ```bash
 git clone https://github.com/stackhands/eb-local.git
@@ -491,8 +491,8 @@ module load EESSI-extend/2026.06-easybuild
 module avail
 ```
 
-`module avail` lists what this node's CPU target has.
-With EESSI 2026.06 loaded that list has about 2700 lines, so it is not shown here.
+`module avail` lists every module for this node's CPU target.
+With EESSI 2026.06 loaded that output runs to about 2700 lines, omitted for brevity.
 Which targets lack a module takes one `ls` of `/project/mygroup/eb-overlay/versions/2026.06/software/linux/*/*/*/modules/all` and a comparison by eye.
 
 :::

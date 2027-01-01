@@ -36,7 +36,7 @@ The partition is full for a week, or the machines of the new CPU type have not a
 - For the last section: `qemu-aarch64` (or `qemu-aarch64-static`) on `PATH`.
 - Two C files of a few lines each, `saxpy.c` and `hello.c`, which you write.
   This episode shows both.
-- The variant recipe of [the GROMACS episode](08-user-request-gromacs-plumed.md), for the one `--explain` command that names it.
+- The variant recipe of [the GROMACS episode](08-user-request-gromacs-plumed.md), for the one `--explain` command referencing it.
   Step 2 of that episode makes it; any other [easyconfig](../learners/reference.md#glossary) works too.
 
 ## Try the stock answers first
@@ -51,7 +51,7 @@ The partition is full for a week, or the machines of the new CPU type have not a
 
 What remains is a site or project build tuned for one CPU type and compiled on another.
 
-## The trap: the override alone changes the label and nothing else
+## The trap: the override changes only the label
 
 EESSI has a variable for this, and it is the first thing to reach for:
 
@@ -209,7 +209,7 @@ Source: [`share/eb-local/mask/profiles.conf`](https://github.com/stackhands/eb-l
 `family`, `model` and `model_name` are what the masked build reports in place of the host's.
 `gcc_march` is what `gcc -march=native` has to answer inside the mask.
 `host_vendors` says which hosts can present this target at all.
-The lines after these list the CPU flags to hide and the `CPUID` values to rewrite.
+The lines after these list the CPU flags to mask and the `CPUID` values to rewrite.
 
 The other direction is the one that works.
 On a node with the newer CPU:
@@ -245,7 +245,7 @@ status 2
 
 `/dev/kvm` is there and QEMU is not, so no virtual machine starts on this node either.
 `doctor` had noticed, on its fifth line, and filed the missing program under the wrong route.
-Release 3.8.2 corrects that too: when the route it picks is `kvm` and QEMU is absent, the last line is a `warn` that names the program.
+Release 3.8.2 corrects that too: when the route it picks is `kvm` and QEMU is absent, the last line is a `warn` identifying the missing program.
 
 So on this cluster, today, the answer to "can I build the Zen 2 tree on a Zen 4 compute node" is no, for a reason that has nothing to do with CPUs: the compute nodes carry no QEMU, and their kernel predates `CPUID` faulting on AMD.
 It took two commands and no build to find out.
@@ -373,7 +373,7 @@ A year later, when somebody asks why a module crashes on one partition, this fil
 
 ## Check the result: the instruction audit
 
-The last field comes from a check you can run on any tree, whoever built it:
+The last field comes from an audit command runnable on any tree, whoever built it:
 
 ```bash
 eb-local audit-isa DIR --target x86_64/amd/zen2

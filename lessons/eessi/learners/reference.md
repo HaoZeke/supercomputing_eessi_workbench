@@ -61,10 +61,10 @@ Lmod
 : The module command used by EESSI. `module` and, after the init script, `ml` both talk to it.
 
 module avail
-: Lists modules you can load right now. In a hierarchical stack that list is only the current level.
+: Lists modules currently loadable in this shell. In a hierarchical stack that list is only the current level.
 
 module spider
-: Searches every module, including names that `module avail` hides until another module is loaded.
+: Searches every module, including names omitted by `module avail` until another module is loaded.
 
 module load
 : Puts one module into the current shell.

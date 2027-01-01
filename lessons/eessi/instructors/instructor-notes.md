@@ -43,7 +43,7 @@ Do not open EasyBuild. Do not search the EESSI tree for `QCG-PilotJob`. Do not d
 - [ ] On a cluster, from a clean shell, load the stack (`module load 2025` on the course cluster, `module load 2026` on Snellius), then `module load Python/3.13.5-GCCcore-14.3.0`, and `python3 --version` prints `Python 3.13.5`.
 - [ ] `module spider QCG-PilotJob` does not find it in a pure EESSI shell. After the site load in the QCG tab, `module list` shows `QCG-PilotJob`.
 - [ ] If you will teach the container live, pull `docker://ghcr.io/eessi/client:rocky8` once before the room arrives. Apptainer must be 1.0 or newer and must support `--fusemount`.
-- [ ] Decide whether the 2023.06 purge-and-load is in the exercise or only on the board. It needs a shell you can purge.
+- [ ] Decide whether the 2023.06 purge-and-load is in the exercise or only on the board. It needs a purgeable shell.
 
 ## What to collect
 

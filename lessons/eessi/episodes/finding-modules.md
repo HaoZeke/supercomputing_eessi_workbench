@@ -5,7 +5,7 @@ exercises: 20
 ---
 
 ::: questions
-- Which command lists only the modules you can load right now, and which command searches the rest?
+- Which command lists only currently loadable modules, and which command searches the rest?
 - Which Python module is the EESSI 2025.06 default, and what does `python3 --version` print?
 - Where do you load `QCG-PilotJob` if `module spider` cannot find it in EESSI?
 :::
@@ -19,15 +19,15 @@ exercises: 20
 
 ## Two lists
 
-`module avail` prints modules you can load in this shell, right now. EESSI is hierarchical. A Python build sits behind the stack module, and often behind a compiler module. Until those are loaded, `module avail Python` can be empty or short. That does not mean Python is missing.
+`module avail` prints modules currently loadable in this shell. EESSI is hierarchical. A Python build sits behind the stack module, and often behind a compiler module. Until those are loaded, `module avail Python` can be empty or short. That does not mean Python is missing.
 
-`module spider` searches the whole tree. It finds names that `module avail` hides. `module spider Python` is the search you want when you know the program and not the compiler.
+`module spider` searches the whole tree. It finds names omitted by `module avail`. `module spider Python` is the search you want when you know the program and not the compiler.
 
 `module help` prints the command options. `module whatis Python/3.13.5-GCCcore-14.3.0` prints the short description stored in that module file. `module list` prints what this shell has loaded. `ml` is the short form of `module` once the init script has run. `ml Python/3.13.5-GCCcore-14.3.0` is the same action as `module load Python/3.13.5-GCCcore-14.3.0` (always pass the full `Name/Version-Toolchain`; with `LMOD_EXACT_MATCH=yes`, as on Snellius, bare names such as `module load Python` fail).
 
 | Command | What it does |
 | --- | --- |
-| `module avail` | Modules you can load right now |
+| `module avail` | Modules currently loadable in this shell |
 | `module spider` | Every matching module, including hidden ones |
 | `module load` | Puts a module in this shell |
 | `module unload` | Removes one module |

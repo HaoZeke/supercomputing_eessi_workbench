@@ -160,7 +160,7 @@ On Snellius the published script's 128 tasks are one more column on the sheet. S
 
 ## A sheet for a full node
 
-On Snellius you can also fill this sheet. Leave the cells empty until your jobs print a time. `Hyb-256-1` and `Hyb-2-128` need 256 cores, so they need `--nodes=2`. The script asks for one node.
+On Snellius, fill this same sheet. Leave the cells empty until your jobs print a time. `Hyb-256-1` and `Hyb-2-128` need 256 cores, so they need `--nodes=2`. The script asks for one node.
 
 ```bash
 sbatch --nodes=2 --ntasks=256 --cpus-per-task=1 submit-axpy-hybrid.sh <N>
@@ -179,7 +179,7 @@ Pass `<N>` to `sbatch` without commas. The last row, `N` = 10000000000, needs ab
 
 On the course cluster, do not use those wide columns. The course tab lists `Hyb-2-1`, `Hyb-1-2`, `Hyb-3-2`, and `Hyb-6-1`, and it leaves out the two largest sizes.
 
-After a job finishes you can read how the allocation was used:
+After a job finishes, inspect how the allocation was used:
 
 ```bash
 seff JOBID

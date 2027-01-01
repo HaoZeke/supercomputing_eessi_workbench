@@ -67,9 +67,9 @@ After `cd` into that directory, `pwd` prints it. `ls` prints nothing. No names, 
 :::
 ::::::::::::
 
-## A file you can show, copy, and rename
+## Showing, copying, and renaming a file
 
-`touch` creates an empty file. An editor such as `nano` or `vim` puts text in it. `cat` prints the file. `printf` is a way to put one known line in the file without an interactive editor, so the later `cat` has an answer you can check.
+`touch` creates an empty file. An editor such as `nano` or `vim` puts text in it. `cat` prints the file. `printf` puts one known line in the file without an interactive editor, giving the later `cat` a verifiable output.
 
 `cp` copies. The original stays. `mv` changes the name. After `mv`, `ls` of that directory shows the new name and does not show the old name.
 

@@ -84,7 +84,7 @@ Nothing above stops a build.
 
 No site file, no Slurm, no module command installed on the machine: the report says where each of those comes from instead.
 The home directory and the time zone are placeholders.
-Without the `/cvmfs/software.eessi.io` mount, the fifth line is a `FAIL` that names the missing file, and [the EESSI installation page](https://www.eessi.io/docs/getting_access/native_installation/) has the two packages to install.
+Without the `/cvmfs/software.eessi.io` mount, the fifth line is a `FAIL` listing the missing file, and [the EESSI installation page](https://www.eessi.io/docs/getting_access/native_installation/) has the two packages to install.
 
 ::: spoiler
 
@@ -386,14 +386,14 @@ Three steps, in this order.
 `dev --locked --envrc` writes an `.envrc` whose line is `eval "$(/home/alice/.local/bin/eb-local dev --locked)"`, so direnv loads what the lock names.
 `eval "$(eb-local dev --locked)"` loads the 68 modules into this shell, and `python` is then the one from EESSI.
 
-Do not write `eb-local dev --lock --envrc MODULE...` on one line with release 3.17.2: it writes an `.envrc` that names the modules and writes no lock, and it says nothing about the dropped option.
+Do not write `eb-local dev --lock --envrc MODULE...` on one line with release 3.17.2: it writes an `.envrc` listing the modules with no lock, and it says nothing about the dropped option.
 A venv made before the `eval` uses the system `python`; on the machine of this run that was Python 3.9, and `import scipy` failed in it.
 
 `pip` found `tomli-w` in EESSI through `--system-site-packages` and installed nothing, so the stand-in was a poor one: check with `pip` inside the venv before you decide a package is missing.
 A package EESSI lacks is downloaded into `.venv`.
 Commit `eb-local.lock`, `.envrc` and a `requirements.txt` with the one PyPI package pinned.
 Do not commit `.venv`.
-`--system-site-packages` lets the virtual environment see NumPy, SciPy and mpi4py from the modules, so `pip` installs the one package and nothing else.
+`--system-site-packages` lets the virtual environment see NumPy, SciPy and mpi4py from the modules, so `pip` installs only that one package.
 `mpi4py` here (`mpi4py/4.1.2-gompi-2026.1`) is built against the stack's Open MPI (`OpenMPI/5.0.10-GCC-15.2.0`, which on Snellius also gets site runtime settings from `module load 2026`), which is the reason to take it from a module and not from PyPI.
 
 :::
