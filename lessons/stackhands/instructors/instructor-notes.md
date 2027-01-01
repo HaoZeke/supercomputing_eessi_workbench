@@ -56,6 +56,15 @@ Ask one person to promote C and another to find the receipt for A.
 Look for three separate answers. The digest identifies the bytes, the receipt identifies the run and a verified inclusion proof places an event under a signed head.
 Ask what happens if two jobs miss the cache at once. Each downloads privately and checks the winner before reuse.
 
+## Teaching retries in episode 5
+
+Use [Which attempt failed?](../episodes/05-safe-rebuilds-logs-and-provenance.md#which-attempt-failed) as a five-minute alternative within the exercise block.
+Start with the last exit code. Ask what succeeded before revealing the command.
+Cover the run column in the second table and ask which retained file belongs to the retry.
+Uncover it and ask the group to count successful commands again.
+A repeated completion has the same record ID. A retry has a fresh run ID.
+Neither provides the cause of a failed command. Ask where the class would look for that.
+
 ## Teaching Episodes 7 to 12
 
 - **Episode 7 (45 + 30 minutes).** The builds do not fit the session: the coordinator job asks for 5 hours.
