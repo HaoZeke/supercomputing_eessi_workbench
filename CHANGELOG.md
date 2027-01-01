@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - - -
+## [v0.6.0](https://github.com/HaoZeke/supercomputing_eessi_workbench/compare/v0.5.3..v0.6.0) - 2026-12-31
+#### Features
+- (**edge**) emit `_routes.json`, harden `_headers` (HSTS preload, COOP, CORP, No-Vary-Search, Content-Signal), and OpenPGP-sign `security.txt` - ([ef0fd3d](https://github.com/HaoZeke/supercomputing_eessi_workbench/commit/ef0fd3d)) - [@HaoZeke](https://github.com/HaoZeke)
+
+- - -
 ## [v0.4.0](https://github.com/HaoZeke/supercomputing_eessi_workbench/compare/7256801984529315511e2aa8e2c2034f8710dc1b..v0.4.0) - 2026-12-31
 #### Features
 - (**seo**) add AI discovery files, RFC 8288 headers, and SciMap links - ([7256801](https://github.com/HaoZeke/supercomputing_eessi_workbench/commit/7256801984529315511e2aa8e2c2034f8710dc1b)) - [@HaoZeke](https://github.com/HaoZeke)
