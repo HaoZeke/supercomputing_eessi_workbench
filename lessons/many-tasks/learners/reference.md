@@ -30,19 +30,19 @@ pilot job
 : One Slurm allocation. A manager inside it starts the short tasks.
 
 QCG-PilotJob
-: The pilot manager in this lesson. A Python script describes the tasks. The Slurm script owns the allocation.
+: The pilot manager in this lesson. A Python script describes the tasks. The Slurm script requests and holds the allocation.
 
 LocalManager
 : The QCG object that uses the cores of the allocation you are already in.
 
 after
-: The field on a QCG job description that names tasks to wait for. `qcg_job_v1.py` is the first averages version that sets `after=job_names`.
+: The field on a QCG job description listing tasks to wait for. `qcg_job_v1.py` is the first averages version that sets `after=job_names`.
 
 HyperQueue
 : A server and a worker inside the allocation. `hq submit --wait` returns when every submitted task has finished, and the aggregate command is the next line.
 
 Snakemake
-: Rules that name files. The aggregate rule waits: its `input` lists every average file.
+: Rules linking input and output files. The aggregate rule waits: its `input` lists every average file.
 
 FireWorks
 : A LaunchPad of workflows. This lesson uses a file under `$TMPDIR` and one `rlaunch rapidfire` worker. The aggregate Firework sets `parents` to the average Fireworks.

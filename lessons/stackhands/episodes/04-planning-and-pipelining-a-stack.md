@@ -283,7 +283,7 @@ When shards' combined footprints would exceed `--inode-quota` minus `--inode-mar
 
 ### By hand
 
-The decision is one subtraction, and you can make it in a job prolog:
+The decision is one subtraction, runnable directly inside a job prolog:
 
 ```bash
 # inodes in use and the soft limit, parsed from your file system's quota
@@ -678,7 +678,7 @@ easyconfigs/libpng-1.6.50-GCCcore-15.2.0.eb
 easyconfigs/Graphviz-14.0.2-GCCcore-15.2.0.eb
 ```
 
-The lock holds four packages, and the list is in build order: zlib is first, because CMake needs it to build and libpng needs it to run.
+The lock lists four packages in build order: zlib comes first for CMake at build time and libpng at runtime.
 
 ::: spoiler
 
@@ -823,7 +823,7 @@ gh search prs --repo EESSI/software-layer "orjson a64fx"
 
 ### Can this CPU family build every entry?
 
-`stack arch` refuses a plan that names software an architecture cannot build.
+`stack arch` refuses any plan containing software an architecture cannot build.
 
 ```bash
 eb-stack stack arch --arch riscv64 --easystack eessi-2026.06-eb-5.4.1-2026.1.yml
@@ -1002,7 +1002,7 @@ error: 3 site-layer recipes shadow a module the EESSI base stack provides
 ```
 
 Three of the five recipes have a name the base provides: GCCcore and zlib at the same version, libpng at another.
-A `same` line is a module that hides the base one for every person who loads the site layer; the exit status is 1.
+A `same` line marks a module shadowing the base one for every person who loads the site layer; the exit status is 1.
 
 ::: spoiler
 
@@ -1443,7 +1443,7 @@ tasks=7 modules=3 workers=4 static=6 pulled=4 bound=4 milp_choices=0 solver=micr
 
 `static` is the time of the fixed plan in the plan's weight unit.
 `pulled` is the time when the workers pull, and `bound` the time no schedule on that many workers beats.
-The fixed plan takes 6 on two workers and still 6 on four, because the prelude runs before any shard starts.
+The fixed plan takes 6 on two workers and still 6 on four, with the prelude running before any shard starts.
 Pulled tasks take 5 and 4, which is the bound both times.
 
 A node has more than one core, so the question for a node is which tasks to start and how many cores each gets.
@@ -2260,7 +2260,7 @@ A hand run has no `result.json`, so there is nothing to convert; the CI job show
 ::: keypoints
 - Separate dependency solving and inode budgeting (`eb-stack stack shard` + `stack admit`) from cluster execution (`eb-pipeline` or Snakemake).
 - One site file (`eb-pipeline check`, `plan`, `run`, `verify`) replaces per-cluster shell and Jenkins scripts.
-  It gives a plan you can rerun and results that `eb-junit` turns into JUnit.
+  It writes a reusable plan and produces results that `eb-junit` converts to JUnit.
 - Locked Pixi + Snakemake workflows (`easybuild-workflow-template`) make a single-recipe install and smoke test resumable, with optional closure export.
 
 :::

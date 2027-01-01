@@ -39,7 +39,7 @@ A new file's starting string depends on the account. On Snellius the hands-on fi
 
 Home on Snellius is 200 GiB, with a limit a little above the quota, and a separate cap on inodes. Scratch is 8 TiB across scratch-local and scratch-shared. A full home stops the next copy. It also stops you writing the script that would move the data.
 
-The command is in the tab. On Snellius it is `myquota`. On the course cluster, `myquota` identifies the home filesystem and reports shared BeeGFS capacity rather than a per-user quota. `df -h` prints size, used, and available for each mount you name. `du -sh ~` prints one total for all of home. `-s` is the summary. `-h` prints units you can read.
+The command is in the tab. On Snellius it is `myquota`. On the course cluster, `myquota` identifies the home filesystem and reports shared BeeGFS capacity rather than a per-user quota. `df -h` prints size, used, and available for each mount you name. `du -sh ~` prints one total for all of home. `-s` is the summary. `-h` prints human-readable units.
 
 ::: sites quota
 :::

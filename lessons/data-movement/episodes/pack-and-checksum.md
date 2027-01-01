@@ -21,7 +21,7 @@ exercises: 15
 
 ## One archive, then a checksum
 
-Turn a directory of small files into one archive, then record a checksum. Check it again after the copy. A squashfs image is one file you can mount read-only.
+Turn a directory of small files into one archive, then record a checksum. Check it again after the copy. A squashfs image is a single read-only mountable file.
 
 GNU tar, `sha256sum`, and `mksquashfs` are the tools. `--sort=name` makes the tar bytes stable from one run to the next.
 

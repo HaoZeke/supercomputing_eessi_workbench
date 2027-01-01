@@ -20,7 +20,7 @@ exercises: 0
 
 ## A million small files
 
-A parallel file system splits the work. **Data servers** move bytes. A **metadata server** records each create, open, and close. Copying a million small files asks that server for a million operations, and the data servers wait. Pack the files first.
+A parallel filesystem splits this work. **Data servers** move bytes. A **metadata server** records each create, open, and close. Copying a million small files sends a million requests to that metadata server while the data servers sit idle. Pack the files first.
 
 Sam's case is the same shape at a smaller count. Thousands of output files, copied one by one, stall on metadata. The next episode packs 20,000 of them and times the difference.
 
@@ -35,7 +35,7 @@ The paths differ by machine.
 
 ::: keypoints
 
-- Data servers move bytes. The metadata server records create, open, and close.
+- Servers for bulk data move bytes. The metadata server records create, open, and close.
 - A million small files stall the copy. Pack them first.
 - Home is for code, scratch is for the heavy copy, project is for long-lived group data.
 - The node disk is only for the inside of a job.

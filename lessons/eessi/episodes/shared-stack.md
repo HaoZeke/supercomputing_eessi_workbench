@@ -90,7 +90,7 @@ The client is the same repository, with no queue. Use it when you have no cluste
 ::: sites client-container
 :::
 
-The previous EESSI stack is still published. After `module purge`, `module load EESSI/2023.06` switches to it. You can also source `/cvmfs/software.eessi.io/versions/2023.06/init/lmod/bash` in a new shell. Do not load both stacks in one shell. Purge first. The next episode loads Python from one stack at a time.
+The previous EESSI stack is still published. After `module purge`, `module load EESSI/2023.06` switches to it. Alternatively, source `/cvmfs/software.eessi.io/versions/2023.06/init/lmod/bash` in a new shell. Do not load both stacks in one shell. Purge first. The next episode loads Python from one stack at a time.
 
 :::: challenge
 ## Where a private copy fails

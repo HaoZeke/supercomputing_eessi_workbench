@@ -303,7 +303,7 @@ What it leaves to you:
 - A module that exists for `zen2` and not for `zen4` fails halfway through the loop, with part of the old environment already gone.
 - It costs a full Lmod start per task.
 
-The guard is those five points, tested, in one file you can copy to a node.
+The guard packages those five tested checks in a single copyable binary for any node.
 
 :::
 

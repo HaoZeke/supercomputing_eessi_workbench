@@ -21,7 +21,7 @@ exercises: 20
 
 :::
 
-[The GROMACS request](08-user-request-gromacs-plumed.md) took 75 minutes on a full node, because a variant of GROMACS means building GROMACS.
+[The GROMACS request](08-user-request-gromacs-plumed.md) took 75 minutes on a full node: a variant of GROMACS requires rebuilding all of GROMACS.
 This request is smaller, and it is the more common kind.
 Somebody has a machine-learned potential in the UF3 format and an input file that starts `pair_style uf3 3`.
 The LAMMPS module in EESSI stops at that line.
@@ -872,7 +872,7 @@ The object files, the copied files and the directories were new and stayed.
 `make install` then saw a target whose source was missing and tried to rebuild it.
 
 Any site that purges scratch by modification time can do this to any build that unpacks an archive, and a longer build is exposed for longer.
-The fix belongs in the recipe, because the recipe is what unpacks.
+The fix belongs in the recipe, which performs the archive extraction.
 `tar -m` gives extracted files the time of extraction:
 
 ```diff
@@ -1165,7 +1165,7 @@ echo "grep exit status: $?"
 grep exit status: 1
 ```
 
-The seventh line of `readelf`, left out here, is the `RPATH`; a `RUNPATH` in its place would be a finding, because `LD_LIBRARY_PATH` overrides it.
+The seventh line of `readelf`, left out here, is the `RPATH`; a `RUNPATH` in its place would be a finding since `LD_LIBRARY_PATH` overrides it.
 The `ldd` filter prints each library that resolves outside EESSI and the project tree, so no output, and a `grep` status of 1, is the good answer.
 
 A plugin has one more property that a program has not: it does not link to LAMMPS.
@@ -1370,7 +1370,7 @@ The facts:
 
 A second group asks for the same plugin, and their project directory is not yours.
 For a module that compiles in two seconds, the recipe of Step 2 is the better thing to send: they build it themselves and the paths are theirs from the start.
-This step packs the installed module all the same, because it is small enough to show every command of [sharing and relocating closures](06-sharing-and-relocating-closures.md) with its output, and next to each one the same operation with `tar`, `sha256sum`, `ssh-keygen` and `patchelf`.
+This step packs the installed module all the same: it is small enough to show every command of [sharing and relocating closures](06-sharing-and-relocating-closures.md) with its output, and next to each one the same operation with `tar`, `sha256sum`, `ssh-keygen` and `patchelf`.
 
 Four more jobs of the same shape as the others ran these commands, each in under 11 seconds.
 Three shell variables keep the lines short:
@@ -1852,7 +1852,7 @@ exit status: 0
 
 ### By hand
 
-By hand, the longer prefix is no obstacle, because `patchelf` grows the file.
+By hand, the longer prefix is no obstacle: `patchelf` grows the file.
 The hand archive goes into `/project/othergroup/eb-overlay`:
 
 ```bash
@@ -2217,7 +2217,7 @@ new-file
 versions
 ```
 
-Here `id -u` prints 0, because `--map-root-user` is what lets `mount` run.
+Here `id -u` prints 0 since `--map-root-user` permits `mount` to run.
 The mount is read-write, the `touch` succeeds, and `new-file` is in the unpacked directory afterwards: the command changed the copy it ran from.
 The directory also stays until you delete it, where `closure exec` removes its own.
 

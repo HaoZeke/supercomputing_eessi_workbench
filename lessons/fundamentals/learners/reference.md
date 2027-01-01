@@ -62,10 +62,10 @@ prefixes Kibi (Ki), Mebi (Mi), Gibi (Gi), etc. For more details, see the
 
 ### "No such file or directory" or "symbol 0096" Errors
 
-`scp` and `rsync` may throw a perplexing error about files that very much do
+`scp` and `rsync` may throw a perplexing error about files that do
 exist. One source of these errors is copy-and-paste of command line arguments
 from Web browsers, where the double-dash string `--` is rendered as an em-dash
-character "—" (or en-dash "–", or horizontal bar `―`). For example,
+character `—` (or en-dash `–`, or horizontal bar `―`). For example,
 instead of showing the transfer rate in real time, the following command fails
 mysteriously.
 

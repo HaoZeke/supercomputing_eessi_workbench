@@ -94,7 +94,7 @@ python plot_profile.py pipeline.<SLURM_JOB_ID>.out
 python plot_profile.py qcg.<SLURM_JOB_ID>.out
 ```
 
-The output names follow the scripts: `pipeline.%j.out` and `qcg.%j.out`. The README says you can open the PNG files in the Open OnDemand file browser, or copy them to your own computer.
+The output names follow the scripts: `pipeline.%j.out` and `qcg.%j.out`. The README explains opening the PNG files in the Open OnDemand file browser, or copying them to your own computer.
 
 The measured spans and idle percentages for this pair are in the next episode. They come from one run. This episode is the two scripts.
 

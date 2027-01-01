@@ -49,7 +49,7 @@ git clone --branch course/maastricht-20261028 --single-branch \
 cd "$HOME/introduction-to-supercomputing-class/course-module-fundamentals-of-hpc/hands-on"
 ```
 
-Keep any existing exercise directory; use the new directory shown above. You can also [download the classroom source archive](https://github.com/HaoZeke/introduction-to-supercomputing/archive/refs/heads/course/maastricht-20261028.zip) and unpack it through Files.
+Keep any existing exercise directory; use the new directory shown above. Alternatively, [download the classroom source archive](https://github.com/HaoZeke/introduction-to-supercomputing/archive/refs/heads/course/maastricht-20261028.zip) and unpack it through Files.
 
 The website's additional exercises live in the [Workbench repository](https://github.com/HaoZeke/supercomputing_eessi_workbench). Their paths begin with lessons; the slide checkout uses course-module directories. Follow the path printed in your exercise.
 
