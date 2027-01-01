@@ -24,5 +24,26 @@ class LinkTests(unittest.TestCase):
             raw = f'<a href="{REPO}missing.md">Edit</a><a href="https://example.com/foo/%20">Link</a>'
             self.assertEqual(fix(raw, "stackhands", Path(tmp)), raw)
 
+    def test_callout_link_reaches_one_element(self):
+        outer = '<div id="run" class="callout challenge">'
+        header = '<div class="callout-square"></div><span>Challenge</span>'
+        inner = '<div id="run" class="callout-inner">'
+        content = '<p><a href="#run">Try again</a></p></div></div>'
+        raw = outer + header + inner + content
+        expected = outer + header + '<div class="callout-inner">' + content
+        updated = fix(raw, "lesson", Path("."))
+        self.assertEqual(updated, expected)
+        self.assertEqual(fix(updated, "lesson", Path(".")), updated)
+
+    def test_preserve_independent_anchors_and_literal_markup(self):
+        raw = (
+            '<div class="callout challenge" id="one">'
+            '<div id="two" class="callout-inner"></div></div>'
+            '<div id="one" class="callout-inner"></div>'
+            '<script>const text = \'<div id="one" class="callout-inner">\';</script>'
+            '<pre>&lt;div id="one" class="callout-inner"&gt;</pre>'
+        )
+        self.assertEqual(fix(raw, "lesson", Path(".")), raw)
+
 if __name__ == "__main__":
     unittest.main()

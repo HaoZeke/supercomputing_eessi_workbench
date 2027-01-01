@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fix monorepo edit links and known Workbench rendering artifacts."""
+from html.parser import HTMLParser
 from pathlib import Path
 import re
 import sys
@@ -10,6 +11,48 @@ SITE = "https://supersurf.rgoswami.me/"
 EDIT = re.compile(r'(?P<prefix>href=["\'])' + re.escape(REPO) + r'(?P<path>[^"\']+)(?P<quote>["\'])')
 CITATION = re.compile(r'(href=["\']' + re.escape(SITE) + r'[^"\']*?/)(?:%20| )+(["\'])')
 
+
+class CalloutAnchors(HTMLParser):
+    """Keep Workbench's fragment on a callout, once, without rewriting its HTML."""
+
+    def __init__(self):
+        super().__init__()
+        self.parents = []
+        self.copies = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "div":
+            return
+        fields = dict(attrs)
+        classes = (fields.get("class") or "").split()
+        anchor = fields.get("id")
+        if anchor and "callout-inner" in classes and self.parents and self.parents[-1] == anchor:
+            # Workbench copies the outer ID to the first attribute of the inner div.
+            # Keep all other attributes, links, examples and scripts byte for byte.
+            match = re.match(r'<div(?P<attr>\s+id="[^"]+")', self.get_starttag_text())
+            if match and "\n" not in match[0]:
+                line, column = self.getpos()
+                start, end = match.span("attr")
+                self.copies.append((line - 1, column + start, column + end))
+        self.parents.append(anchor if "callout" in classes else None)
+
+    def handle_endtag(self, tag):
+        if tag == "div" and self.parents:
+            self.parents.pop()
+
+
+def unique_callout_anchors(text: str) -> str:
+    if "callout-inner" not in text:
+        return text
+    anchors = CalloutAnchors()
+    anchors.feed(text)
+    anchors.close()
+    lines = text.split("\n")
+    for index, start, end in reversed(anchors.copies):
+        lines[index] = lines[index][:start] + lines[index][end:]
+    return "\n".join(lines)
+
+
 def fix(text: str, slug: str, source: Path) -> str:
     def edit(match: re.Match) -> str:
         path = match["path"]
@@ -19,6 +62,7 @@ def fix(text: str, slug: str, source: Path) -> str:
         if not (source / unquote(path)).is_file():
             return match[0]
         return f'{match["prefix"]}{REPO}lessons/{slug}/{path}{match["quote"]}'
+    text = unique_callout_anchors(text)
     updated = CITATION.sub(r"\1\2", EDIT.sub(edit, text))
     # The generated instructor summary can include a question block's closing
     # fence as the last schedule cell line. Do not change lesson code blocks.

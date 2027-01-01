@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - - -
+## [v0.7.0](https://github.com/HaoZeke/supercomputing_eessi_workbench/compare/v0.6.0..v0.7.0) - 2027-01-01
+#### Features
+- The site publishes its content policy, preloads fonts and advertises its Markdown guides and discovery endpoints.
+
+#### Documentation
+- The Stackhands exercise asks which attempt failed when a warning appears twice. The instructor notes trace the answer through the event, the run receipt and the release history.
+
+#### Bug Fixes
+- Each exercise has a single link target in both the learner and instructor editions.
+- Pages that offer Markdown send `Vary: Accept` so caches can distinguish the two representations.
+
+- - -
 ## [v0.6.0](https://github.com/HaoZeke/supercomputing_eessi_workbench/compare/v0.5.3..v0.6.0) - 2026-12-31
 #### Features
 - (**edge**) emit `_routes.json`, harden `_headers` (HSTS preload, COOP, CORP, No-Vary-Search, Content-Signal), and OpenPGP-sign `security.txt` - ([ef0fd3d](https://github.com/HaoZeke/supercomputing_eessi_workbench/commit/ef0fd3d)) - [@HaoZeke](https://github.com/HaoZeke)
