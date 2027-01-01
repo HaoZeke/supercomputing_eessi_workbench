@@ -285,7 +285,7 @@ eb-local: target x86_64/amd/zen2, build space /scratch-node/you.1234567/eb-local
 ```
 
 The robot found PLUMED, Python and the toolchain in the stack and built GROMACS alone.
-The build tree is on the node's own disk; the crash log is under the project prefix, so a failed build leaves it where you can read it after the job is gone.
+The build tree sits on the node's own disk; the crash log sits under the project prefix, remaining readable after the job ends.
 
 ## Step 4b: the first attempt failed, and why that is in this lesson
 
@@ -338,9 +338,9 @@ Name the cause before submitting again.
 A second `sbatch` of the same script would have cost another 30 minutes of a full node for the same error.
 And note which tool did what here: `eb-local` did not prevent this failure and could not have.
 What it did was put the log where it could still be read.
-By hand, `eb --tmp-logdir` on project storage does the same; with EasyBuild's default, the log would have been under `/tmp` on a node you can no longer log in to.
+By hand, `eb --tmp-logdir` on project storage does the same; with EasyBuild's default, the log would have sat under `/tmp` on a compute node unreachable after the allocation ended.
 
-The second job asked for `--ntasks-per-node=128 --cpus-per-task=1` and nothing else changed:
+The second job changed only `--ntasks-per-node=128 --cpus-per-task=1`:
 
 ```output
 == COMPLETED: Installation ended successfully (took 1 hour 15 mins 11 secs)
@@ -508,7 +508,7 @@ What do you change in the build job, where does the second build go, and what do
 ::: solution
 ## Solution
 
-Change the partition line of the job script and nothing else.
+Change only the partition line of the job script.
 `eb-local` builds for the node it runs on, so the second install goes to `.../versions/2026.06/software/linux/x86_64/amd/zen4/software/GROMACS/...`, beside the first.
 
 A job on either partition uses the same three lines:

@@ -196,7 +196,7 @@ sanity check
 A build whose sanity check fails is reported as failed and gets no module.
 
 forwarder  
-: In `eb-staged-rebuild`, a local stand-in for a module of the base stack: `software/NAME/VERSION` as a symbolic link to the base tree, and a copy of the base module file that names the local path.
+: In `eb-staged-rebuild`, a local stand-in for a module of the base stack: `software/NAME/VERSION` as a symbolic link to the base tree, and a copy of the base module file pointing at the local path.
 Software built against it records the local path, so a later local rebuild of that module reaches it without a rebuild of its own.
 
 take over and give back  

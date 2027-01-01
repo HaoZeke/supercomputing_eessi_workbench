@@ -895,7 +895,7 @@ build-logs/20261201_091500/zen4/hello-2.12.2-GCCcore-15.2.0.stdout.log
 build-logs/20261202_101000/zen4/pv-1.10.3-GCCcore-15.2.0.stdout.log
 ```
 
-That names the logs.
+The output lists the matching logs.
 The step is in the `FAILED` line of each, after `in`, and a date filter is a shell pattern on the directory name.
 
 :::
@@ -1270,8 +1270,8 @@ e30db252630ba2f515b4341a3de7d4b065a85c16defa1ed9df4f9f405cdfa90d
 e30db252630ba2f515b4341a3de7d4b065a85c16defa1ed9df4f9f405cdfa90d  provenance-demo/modules/GROMACS-2026.4.lua
 ```
 
-Equal hashes show the file is the one that the JSON object names.
-They do not show that the entry is under a signed root; that is the part `verify-proof` adds.
+Equal hashes show the file matches the JSON record.
+`verify-proof` additionally checks that the entry sits under a signed root.
 
 :::
 

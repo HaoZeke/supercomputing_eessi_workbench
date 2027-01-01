@@ -24,8 +24,8 @@ commit the changes.
 $ ./rename-snippets.sh <your_snippet_directory>
 ```
 
-If the naming seems counter-intuitive, please feel free to make
-changes locally, and file an issue of submit a pull request to fix it
+If the naming seems counter-intuitive, make
+changes locally, and file an issue or submit a pull request to fix it
 upstream. None of this is set in stone, and improvements are always
 welcome.
 

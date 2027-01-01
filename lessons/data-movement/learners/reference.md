@@ -41,7 +41,7 @@ checksum
 : The `sha256sum` record of an archive. `sha256sum -c` prints `src.tar: OK` when the bytes match.
 
 squashfs
-: One file, built with `mksquashfs -comp zstd`, that you can mount read-only.
+: One read-only mountable file built with `mksquashfs -comp zstd`.
 
 mpiFileUtils
 : MPI programs for a large tree: `dwalk`, `dcp`, `dsync`, `drm`, `dtar`. EESSI 2023.06 and 2025.06 do not provide them. The course cluster has them installed.

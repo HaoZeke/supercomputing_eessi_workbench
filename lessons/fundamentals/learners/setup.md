@@ -48,7 +48,7 @@ the Windows start menu.
 
 ## Alternatives to Git for Windows
 
-Other solutions are available for running Bash commands on Windows. Windows 10 has a Bash command-line tool. You can also run Bash commands from Windows on a remote computer or server that has a Unix Shell, through a Secure Shell (SSH) client. One such client available for free for Windows
+Other solutions are available for running Bash commands on Windows. Windows 10 has a Bash command-line tool. Another option is running Bash commands from Windows on a remote computer or server that has a Unix Shell, through a Secure Shell (SSH) client. One free client for Windows
 computers is [PuTTY][putty]. See the reference below for information on
 installing and using PuTTY, using the Windows 10 command-line tool, or
 installing and using a Unix/Linux emulator.

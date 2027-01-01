@@ -7,10 +7,10 @@ questions:
 - Where can I get help to start using HPC?
 objectives:
 - Get help to get your work up and running on an HPC system
-- Understand where you can get help from in the future
+- Know where to get help in the future
 keypoints:
 - Understand the next steps for you in using HPC.
-- Understand how you can access help and support to use HPC.
+- Know how to access help and support for HPC.
 ---
 
 Now you know enough about HPC to explore how to use it for your work or to
@@ -42,7 +42,7 @@ Things you could discuss with the instructors and helpers could include:
 There are a number of different options for practical work during this session.
 The challenges below include: exploring your own work; an extended example
 using a parallel HPC application; an extended example using high throughput
-computing on multiple serial analyses. You can also use the session for something else, such as talking to the instructors and helpers as described above. The idea of the session is
+computing on multiple serial analyses. Alternatively, use the session for something else, such as talking to the instructors and helpers as described above. The idea of the session is
 to help you bootstrap your use of advanced computing and this will differ from
 individual to individual!
 

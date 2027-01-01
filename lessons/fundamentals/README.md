@@ -2,7 +2,7 @@
 
 This directory is a copy of [hpc-intro](https://github.com/carpentries-incubator/hpc-intro) at commit `7081080674aceeb0a4bc57b9348da22d876af802` (2026-10-05, "Merge pull request #523 from carpentries-incubator/update/workbench-docker-version").
 
-The lesson is CC-BY 4.0. Copyright (c) The Carpentries. The maintainer is Christina Koch. The other authors are listed in `AUTHORS`. The upstream license is `LICENSE.md`.
+The lesson is CC-BY 4.0. Copyright The Carpentries. The maintainer is Christina Koch. The other authors are listed in `AUTHORS`. The upstream license is `LICENSE.md`.
 
 This copy changes the lesson metadata: title, URL, contact, and the carpentry name `supersurf`. SURF site overlays and two episodes from the SURF fundamentals deck sit alongside the upstream episodes. See `UPSTREAM.md`.
 
@@ -44,7 +44,7 @@ Instructions below still need to be edited to reflect the transition. Proceed wi
 
 3. Edit `_config_options.yml` in your snippets folder. These options set such
   things as the address of the host to log in to, definitions of the command
-  prompt, and scheduler names. You can also change the order of the episodes,
+  prompt, and scheduler names. Change the order of the episodes,
   or omit episodes, by editing the configuration block under `episode_names`
   in this file.
 
@@ -138,8 +138,8 @@ you want the values set in the snippet library.
 
 ## Lesson Outlines
 
-The following list of items is meant as a guide on what content should go where
-in this repo. This should work as a guide where you can contribute. If a bullet
+The following list of items maps what content goes where
+in this repo and shows where contributions fit. If a bullet
 point is prefixed by a file name, this is the lesson where the listed content
 should go into. This document is meant as a concept map converted into a flow
 of learning goals and questions. Note, again, that it is possible, when
@@ -209,7 +209,7 @@ provided to help guide planning and decision-making.
   
   - Introduce message passing and MPI as the fundamental engine of parallel
     software
-  - Walk through a simple Python program for estimation of π
+  - Work through a simple Python program for estimation of π
   - Use [mpi4py] to parallelize the program
   - Write job submission scripts \& run the job on a cluster node
   - Tools: `nano`, `sbatch`, `squeue`
@@ -218,7 +218,7 @@ provided to help guide planning and decision-making.
   
   - Understand how to look up job statistics
   - Learn how to use job statistics to understand the health of your jobs
-  - Learn some very basic techniques to monitor / profile code execution.
+  - Learn basic techniques to monitor / profile code execution.
   - Understand job size and resource request implications.
   - Tools: `fastqc`, `sacct`, `ssh`, `top`, `free`, `ps`, `kill`, `killall`
     (note that some of these may not be appropriate on shared systems)
@@ -228,9 +228,9 @@ provided to help guide planning and decision-making.
   
   - Discuss the ways some activities can affect everyone else on the system
 
-### Nascent lesson ideas
+### Early lesson ideas
 
-1. Playing friendly in the cluster (psteinb: the following is very tricky as it
+1. Playing friendly in the cluster (psteinb: the following is tricky as it
   is site dependent, I personally would like to see it in [\_extras][extras])
   
   - Understanding resource utilisation
@@ -244,7 +244,7 @@ provided to help guide planning and decision-making.
   - Understand the difference between a local and shared / network filesystem
   - Learn about high performance / scratch filesystems
   - Raise attention that misuse (intentional or not) of a common file system
-    negatively affects all users very quickly.
+    negatively affects all users quickly.
   - Possible tools: `echo $TEMP`, `ls -al /tmp`, `df`, `quota`
 
 3. Advanced Job Scripting and Submission:

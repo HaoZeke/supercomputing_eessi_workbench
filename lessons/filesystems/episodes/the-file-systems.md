@@ -24,9 +24,9 @@ A path decides the speed, the backup, and the day the file disappears. On Snelli
 | `/home` | Normal | 200 GiB | Yes | Project end, plus 15 weeks |
 | `/scratch-shared` | Fast | 8 TiB, shared with scratch-local | No | 14 days |
 | `/scratch-local` | Fast | Counted in that 8 TiB | No | 6 days |
-| `/scratch-node` | Very fast | The node disk, no quota | No | End of the job |
+| `/scratch-node` | Fastest | The node disk, no quota | No | End of the job |
 | `/projects` | Fast | On demand | No | End of the project |
-| `/archive` | Very slow | On demand | Yes | End of the project |
+| `/archive` | Slow (tape) | On demand | Yes | End of the project |
 
 Home is `/home/$USER`. The quota is 200 GiB. The file system is backed up overnight. A home file that has already been backed up can be restored for three weeks after you delete it. The directory itself lasts until the project ends, plus 15 weeks. Three weeks is how long a deleted file stays in the backup. Fifteen weeks after the project is when the directory itself goes away.
 
@@ -42,7 +42,7 @@ Scratch-node is NVMe on the node itself. `$TMPDIR` points at your directory unde
 
 Project space is `/projects`. It is fast, it is not backed up, and it lasts until the project ends. Project space is for results the group must keep and for data too big for home. The size is on demand.
 
-Archive is `/archive`. It is very slow, it is backed up, and it lasts until the project ends. It is for data you will not read during the run. The Snellius tab below names it as tape, and as a path you use from the login and staging nodes.
+Archive is `/archive`. It is tape-backed and slow, backed up, and lasts until the project ends. It is for data you will not read during the run. The Snellius tab below names it as tape, and as a path you use from the login and staging nodes.
 
 ![Where a file goes. The nodes drawn are home, scratch-shared, project, and scratch-node. The arrows read large job output, files the group shares, and hottest temporary files.](fig/filesystems.svg){alt='Where a file goes. The nodes drawn are home, scratch-shared, project, and scratch-node. The arrows read large job output, files the group shares, and hottest temporary files.'}
 

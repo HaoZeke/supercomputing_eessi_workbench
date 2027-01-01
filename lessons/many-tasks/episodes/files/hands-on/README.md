@@ -13,14 +13,14 @@ along with the resources and conditions defined by the user.
 The flow of invoking: *Slurm job Script*&rarr;*QCG-PilotJob python script*&rarr;*Executable*
 
 ## Description
-Below is the description of the order in which the main **Executable** ultimately gets invoked.
+The main **Executable** runs in the following order.
 
 1. The Slurm job script defines the resources that the user wants to have for a job. In the same
 Slurm script, the user lists the modules that are required for running the **Executable** file and
 loads the QCG-PilotJob module. The job script also moves the necessary files needed for the execution
 from the home space to the scratch space and once the calculations are complete, copies the relevant files back to the submission directory. This is essential because the home space is only meant for storage of small files, e.g. source code, input files, pre- post-processing scripts, and should not be used for intense I/O operations. The I/O on the compute nodes needs to occur within the scratch space that uses GPFS (General Parallel File System).
 
-*Please note that within Snellius the environment in the login nodes does not get transferred by default to the allocated compute nodes. Users must load the modules within the Slurm job script.*
+*Within Snellius, the login-node environment does not transfer to the allocated compute nodes by default. Load the modules inside the Slurm job script.*
 
 2. QCG-PilotJob python script invokes a job manager within the Slurm allocation. This manager runs and 
 manages multiple (small) jobs based on the resources provided to it. This script mainly executes different jobs along with different parameters that a user needs to provide for the embarrassingly parallel workflow. Parameters can, e.g., represent different input arguments for the executable. 

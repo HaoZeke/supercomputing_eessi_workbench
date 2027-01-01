@@ -21,7 +21,7 @@ exercises: 5
 
 ## From your own computer
 
-`scp` starts again from the first file if the transfer stops. `rsync` continues a partial file. Globus moves between endpoints you registered. On Snellius, the iRODS iCommands in the login-node block below are the documented 2023 modules. The Data Archive is `/archive/$USER` on login and staging nodes only, and `daget` stages files from tape. Research Drive works as an rclone WebDAV remote. SURF documents the setup.
+`scp` starts again from the first file if the transfer stops. `rsync` continues a partial file. Globus moves between endpoints you registered. On Snellius, the following login-node block uses the documented 2023 iRODS iCommands modules. The Data Archive is `/archive/$USER` on login and staging nodes only, and `daget` stages files from tape. Research Drive works as an rclone WebDAV remote. SURF documents the setup.
 
 `$SRC` and `$DEST` are shell variables holding the UUIDs of Globus collections (endpoints) you registered. `RD` is the rclone remote name in the SURF Research Drive example. Replace `YOUR_LOGIN` with your Snellius login in both the user and path positions (a laptop's `$USER` rarely matches your cluster login).
 

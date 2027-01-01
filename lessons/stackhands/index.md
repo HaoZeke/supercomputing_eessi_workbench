@@ -2,10 +2,10 @@
 site: sandpaper::sandpaper_site
 ---
 
-Stock EasyBuild compiles one easyconfig into a module file.
-Stock EESSI serves one software stack over CVMFS that no user can write to.
-Stock Slurm exports login-node environment variables into batch jobs.
-Where the three meet, sites hit recurring failures (ten in Episode 1): a job loads builds for the wrong CPU, a rebuild breaks running jobs, a parallel build runs out of scratch inodes, failure logs vanish with `/tmp`, a personal prefix cannot move, and nobody can show who built what.
+EasyBuild compiles an easyconfig into a module file.
+EESSI serves one software stack over CVMFS that no user can write to.
+Slurm exports environment variables from the login node into batch jobs.
+Where the three meet, sites hit recurring failures (ten in Episode 1): a job loads builds for the wrong CPU, a rebuild breaks running jobs, a parallel build runs out of scratch inodes, failure logs vanish with `/tmp`, a personal prefix breaks when moved, and nobody can show who built what.
 
 The lesson covers the nine repositories in [stackhands](https://github.com/stackhands): six command-line tools, the shared Zig library `zig-common`, the `rfc9162` provenance crate, and the Snakemake + Pixi template `easybuild-workflow-template`.
 Each episode starts with the stock way and says when that is enough.

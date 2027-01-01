@@ -62,7 +62,7 @@ The stack module differs by machine. Use the tab, then load the compiler toolcha
 :::: challenge
 ## Load the MPI compiler in a job
 
-Write `load_modules.sh` and submit it with `sbatch load_modules.sh`. On Snellius you can load the 2026 stack instead: `module load 2026` and `module load OpenMPI/5.0.10-GCC-15.2.0`.
+Write `load_modules.sh` and submit it with `sbatch load_modules.sh`. On Snellius, load the 2026 stack instead: `module load 2026` and `module load OpenMPI/5.0.10-GCC-15.2.0`.
 
 ```bash
 #!/bin/bash

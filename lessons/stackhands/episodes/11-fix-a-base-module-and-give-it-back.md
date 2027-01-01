@@ -573,7 +573,7 @@ Remove it when the usage log has been quiet for your site's grace period; `eb-ke
 ## The same cycle with the tools
 
 The steps above keep no record and take no lock.
-`eb-staged-rebuild` owns the link, the hidden [generations](../learners/reference.md#glossary) and their journal.
+`eb-staged-rebuild` manages the link, the hidden [generations](../learners/reference.md#glossary) and their journal.
 `eb-local` knows which layer is selected, which [CPU target](../learners/reference.md#glossary) the shell works for, where the base repository is, and which trees bind to a name.
 Three `eb-local` commands join the two:
 
@@ -822,7 +822,7 @@ readelf -d "$T/software/app/1.0/bin/app" | grep RPATH | tr ':' '\n' | grep demo
  [/home/alice/fixture/prefix/versions/2026.06/software/linux/x86_64/amd/zen4/software/demo/1/lib]
 ```
 
-The one binary of the prefix that names `demo/1` is `app`, and the directory it recorded is under `$T`: it follows the link.
+The sole binary of the prefix referencing `demo/1` is `app`, and the directory it recorded is under `$T`: it follows the link.
 
 :::
 
@@ -1200,7 +1200,7 @@ A rebind edits the files of a consumer in your prefix; the loader hook and the m
 
 | Level | What it changes | Reaches | Misses |
 |---|---|---|---|
-| Link | `software/NAME/VERSION` in your prefix is a link | consumers built in your prefix, whose run path names the local path | anything that names the base path |
+| Link | `software/NAME/VERSION` in your prefix is a link | consumers built in your prefix, whose run path points to the local path | anything referencing the base path |
 | Rebind | the files of a tree of your prefix name the forwarder in place of the base directory | a tree of your prefix that recorded the base path, in every shell and job, with nothing set | a tree that holds the base path in a binary file outside a run path, when your path is longer than the base path; base-built libraries and programs |
 | Loader hook | an audit library in each process sends a load from the base directory to the forwarder | a tree that recorded the base path; a library that comes in through a base-built library; plugins | programs that open the base path themselves; setuid programs |
 | Mount | in a namespace, the forwarder's target sits over the base directory | every open of the base path, by programs of the base stack too | processes outside the namespace |
@@ -1421,7 +1421,7 @@ The path goes through the link, so a later `takeover` or `giveback` needs no new
 A new forwarder does: `adopt` rewrites a table that exists.
 
 To have every shell of the prefix set the variables, put this in your user file, or in the project or site file.
-From release 3.15.0 `eb-local env` and `eb-local dev` export them when you or root own the hook, the table, their directory and every directory above it, and none of those is writable by group or others, and not otherwise; a group-writable project prefix therefore gets no `LD_AUDIT`, and the command says why.
+From release 3.15.0 `eb-local env` and `eb-local dev` export them only when you or root are the owner of the hook, the table, their directory and every directory above it, and none of those is writable by group or others; a group-writable project prefix therefore gets no `LD_AUDIT`, and the command says why.
 
 ```toml
 [forwarders]
@@ -1572,7 +1572,7 @@ That is the `--no-share` case: start MPI ranks this way and they lose the shared
 
 - A program built in your prefix: the link.
   Nothing to do.
-- A program of your prefix that recorded the base path, because it was built before the forwarder: a rebind.
+- A program of your prefix that recorded the base path (built before the forwarder): a rebind.
   When `rebind` refuses the tree, the loader hook or a rebuild.
 - A program of your prefix that reaches the library through a base-built library, a Python extension or another plugin: the loader hook.
 - An MPI program: the loader hook.
@@ -1711,7 +1711,7 @@ provider of demo/1 on x86_64/amd/zen4 at 2026-12-11T06:22:29Z: forwarded /home/a
 ```
 
 `eb-stack ledger verify` checks that a record is in a signed head.
-With `--links` it then checks that every record that names another one names an earlier record of the same module and target:
+With `--links` it then checks that every record referencing another one points to an earlier record of the same module and target:
 
 ```bash
 eb-stack ledger verify --log ledger/2026.06.jsonl --public-key KEY.pub \

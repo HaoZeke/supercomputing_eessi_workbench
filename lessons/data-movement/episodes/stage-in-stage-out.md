@@ -21,7 +21,7 @@ exercises: 20
 
 ## Around the job
 
-Copy the inputs from scratch to `$TMPDIR` (on Snellius, request `--constraint=scratch-node` so `$TMPDIR` is the node NVMe disk; without it, `$TMPDIR` is GPFS scratch-local, which lasts about 6 days). Write outputs there too. Copy the results back to scratch before the job ends, because a node disk is removed when the job finishes. Then delete the scratch tree you no longer need.
+Copy the inputs from scratch to `$TMPDIR` (on Snellius, request `--constraint=scratch-node` so `$TMPDIR` is the node NVMe disk; without it, `$TMPDIR` is GPFS scratch-local, which lasts about 6 days). Write outputs there too. Copy the results back to scratch before the job ends: a node disk is wiped when the job finishes. Then delete the scratch tree you no longer need.
 
 ```bash
 rsync -a --partial \
