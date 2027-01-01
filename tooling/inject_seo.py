@@ -440,13 +440,53 @@ def _skill_md() -> str:
 def _security_txt() -> str:
     return "\n".join(
         [
+            "-----BEGIN PGP SIGNED MESSAGE-----",
+            "Hash: SHA512",
+            "",
             "Contact: mailto:rgoswami@ieee.org",
             "Expires: 2027-12-31T23:59:59.000Z",
+            "Encryption: openpgp4fpr:74b1f67d8e43a94a755407689ccce36402cb49a6",
             "Preferred-Languages: en",
             f"Canonical: {BASE}/.well-known/security.txt",
             "",
+            "-----BEGIN PGP SIGNATURE-----",
+            "",
+            "iHUEARYKAB0WIQTLWnIjE7Jxfx+YNxaG0nKo6W94UwUCazcNlAAKCRCG0nKo6W94",
+            "U2j2AQDKL6p9v2Y8nLOZfigq30NAkVdreJHX3lcY0uGb0YDGjgD+NCAUkaR21ynu",
+            "vzqxwE6GBKzIIipZn5QB5JgOqPhsvQM=",
+            "=3D5I",
+            "-----END PGP SIGNATURE-----",
+            "",
         ]
     )
+
+
+def _routes_json() -> str:
+    payload = {
+        "version": 1,
+        "include": ["/*"],
+        "exclude": [
+            "/assets/*",
+            "/*/assets/*",
+            "/CNAME",
+            "/CITATION.cff",
+            "/robots.txt",
+            "/sitemap.xml",
+            "/*/sitemap.xml",
+            "/llms.txt",
+            "/llms-full.txt",
+            "/*.css",
+            "/*.js",
+            "/*.png",
+            "/*.svg",
+            "/*.ico",
+            "/*.woff2",
+            "/*.pdf",
+            "/.well-known/agent-skills/*",
+            "/.well-known/security.txt",
+        ],
+    }
+    return json.dumps(payload, indent=2) + "\n"
 
 
 def _agent_skills_json(skill_body: str) -> str:
@@ -479,61 +519,82 @@ def _cf_headers() -> str:
     return "\n".join(
         [
             "/*",
+            "  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload",
             "  X-Content-Type-Options: nosniff",
             "  Referrer-Policy: strict-origin-when-cross-origin",
             "  X-Frame-Options: SAMEORIGIN",
             "  Permissions-Policy: camera=(), microphone=(), geolocation=()",
+            "  Cross-Origin-Opener-Policy: same-origin",
+            "  Cross-Origin-Resource-Policy: same-origin",
+            "  No-Vary-Search: params",
+            "  Content-Signal: search=yes, ai-input=yes, ai-train=yes",
             f"  Link: {link_header}",
             "",
             "/llms.txt",
             "  Content-Type: text/plain; charset=utf-8",
             "  Access-Control-Allow-Origin: *",
+            "  ! Cross-Origin-Resource-Policy",
+            "  Cross-Origin-Resource-Policy: cross-origin",
             "  Cache-Control: public, max-age=600, must-revalidate",
             "",
             "/llms-full.txt",
             "  Content-Type: text/plain; charset=utf-8",
             "  Access-Control-Allow-Origin: *",
+            "  ! Cross-Origin-Resource-Policy",
+            "  Cross-Origin-Resource-Policy: cross-origin",
             "  Cache-Control: public, max-age=600, must-revalidate",
             "",
             "/robots.txt",
             "  Content-Type: text/plain; charset=utf-8",
             "  Access-Control-Allow-Origin: *",
+            "  ! Cross-Origin-Resource-Policy",
+            "  Cross-Origin-Resource-Policy: cross-origin",
             "  Cache-Control: public, max-age=600, must-revalidate",
             "",
             "/sitemap.xml",
             "  Content-Type: application/xml; charset=utf-8",
             "  Access-Control-Allow-Origin: *",
+            "  ! Cross-Origin-Resource-Policy",
+            "  Cross-Origin-Resource-Policy: cross-origin",
             "  Cache-Control: public, max-age=600, must-revalidate",
             "",
             "/.well-known/agent-skills/index.json",
             "  Content-Type: application/json; charset=utf-8",
             "  Access-Control-Allow-Origin: *",
+            "  ! Cross-Origin-Resource-Policy",
+            "  Cross-Origin-Resource-Policy: cross-origin",
             "  Cache-Control: public, max-age=600, must-revalidate",
             "",
             "/.well-known/agent-skills/supersurf-guide/SKILL.md",
             "  Content-Type: text/markdown; charset=utf-8",
             "  Access-Control-Allow-Origin: *",
+            "  ! Cross-Origin-Resource-Policy",
+            "  Cross-Origin-Resource-Policy: cross-origin",
             "  Cache-Control: public, max-age=600, must-revalidate",
             "",
             "/.well-known/security.txt",
             "  Content-Type: text/plain; charset=utf-8",
             "  Access-Control-Allow-Origin: *",
-            "  Cache-Control: public, max-age=600, must-revalidate",
+            "  ! Cross-Origin-Resource-Policy",
+            "  Cross-Origin-Resource-Policy: cross-origin",
+            "  Cache-Control: public, max-age=86400",
             "",
             "/CITATION.cff",
             "  Content-Type: text/yaml; charset=utf-8",
             "  Access-Control-Allow-Origin: *",
+            "  ! Cross-Origin-Resource-Policy",
+            "  Cross-Origin-Resource-Policy: cross-origin",
             "  Cache-Control: public, max-age=3600, must-revalidate",
             "",
             "/assets/*",
-            "  Cache-Control: public, max-age=86400, must-revalidate",
+            "  Cache-Control: public, max-age=86400, stale-while-revalidate=604800",
             "",
         ]
     )
 
 
 def site_files(root: Path, lessons: Path | None = None) -> dict[str, str]:
-    """Top-level sitemap index, robots.txt, discovery guides, agent-skills index, and _headers."""
+    """Top-level sitemap index, robots.txt, discovery guides, agent-skills index, _routes.json, and _headers."""
     maps = sorted(p.relative_to(root).as_posix() for p in root.glob("*/sitemap.xml"))
     index = ['<?xml version="1.0" encoding="UTF-8"?>', '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     index += [f"  <sitemap><loc>{BASE}/{m}</loc></sitemap>" for m in maps]
@@ -565,6 +626,7 @@ def site_files(root: Path, lessons: Path | None = None) -> dict[str, str]:
         ".well-known/agent-skills/index.json": _agent_skills_json(skill_body),
         ".well-known/security.txt": _security_txt(),
         "_headers": _cf_headers(),
+        "_routes.json": _routes_json(),
     }
 
 
