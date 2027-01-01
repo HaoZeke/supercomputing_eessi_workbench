@@ -268,6 +268,7 @@ def page(title: str, body: str, *, wide: bool = False, show_heading: bool = True
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)} · supersurf</title>
+<link rel="preload" href="/assets/fonts/AtkinsonHyperlegibleNext-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/site.css">
 {THEME_SCRIPT}
