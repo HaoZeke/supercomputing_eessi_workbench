@@ -14,6 +14,7 @@ exercises: 15
 ::: objectives
 - Check a retained input against a recipe and distinguish a build receipt from a published log entry.
 - Stage a rebuild into a parallel tree, swap it in with `eb-staged-rebuild run` (one `renameat2(RENAME_EXCHANGE)` where supported, or three journalled renames on GPFS), and undo it with `eb-staged-rebuild rollback`.
+- Match a saved log to a retry when two commands share a job number.
 - Capture failed EasyBuild logs with `eb-keep-logs failed` and rotate pipeline log trees with `eb-keep-logs rotate`.
 - Generate and offline-verify a standalone RFC 9162 inclusion proof with `rfc9162-sidecar`.
 
@@ -441,6 +442,57 @@ What this leaves open:
 If your builds run one at a time, with `--tmp-logdir` on project storage, the first bullet does not apply and the one-line `cp` may be all you need.
 
 :::
+
+:::: challenge
+## Which attempt failed?
+
+A job runs the same EasyBuild dry run twice, then asks for the EasyBuild version.
+A colleague sees a successful command and closes the incident.
+Here are the verified run receipts in order.
+A, B and C stand for three different run UUIDs.
+
+| Job | Run | Command | Exit code |
+|-----|-----|---------|-----------|
+| 41 | A | Check the recipe | 1 |
+| 41 | B | Check the recipe again | 1 |
+| 41 | C | Print the version | 0 |
+
+A log collector delivers these messages in a different order.
+This is a reading exercise. You need no extra software.
+
+| Message | Run | Detail |
+|---------|-----|--------|
+| `EB_KEEP_FAILED` | B | One file kept |
+| `bless.run.finished` | C | Record 93 |
+| `EB_KEEP_FAILED` | A | One file kept |
+| `bless.run.finished` | C | Record 93 again |
+
+Which file would you read to diagnose the retry?
+How many commands succeeded?
+What evidence would justify saying that a new module was installed?
+
+::: solution
+## Solution
+
+Read the file for B. Both attempts have the same job number.
+The warning tells you that a file survived. Open it to find the cause.
+If the warning had no run ID, the job number alone would leave two candidates.
+
+One command succeeded. Both copies of record 93 refer to the same version query.
+Neither dry run installed anything. To check an installation, find the change for
+the right release and CPU target and check its inclusion under a trusted log head.
+
+[Bind a receipt to a run with Bless](https://github.com/HaoZeke/bless/tree/v0.7.0)
+when you need to make this comparison on your own system.
+An operator can pass a run UUID to the child with `--export-run-uuid`.
+A collector that records this field can match it to `bless.run.id` in the
+[OpenTelemetry log](https://opentelemetry.io/docs/specs/otel/logs/data-model/)
+from `bless verify run.bin --otlp`.
+Compare the receipt digest with a trusted copy. The UUID helps locate the receipt.
+Use `log.record.uid` to recognise repeated deliveries of the same completion.
+
+:::
+::::
 
 ## Tamper-evident offline provenance with `rfc9162`
 
