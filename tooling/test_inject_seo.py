@@ -123,8 +123,8 @@ class InjectSeoTests(unittest.TestCase):
             self.assertIn("/llms.txt\n  Content-Type: text/markdown; charset=utf-8", headers)
             self.assertIn("/llms-full.txt\n  Content-Type: text/markdown; charset=utf-8", headers)
             routes = json.loads((root / "_routes.json").read_text(encoding="utf-8"))
-            self.assertEqual(routes["include"], ["/*"])
-            self.assertIn("/assets/*", routes["exclude"])
+            self.assertEqual(routes["include"], ["/", "/index.html", "/.well-known/*"])
+            self.assertIn("/.well-known/security.txt", routes["exclude"])
             sec_txt = (root / ".well-known" / "security.txt").read_text(encoding="utf-8")
             self.assertIn("-----BEGIN PGP SIGNED MESSAGE-----", sec_txt)
 
