@@ -59,7 +59,7 @@ fi
 install -d "$OUT/assets/fonts"
 install -m644 "$ROOT/site_assets/assets/preview.png" "$OUT/assets/"
 install -m644 "$ROOT"/site_assets/assets/fonts/* "$OUT/assets/fonts/"
-install -m644 "$ROOT/site_assets/assets/fonts.css" "$ROOT/site_assets/assets/supersurf-theme.css" "$ROOT/site_assets/assets/supersurf-print.css" "$OUT/assets/"
+install -m644 "$ROOT/site_assets/assets/fonts.css" "$ROOT/site_assets/assets/supersurf-theme.css" "$ROOT/site_assets/assets/supersurf-print.css" "$ROOT/site_assets/assets/webmcp.js" "$OUT/assets/"
 python3 "$ROOT/tooling/fix_lesson_links.py" "$OUT" "$ROOT/lessons"
 python3 "$ROOT/tooling/inject_antics.py" "$OUT"
 python3 "$ROOT/tooling/inject_theme.py" "$OUT"

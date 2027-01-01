@@ -15,6 +15,7 @@ from pathlib import Path
 
 THEME_MARKER = "/assets/supersurf-theme.css"
 THEME_LINKS = (
+    '\n<link rel="preload" href="/assets/fonts/AtkinsonHyperlegibleNext-Regular.woff2" as="font" type="font/woff2" crossorigin>'
     '\n<link rel="stylesheet" type="text/css" href="/assets/fonts.css">'
     '\n<link rel="stylesheet" type="text/css" href="/assets/supersurf-theme.css">'
     '\n<link rel="stylesheet" type="text/css" href="/assets/supersurf-print.css" media="print">'
