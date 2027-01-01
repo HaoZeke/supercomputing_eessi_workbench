@@ -213,7 +213,8 @@ def block(rel: Path, text: str, lessons: Path | None) -> str:
         '<meta name="color-scheme" content="light dark">',
         f'<meta name="description" content="{esc(desc)}">',
         f'<link rel="canonical" href="{esc(url)}">',
-        f'<link rel="alternate" type="text/plain" href="{BASE}/llms.txt" title="LLM guide">',
+        f'<link rel="alternate" type="text/markdown" href="{BASE}/llms.txt" title="LLM guide">',
+        '<script defer src="/assets/webmcp.js"></script>',
         '<meta property="og:type" content="article">',
         f'<meta property="og:site_name" content="{SITE_NAME}">',
         f'<meta property="og:title" content="{esc(title)}">',
@@ -509,17 +510,29 @@ def _agent_skills_json(skill_body: str) -> str:
 def _cf_headers() -> str:
     link_header = ", ".join(
         [
-            '</llms.txt>; rel="alternate"; type="text/plain"',
-            '</llms-full.txt>; rel="alternate"; type="text/plain"',
+            '</llms.txt>; rel="alternate"; type="text/markdown"',
+            '</llms-full.txt>; rel="alternate"; type="text/markdown"',
             '</.well-known/agent-skills/index.json>; rel="service-doc"; type="application/json"',
             '</CITATION.cff>; rel="describedby"; type="text/yaml"',
             '</sitemap.xml>; rel="sitemap"; type="application/xml"',
         ]
     )
+    csp = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' https://antics-api.turtletech.us "
+        "https://cdn.jsdelivr.net https://static.cloudflareinsights.com; "
+        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        "img-src 'self' data: https:; "
+        "font-src 'self' data: https://cdn.jsdelivr.net; "
+        "connect-src 'self' https://antics-api.turtletech.us https://cloudflareinsights.com; "
+        "base-uri 'self'; form-action 'self'; object-src 'none'; "
+        "frame-ancestors 'self'; upgrade-insecure-requests"
+    )
     return "\n".join(
         [
             "/*",
             "  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload",
+            f"  Content-Security-Policy: {csp}",
             "  X-Content-Type-Options: nosniff",
             "  Referrer-Policy: strict-origin-when-cross-origin",
             "  X-Frame-Options: SAMEORIGIN",
@@ -531,14 +544,14 @@ def _cf_headers() -> str:
             f"  Link: {link_header}",
             "",
             "/llms.txt",
-            "  Content-Type: text/plain; charset=utf-8",
+            "  Content-Type: text/markdown; charset=utf-8",
             "  Access-Control-Allow-Origin: *",
             "  ! Cross-Origin-Resource-Policy",
             "  Cross-Origin-Resource-Policy: cross-origin",
             "  Cache-Control: public, max-age=600, must-revalidate",
             "",
             "/llms-full.txt",
-            "  Content-Type: text/plain; charset=utf-8",
+            "  Content-Type: text/markdown; charset=utf-8",
             "  Access-Control-Allow-Origin: *",
             "  ! Cross-Origin-Resource-Policy",
             "  Cross-Origin-Resource-Policy: cross-origin",
@@ -588,6 +601,9 @@ def _cf_headers() -> str:
             "",
             "/assets/*",
             "  Cache-Control: public, max-age=86400, stale-while-revalidate=604800",
+            "",
+            "/assets/fonts/*",
+            "  Cache-Control: public, max-age=31536000, immutable",
             "",
         ]
     )
