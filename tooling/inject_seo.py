@@ -541,6 +541,7 @@ def _cf_headers() -> str:
             "  Cross-Origin-Resource-Policy: same-origin",
             "  No-Vary-Search: params",
             "  Content-Signal: search=yes, ai-input=yes, ai-train=yes",
+            "  Vary: Accept",
             f"  Link: {link_header}",
             "",
             "/llms.txt",
