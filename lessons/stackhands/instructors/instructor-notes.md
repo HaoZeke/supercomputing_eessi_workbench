@@ -56,7 +56,7 @@ Ask one person to promote C and another to find the receipt for A.
 Look for three separate answers. The digest identifies the bytes, the receipt identifies the run and a verified inclusion proof places an event under a signed head.
 Ask what happens if two jobs miss the cache at once. Each downloads privately and checks the winner before reuse.
 
-## Teaching retries in Episode 5
+## Teaching retries in episode 5
 
 Use [Which attempt failed?](../episodes/05-safe-rebuilds-logs-and-provenance.md#which-attempt-failed) as a five-minute alternative within the exercise block.
 Start with the last exit code. Ask what succeeded before revealing the command.

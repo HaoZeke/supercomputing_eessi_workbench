@@ -448,7 +448,7 @@ If your builds run one at a time, with `--tmp-logdir` on project storage, the fi
 
 A job runs the same EasyBuild dry run twice, then asks for the EasyBuild version.
 A colleague sees a successful command and closes the incident.
-Here are the verified run receipts in order.
+The first table lists the verified receipts in command order.
 A, B and C stand for three different run UUIDs.
 
 | Job | Run | Command | Exit code |
@@ -457,8 +457,8 @@ A, B and C stand for three different run UUIDs.
 | 41 | B | Check the recipe again | 1 |
 | 41 | C | Print the version | 0 |
 
-A log collector delivers these messages in a different order.
-This is a reading exercise. You need no extra software.
+The log collector shows the messages in a different order.
+Use the two tables to answer the questions. You need no extra software.
 
 | Message | Run | Detail |
 |---------|-----|--------|
