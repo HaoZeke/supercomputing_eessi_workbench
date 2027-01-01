@@ -5,8 +5,8 @@
 const CONTENT_SIGNAL = "ai-train=yes, search=yes, ai-input=yes";
 
 const SITE_LINK_HEADER = [
-  '</llms.txt>; rel="alternate"; type="text/plain"',
-  '</llms-full.txt>; rel="alternate"; type="text/plain"',
+  '</llms.txt>; rel="alternate"; type="text/markdown"',
+  '</llms-full.txt>; rel="alternate"; type="text/markdown"',
   '</.well-known/agent-skills/index.json>; rel="service-doc"; type="application/json"',
   '</CITATION.cff>; rel="describedby"; type="text/yaml"',
   '</sitemap.xml>; rel="sitemap"; type="application/xml"',
