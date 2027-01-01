@@ -85,7 +85,7 @@ class InjectSeoTests(unittest.TestCase):
             )
             (root / "stackhands" / "02-x.html").write_text(EPISODE, encoding="utf-8")
             (root / "stackhands" / "sitemap.xml").write_text("<urlset/>", encoding="utf-8")
-            self.assertEqual(process_tree(root, lessons, check_only=True), 9)
+            self.assertEqual(process_tree(root, lessons, check_only=True), 10)
             self.assertEqual(process_tree(root, lessons), 0)
             self.assertEqual(process_tree(root, lessons, check_only=True), 0)
             page = (root / "stackhands" / "02-x.html").read_text(encoding="utf-8")
@@ -115,9 +115,16 @@ class InjectSeoTests(unittest.TestCase):
                 "sha256:" + hashlib.sha256(skill_body.encode("utf-8")).hexdigest(),
             )
             headers = (root / "_headers").read_text(encoding="utf-8")
+            self.assertIn("Strict-Transport-Security: max-age=63072000; includeSubDomains; preload", headers)
+            self.assertIn("Cross-Origin-Resource-Policy: same-origin", headers)
             self.assertIn('Link: </llms.txt>; rel="alternate"; type="text/plain"', headers)
             self.assertIn("/llms.txt\n  Content-Type: text/plain; charset=utf-8", headers)
             self.assertIn("/llms-full.txt\n  Content-Type: text/plain; charset=utf-8", headers)
+            routes = json.loads((root / "_routes.json").read_text(encoding="utf-8"))
+            self.assertEqual(routes["include"], ["/*"])
+            self.assertIn("/assets/*", routes["exclude"])
+            sec_txt = (root / ".well-known" / "security.txt").read_text(encoding="utf-8")
+            self.assertIn("-----BEGIN PGP SIGNED MESSAGE-----", sec_txt)
 
 
 if __name__ == "__main__":
