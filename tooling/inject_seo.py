@@ -13,12 +13,15 @@ alone. Running it twice changes nothing.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import html
 import json
 import re
 import sys
 from pathlib import Path
+from typing import Sequence
+from urllib.parse import unquote
 
 BASE = "https://supersurf.rgoswami.me"
 SITE_NAME = "supersurf"
@@ -36,6 +39,20 @@ ITEM_RE = re.compile(r"<li>(.*?)</li>", re.S)
 MAIN_RE = re.compile(r"<main\b.*?</main>", re.S | re.IGNORECASE)
 PARA_RE = re.compile(r"<p>(.*?)</p>", re.S)
 CONFIG_RE = re.compile(r"^(title|keywords|license):\s*(.*)$", re.M)
+SCRIPT_TAG_RE = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.S | re.IGNORECASE)
+ATTR_RE = re.compile(
+    r"""([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?"""
+)
+EXECUTABLE_SCRIPT_TYPES = frozenset(
+    {
+        "",
+        "text/javascript",
+        "application/javascript",
+        "text/ecmascript",
+        "application/ecmascript",
+        "module",
+    }
+)
 
 STACKHANDS_TOOLS = (
     (
@@ -491,7 +508,93 @@ def _agent_skills_json(skill_body: str) -> str:
     return json.dumps(payload, indent=2) + "\n"
 
 
-def _cf_headers() -> str:
+def _parse_attrs(attr_text: str) -> dict[str, str]:
+    attrs: dict[str, str] = {}
+    for m in ATTR_RE.finditer(attr_text):
+        key = m.group(1).lower()
+        val = m.group(2) if m.group(2) is not None else (
+            m.group(3) if m.group(3) is not None else (m.group(4) or "")
+        )
+        attrs[key] = html.unescape(val)
+    return attrs
+
+
+def _script_sri_digest(path: Path, cache: dict[Path, str]) -> str:
+    digest = cache.get(path)
+    if digest is None:
+        digest = "sha384-" + base64.b64encode(hashlib.sha384(path.read_bytes()).digest()).decode("ascii")
+        cache[path] = digest
+    return digest
+
+
+def harden_script_sri(
+    text: str,
+    page_dir: Path,
+    root: Path,
+    digest_cache: dict[Path, str] | None = None,
+) -> str:
+    """Attach SHA-384 Subresource Integrity hashes to local static ``<script src>`` tags."""
+    cache = {} if digest_cache is None else digest_cache
+    resolved_root = root.resolve()
+    resolved_dir = page_dir.resolve()
+
+    def replace(match: re.Match[str]) -> str:
+        attrs_text = match.group(1)
+        body = match.group(2)
+        attrs = _parse_attrs(attrs_text)
+        src = attrs.get("src", "").strip()
+        if not src or src.startswith(("http://", "https://", "//", "data:", "blob:")):
+            return match.group(0)
+        clean_src = unquote(src.split("?", 1)[0].split("#", 1)[0])
+        if not clean_src:
+            return match.group(0)
+        target = (
+            resolved_root / clean_src.lstrip("/")
+            if clean_src.startswith("/")
+            else resolved_dir / clean_src
+        )
+        try:
+            resolved = target.resolve()
+        except OSError:
+            return match.group(0)
+        if not resolved.is_relative_to(resolved_root) or not resolved.is_file():
+            return match.group(0)
+        integrity = _script_sri_digest(resolved, cache)
+        if "integrity" in attrs:
+            if attrs["integrity"] == integrity:
+                return match.group(0)
+            updated_attrs = re.sub(
+                r"""\bintegrity\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+)""",
+                f'integrity="{integrity}"',
+                attrs_text,
+                count=1,
+                flags=re.IGNORECASE,
+            )
+            return f"<script{updated_attrs}>{body}</script>"
+        return f'<script{attrs_text} integrity="{integrity}">{body}</script>'
+
+    return SCRIPT_TAG_RE.sub(replace, text)
+
+
+def extract_inline_script_hashes(text: str) -> set[str]:
+    """Return CSP ``'sha256-...'`` tokens for executable inline ``<script>`` blocks in ``text``."""
+    hashes: set[str] = set()
+    for match in SCRIPT_TAG_RE.finditer(text):
+        attrs = _parse_attrs(match.group(1))
+        if "src" in attrs:
+            continue
+        script_type = attrs.get("type", "").split(";", 1)[0].strip().lower()
+        if script_type not in EXECUTABLE_SCRIPT_TYPES:
+            continue
+        body = match.group(2)
+        if not body:
+            continue
+        digest = base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode("ascii")
+        hashes.add(f"'sha256-{digest}'")
+    return hashes
+
+
+def _cf_headers(script_hashes: Sequence[str] = ()) -> str:
     link_header = ", ".join(
         [
             '</llms.txt>; rel="alternate"; type="text/markdown"',
@@ -501,10 +604,17 @@ def _cf_headers() -> str:
             '</sitemap.xml>; rel="sitemap"; type="application/xml"',
         ]
     )
+    script_src = [
+        "'self'",
+        *script_hashes,
+        "https://antics-api.turtletech.us",
+        "https://cdn.jsdelivr.net",
+    ]
+    # Varnish lesson dropdowns use onclick attributes while <script> elements are hash-pinned.
     csp = (
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' https://antics-api.turtletech.us "
-        "https://cdn.jsdelivr.net; "
+        f"script-src {' '.join(script_src)}; "
+        "script-src-attr 'unsafe-inline'; "
         "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
         "img-src 'self' data: https:; "
         "font-src 'self' data: https://cdn.jsdelivr.net; "
@@ -594,7 +704,11 @@ def _cf_headers() -> str:
     )
 
 
-def site_files(root: Path, lessons: Path | None = None) -> dict[str, str]:
+def site_files(
+    root: Path,
+    lessons: Path | None = None,
+    script_hashes: Sequence[str] = (),
+) -> dict[str, str]:
     """Top-level sitemap index, robots.txt, discovery guides, agent-skills index, _routes.json, and _headers."""
     maps = sorted(p.relative_to(root).as_posix() for p in root.glob("*/sitemap.xml"))
     index = ['<?xml version="1.0" encoding="UTF-8"?>', '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -626,7 +740,7 @@ def site_files(root: Path, lessons: Path | None = None) -> dict[str, str]:
         ".well-known/agent-skills/supersurf-guide/SKILL.md": skill_body,
         ".well-known/agent-skills/index.json": _agent_skills_json(skill_body),
         ".well-known/security.txt": _security_txt(),
-        "_headers": _cf_headers(),
+        "_headers": _cf_headers(script_hashes),
         "_routes.json": _routes_json(),
     }
 
@@ -634,16 +748,20 @@ def site_files(root: Path, lessons: Path | None = None) -> dict[str, str]:
 def process_tree(root: Path, lessons: Path | None = None, check_only: bool = False) -> int:
     """Rewrite what differs; with check_only, count it and write nothing."""
     stale = 0
+    digest_cache: dict[Path, str] = {}
+    inline_hashes: set[str] = set()
     for path in sorted(root.rglob("*.html")):
         text = path.read_text(encoding="utf-8")
         updated = inject_html(text, path.relative_to(root), lessons)
+        updated = harden_script_sri(updated, path.parent, root, digest_cache)
+        inline_hashes.update(extract_inline_script_hashes(updated))
         if updated != text:
             stale += 1
             if check_only:
                 print(f"missing or stale metadata: {path.relative_to(root)}", file=sys.stderr)
             else:
                 path.write_text(updated, encoding="utf-8")
-    for name, body in site_files(root, lessons).items():
+    for name, body in site_files(root, lessons, sorted(inline_hashes)).items():
         target = root / name
         if not target.is_file() or target.read_text(encoding="utf-8") != body:
             stale += 1
