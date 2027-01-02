@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import re
@@ -10,7 +11,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from inject_seo import BASE, MARKER, canonical, clip, describe, inject_html, process_tree
+from inject_seo import (
+    BASE,
+    MARKER,
+    canonical,
+    clip,
+    describe,
+    extract_inline_script_hashes,
+    harden_script_sri,
+    inject_html,
+    process_tree,
+)
 
 EPISODE = (
     "<!doctype html><html><head><title>Lesson: Builds with eb-local</title></head><body>"
@@ -118,6 +129,7 @@ class InjectSeoTests(unittest.TestCase):
             headers = (root / "_headers").read_text(encoding="utf-8")
             self.assertIn("Strict-Transport-Security: max-age=63072000; includeSubDomains; preload", headers)
             self.assertIn("Content-Security-Policy: default-src 'self';", headers)
+            self.assertNotIn("script-src 'self' 'unsafe-inline'", headers)
             self.assertIn("Cross-Origin-Resource-Policy: same-origin", headers)
             self.assertIn('Link: </llms.txt>; rel="alternate"; type="text/markdown"', headers)
             self.assertIn("/llms.txt\n  Content-Type: text/markdown; charset=utf-8", headers)
@@ -127,6 +139,42 @@ class InjectSeoTests(unittest.TestCase):
             self.assertIn("/.well-known/security.txt", routes["exclude"])
             sec_txt = (root / ".well-known" / "security.txt").read_text(encoding="utf-8")
             self.assertIn("-----BEGIN PGP SIGNED MESSAGE-----", sec_txt)
+
+    def test_sri_and_hash_pinned_csp(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "docs"
+            (root / "assets").mkdir(parents=True)
+            webmcp_bytes = b"console.log('webmcp');\n"
+            copy_bytes = b"console.log('copy');\n"
+            (root / "assets" / "webmcp.js").write_bytes(webmcp_bytes)
+            (root / "copy-code.js").write_bytes(copy_bytes)
+            inline_body = "window.supersurfTheme=1;"
+            page_html = (
+                "<!doctype html><html><head><title>Home</title>"
+                f"<script>{inline_body}</script>"
+                '<script defer src="https://antics-api.turtletech.us/antics.js"></script>'
+                "</head><body><main><p>A complete landing page paragraph for supersurf.</p></main>"
+                '<script src="/copy-code.js" defer></script></body></html>'
+            )
+            (root / "index.html").write_text(page_html, encoding="utf-8")
+            self.assertEqual(process_tree(root), 0)
+            self.assertEqual(process_tree(root, check_only=True), 0)
+
+            rendered = (root / "index.html").read_text(encoding="utf-8")
+            webmcp_sri = "sha384-" + base64.b64encode(hashlib.sha384(webmcp_bytes).digest()).decode("ascii")
+            copy_sri = "sha384-" + base64.b64encode(hashlib.sha384(copy_bytes).digest()).decode("ascii")
+            self.assertIn(f'<script defer src="/assets/webmcp.js" integrity="{webmcp_sri}"></script>', rendered)
+            self.assertIn(f'<script src="/copy-code.js" defer integrity="{copy_sri}"></script>', rendered)
+            self.assertIn('<script defer src="https://antics-api.turtletech.us/antics.js"></script>', rendered)
+
+            expected_hash = "'sha256-" + base64.b64encode(hashlib.sha256(inline_body.encode("utf-8")).digest()).decode("ascii") + "'"
+            self.assertEqual(extract_inline_script_hashes(rendered), {expected_hash})
+            headers = (root / "_headers").read_text(encoding="utf-8")
+            csp = re.search(r"Content-Security-Policy:\s*(.+)", headers).group(1)
+            script_src = re.search(r"script-src\s+([^;]+)", csp).group(1)
+            self.assertIn(expected_hash, script_src)
+            self.assertNotIn("'unsafe-inline'", script_src)
+            self.assertEqual(harden_script_sri(rendered, root, root), rendered)
 
 
 if __name__ == "__main__":
