@@ -504,11 +504,11 @@ def _cf_headers() -> str:
     csp = (
         "default-src 'self'; "
         "script-src 'self' 'unsafe-inline' https://antics-api.turtletech.us "
-        "https://cdn.jsdelivr.net https://static.cloudflareinsights.com; "
+        "https://cdn.jsdelivr.net; "
         "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
         "img-src 'self' data: https:; "
         "font-src 'self' data: https://cdn.jsdelivr.net; "
-        "connect-src 'self' https://antics-api.turtletech.us https://cloudflareinsights.com; "
+        "connect-src 'self' https://antics-api.turtletech.us; "
         "base-uri 'self'; form-action 'self'; object-src 'none'; "
         "frame-ancestors 'self'; upgrade-insecure-requests"
     )
